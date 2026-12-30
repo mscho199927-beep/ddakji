@@ -82,7 +82,7 @@ function source(path: string, min: number) {
   checked++; links += n;
   return h;
 }
-source('', 1);
+source('', 1); source('search', 1);
 for (const r of site.regions) source(`r/${r.slug}`, 1);
 for (const q of Object.keys(site.qs)) source(`q/${q}`, 2);
 for (const [slug, s] of Object.entries(site.stores)) {

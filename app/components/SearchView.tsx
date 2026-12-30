@@ -8,13 +8,13 @@ import { addRecentRegion, getRecentRegions, getRecents, type SavedStore } from '
 import { findRegion, loadBase, searchAi, searchInRegion, searchPrefix, withoutAi, type Base, type ShopHit } from '@/lib/search';
 import type { StoreLine } from '@/lib/site';
 import { Back } from './Back';
-import { Icon, Notice, StoreRow, Ticket } from './ui';
+import { Icon, Notice, SourceLine, StoreRow, Ticket } from './ui';
 
 type Region = { codes: number[]; name: string };
 type Result = { q: string; ai: StoreLine[]; shops: ShopHit[]; state: 'ok' | 'many' | 'fail'; where?: string; askSido?: string };
 const EXAMPLES = ['성심당', '스타벅스 수원역'];
 
-export default function SearchView() {
+export default function SearchView({ week }: { week: string }) {
   const [base, setBase] = useState<Base | null>(null);
   const [fail, setFail] = useState(false);
   const [q, setQ] = useState('');
@@ -131,6 +131,7 @@ export default function SearchView() {
           {res.shops.length > 0 && <Notice>가게 위치는 상가정보 {base?.regions.asOf.slice(0, 4)}년 {Number(base?.regions.asOf.slice(5, 7))}월 기준이에요. 검색어는 이 기기 밖으로 나가지 않습니다.</Notice>}
         </>)}
       </div>
+      <SourceLine week={week} note="AI 추천은 GenRank.com이 매주 측정한 자료이고, 전국 가게는 소상공인시장진흥공단 상가정보입니다" />
 
       {sheet && base && (
         <div className="sheet" role="dialog" aria-modal="true" aria-label="지역 고르기">

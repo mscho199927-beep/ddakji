@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import SearchView from '@/components/SearchView';
+import { site } from '@/lib/data';
 import { ogHome, share } from '@/lib/share';
 
 export const metadata: Metadata = share(
@@ -9,5 +10,5 @@ export const metadata: Metadata = share(
 );
 
 export default function Page() {
-  return <SearchView />;
+  return <SearchView week={site().week} />;
 }
