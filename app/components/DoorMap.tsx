@@ -1,14 +1,16 @@
 'use client';
-// 가게 둘레의 지도. 금지 구역은 길을 따라가는 빨간 띠로 그리고, 세우면 금액만큼 솟는다(1만 원에 2.4m).
-// 차는 누른 곳까지 길을 따라 달리고, 끌면 길에 붙어 따라온다. 띠 위에 서면 차 위에 딱지가 붙는다.
+// 가게 둘레의 지도.
+// 금지 구역은 길가에 붙은 빨간 띠로 그린다(횡단보도는 길을 가로지르는 줄무늬). 입체에서는 금액만큼 솟는다(1만 원에 2.4m).
+// 차는 누른 곳까지 길을 따라 달려 그쪽 길가에 붙어 선다. 달리는 동안에는 아무것도 붙지 않고, 선 뒤에 그 자리의 값이 차 위에 붙는다.
+// 금액 말풍선은 평소에는 숨기고, 선 차 가까이의 구역과 마우스를 올린 구역에만 붙인다.
 // 지도는 MapLibre GL JS, 바탕은 OpenFreeMap의 벡터 타일이다. 키가 없다.
-import type { GeoJSONSource, Map as MlMap, Marker, StyleSpecification } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MlMap, MapMouseEvent, Marker, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef } from 'react';
 import { ONE_MINUTE, RADIUS, ZONE_NAME, amount, type Cond, type ZoneKind } from '@/lib/fines';
 import { circle, fromXY, meters, offset, toXY, type LngLat } from '@/lib/geo';
-import type { Zone } from '@/lib/judge';
-import { ROAD_WIDTH, along, bandFor, buildGraph, link, nearestOnRoads, onBand, pathLength, route, smooth, type Band, type Graph, type Road, type XY } from '@/lib/roads';
+import { MAP_RADIUS, type Zone } from '@/lib/judge';
+import { ROAD_WIDTH, along, bandFor, buildGraph, curbOffset, cut, link, nearestOnRoads, onBand, pathLength, route, smooth, widthOf, type Band, type Graph, type Road, type XY } from '@/lib/roads';
 import { ICONS } from './icons';
 
 export type MapLot = { p: LngLat; n: string; fee: number | null };
@@ -20,20 +22,23 @@ type Props = {
   onCar?: (info: CarInfo) => void;                                          // 사람이 차를 옮겨 세운 자리. 처음 세워 둔 자리는 알리지 않는다
   api?: (a: MapApi | null) => void;                                         // 바깥에서 차를 보낼 때 쓴다(주차장으로 보내기)
   pin?: LngLat | null; pinning?: boolean; onPin?: (p: LngLat) => void;     // 문 자리 찍기
-  free?: boolean; onMove?: (p: LngLat) => void;                             // 지도에서 직접 고르기: 끌어 옮기기와 확대를 켠다
+  free?: boolean; onMove?: (p: LngLat) => void;                             // 지도에서 직접 고르기: 한 손가락으로 끌어 옮긴다
   onReady?: () => void; onFail?: () => void;
 };
 
 const M_PER_10K = 2.4;                    // 솟는 높이: 1만 원에 2.4m
-const VIEW = 110;                         // 처음 보이는 범위: 가게에서 사방 110m
+const VIEW = 70;                          // 처음 보이는 범위: 가게에서 사방 70m
+const ROAM = 190;                         // 지도를 옮기고 줄여 볼 수 있는 범위. 금지 구역을 살펴본 범위(150m)보다 조금 넓다
 const REACH = 330;                        // 차가 다닐 길을 꺼내 두는 범위
 const BAND_REACH: Record<string, number> = { bus: 45, cross: 30, hydrant: 30 };   // 구역의 점에서 이만큼 안에 있는 길에 띠를 그린다. 정류소 자료는 길에서 꽤 떨어진 점이 많다
-const LABEL_W = 36, LABEL_H = 18;         // 말풍선 하나가 차지하는 크기(m). 지도 폭 375px에 220m가 들어갈 때의 값
+const CAR_LEN = 12.5;                     // 지도에 그리는 차의 길이(m). 실제의 2.5배쯤이고 지도를 키우면 함께 커진다
+const LOT_HALF = 9;                       // 주차장 네모의 한 변의 절반(m). 자료에 넓이가 없어 같은 크기로 그린다
+const TIP_NEAR = 32;                      // 선 차에서 이만큼 안에 있는 구역에는 금액을 붙인다
 const DRIVE = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track']);   // 차가 다니는 길. 걷는 길과 철길은 뺀다
-const C = { land: '#ECEEF1', road: '#FFFFFF', edge: '#D9DCE1', roof: '#FBFCFD', wall: '#D3D7DD', water: '#D8E3EE', green: '#E1EAE2', zone: '#F23F3A', lot: '#06B85C', car: '#2F6BFF', text: '#6B7078' };
+const C = { land: '#ECEEF1', road: '#FFFFFF', edge: '#D9DCE1', roof: '#FBFCFD', wall: '#D3D7DD', water: '#D8E3EE', green: '#E1EAE2', zone: '#F23F3A', zoneEdge: '#D92D20', lot: '#06B85C', lotFill: '#BFEBD2', lotInk: '#087F47', car: '#2F6BFF', text: '#6B7078' };
 const TICKET = 'M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z';
-// 위에서 본 차. 머리가 위(북쪽)를 본다.
-const CAR = '<svg width="28" height="52" viewBox="0 0 28 52" aria-hidden="true">'
+// 위에서 본 차. 머리가 위(북쪽)를 본다. 크기는 CSS가 정한다.
+const CAR = '<svg viewBox="0 0 28 52" aria-hidden="true">'
   + '<rect x="0.4" y="15.5" width="3.4" height="2.6" rx="1.2" fill="#1B49C9"/><rect x="24.2" y="15.5" width="3.4" height="2.6" rx="1.2" fill="#1B49C9"/>'
   + '<rect x="2.5" y="1.2" width="23" height="49.6" rx="8.5" fill="#2F6BFF" stroke="#1B49C9" stroke-width="1.2"/>'
   + '<path d="M6 16.2Q14 12.4 22 16.2L20.4 22.6Q14 21 7.6 22.6Z" fill="#101D40"/>'
@@ -42,11 +47,16 @@ const CAR = '<svg width="28" height="52" viewBox="0 0 28 52" aria-hidden="true">
   + '<rect x="5.4" y="2.6" width="5.4" height="2.2" rx="1.1" fill="#EAF1FF"/><rect x="17.2" y="2.6" width="5.4" height="2.2" rx="1.1" fill="#EAF1FF"/>'
   + '<rect x="5.4" y="47.2" width="5.4" height="2" rx="1" fill="#FF6B66"/><rect x="17.2" y="47.2" width="5.4" height="2" rx="1" fill="#FF6B66"/>'
   + '</svg>';
+const HELP = {
+  'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl 키를 누른 채 스크롤하면 지도가 커져요',
+  'CooperativeGesturesHandler.MacHelpText': '⌘ 키를 누른 채 스크롤하면 지도가 커져요',
+  'CooperativeGesturesHandler.MobileHelpText': '두 손가락으로 지도를 옮기고 키워요',
+};
 
-// 길은 실제 폭대로 그린다. 그래야 띠가 길에 꼭 맞는다.
+const ppmAt = (lat: number, zoom: number) => 2 ** zoom / (78271.517 * Math.cos((lat * Math.PI) / 180));   // 그 확대에서 1m가 몇 px인가
+// 길은 실제 폭대로 그린다. 그래야 띠가 길가에 꼭 맞는다.
 function style(lat: number): StyleSpecification {
-  const ppm = (z: number) => 2 ** z / (78271.517 * Math.cos((lat * Math.PI) / 180));          // 그 확대에서 1m가 몇 px인가
-  const at = (z: number, plus: number) => ['match', ['get', 'class'], ...Object.entries(ROAD_WIDTH).flatMap(([k, m]) => [k, m * ppm(z) + plus]), 7.5 * ppm(z) + plus];
+  const at = (z: number, plus: number) => ['match', ['get', 'class'], ...Object.entries(ROAD_WIDTH).flatMap(([k, m]) => [k, m * ppmAt(lat, z) + plus]), 7.5 * ppmAt(lat, z) + plus];
   const width = (plus: number) => ['interpolate', ['exponential', 2], ['zoom'], 13, at(13, plus), 19, at(19, plus)] as never;
   const drive = ['in', ['get', 'class'], ['literal', [...DRIVE]]] as never;
   return {
@@ -71,11 +81,12 @@ function style(lat: number): StyleSpecification {
 
 const FC = (features: unknown[]) => ({ type: 'FeatureCollection' as const, features });
 const poly = (ring: LngLat[], properties: Record<string, unknown>) => ({ type: 'Feature' as const, geometry: { type: 'Polygon' as const, coordinates: [ring] }, properties });
-// 세운 차. 바퀴, 몸통, 유리, 지붕을 높이를 달리해 쌓는다. 지도에서 바로 보이도록 실제보다 훨씬 크게 그린다(길이 20m).
-function carSolid(p: LngLat | null, dir: number) {
+const lineOf = (coordinates: LngLat[]) => ({ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates }, properties: {} });
+const pointOf = (coordinates: LngLat, properties: Record<string, unknown> = {}) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates }, properties });
+// 세운 차. 바퀴, 몸통, 유리, 지붕을 높이를 달리해 쌓는다. K가 1이면 길이 11.2m.
+function carSolid(p: LngLat | null, dir: number, K: number) {
   if (!p) return FC([]);
   const c = Math.cos(dir), s = Math.sin(dir);
-  const K = 1.8;
   const put = (pts: XY[]) => pts.map(([x, y]) => offset(p, (x * c - y * s) * K, (x * s + y * c) * K));
   const round = (cx: number, len: number, wid: number, r: number) => {                    // 모서리가 둥근 네모. x가 앞쪽
     const hx = len / 2 - r, hy = wid / 2 - r, pts: XY[] = [];
@@ -93,57 +104,142 @@ function carSolid(p: LngLat | null, dir: number) {
     part(round(-0.7, 4.8, 3.5, 1.1), 4.0, 4.25, '#5B8DFF'),
   ]);
 }
+// 주차장: 모서리가 둥근 초록 네모와 그 안의 주차 칸 줄. dir은 가까운 길의 방향이다.
+function lotShape(p: LngLat, dir: number) {
+  const c = Math.cos(dir), s = Math.sin(dir), H = LOT_HALF, r = 2;
+  const put = (u: number, v: number): LngLat => offset(p, u * c - v * s, u * s + v * c);
+  const ring: LngLat[] = [];
+  for (const [x, y, a0] of [[H - r, H - r, 0], [-(H - r), H - r, 90], [-(H - r), -(H - r), 180], [H - r, -(H - r), 270]]) for (let i = 0; i <= 4; i++) { const a = ((a0 + i * 22.5) * Math.PI) / 180; ring.push(put(x + Math.cos(a) * r, y + Math.sin(a) * r)); }
+  ring.push(ring[0]);
+  const bays: LngLat[][] = [];
+  for (let u = -5.8; u <= 5.8 + 1e-6; u += 2.9) { bays.push([put(u, H - 0.9), put(u, H - 5.6)]); bays.push([put(u, -(H - 0.9)), put(u, -(H - 5.6))]); }
+  return { ring, bays };
+}
 const el = (cls: string, html: string) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
 const svg = (name: keyof typeof ICONS, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 const turn = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;                      // 각도 차이를 -180~180으로
+const kindIcon = (k: ZoneKind): keyof typeof ICONS => (k === 'hydrant' ? 'hydrant' : k === 'cross' ? 'cross' : k === 'school' ? 'school' : 'bus');
+const feeShort = (fee: number | null) => (fee === null ? '요금 확인' : fee === 0 ? '무료' : `2시간 ${fee.toLocaleString()}원`);
 
+type Hit = { zone: ZoneKind | null; lot: MapLot | null; i: number };                     // i: 걸린 1분 구역의 번호. 없으면 -1
+type Spot = { at: LngLat; dir: number | null; lot: MapLot | null; on: XY | null };        // at: 차를 세울 자리, on: 그 옆 길 가운데의 점
 type State = {
-  map?: MlMap; ml?: typeof import('maplibre-gl'); ready: boolean; marks: Marker[];
+  map?: MlMap; ml?: typeof import('maplibre-gl'); ready: boolean; marks: Marker[]; tips: Marker[]; hover?: Marker; hoverKey: string;
   car?: Marker; tag?: Marker; body?: HTMLElement; tagKey: string;
-  roads: Road[]; graph: Graph | null; sig: string; locked: boolean; bands: (Band | null)[];
-  pos: LngLat | null; dir: number; rot: number; touched: boolean; anim: number; far: boolean; tell?: ReturnType<typeof setTimeout>;
+  roads: Road[]; graph: Graph | null; sig: string; locked: boolean; bands: (Band | null)[]; lotDirs: number[];
+  pos: LngLat | null; dir: number; rot: number; touched: boolean; moving: boolean; solid: boolean; onZone: number;
+  anim: number; dodge: number; len: number; k: number;
 };
+const blank = (): State => ({ ready: false, marks: [], tips: [], hoverKey: '', tagKey: '-', roads: [], graph: null, sig: '', locked: false, bands: [], lotDirs: [], pos: null, dir: 0, rot: 0, touched: false, moving: false, solid: false, onZone: -1, anim: 0, dodge: 0, len: 34, k: CAR_LEN / 11.2 });
 
 export default function DoorMap(props: Props) {
   const box = useRef<HTMLDivElement>(null);
   const now = useRef(props); now.current = props;
-  const st = useRef<State>({ ready: false, marks: [], tagKey: '', roads: [], graph: null, sig: '', locked: false, bands: [], pos: null, dir: 0, rot: 0, touched: false, anim: 0, far: false });
+  const st = useRef<State>(blank());
   const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const xy = (p: LngLat) => toXY(now.current.center, p);
   const ll = (q: XY) => fromXY(now.current.center, q[0], q[1]);
+  const data = (id: string, fc: unknown) => (st.current.map?.getSource(id) as GeoJSONSource | undefined)?.setData(fc as never);
 
-  // 그 자리에 세우면 무엇인가: 1분 단속 띠, 주차장, 어린이 보호구역일 수 있는 곳, 아무것도 아님
-  function hit(p: LngLat): { zone: ZoneKind | null; lot: MapLot | null } {
+  // 그 자리에 세우면 무엇인가: 1분 단속 띠, 주차장, 어린이 보호구역 근처, 아무것도 아님
+  function hit(p: LngLat): Hit {
     const { zones, lots, cond } = now.current, q = xy(p);
-    let best: ZoneKind | null = null;
+    let best = -1;
     zones.forEach((z, i) => {
       if (!ONE_MINUTE.includes(z.k)) return;
       const b = st.current.bands[i];
-      if ((b ? onBand(b, q) : meters(p, z.p) <= RADIUS[z.k]) && (!best || amount(z.k, cond) > amount(best, cond))) best = z.k;
+      if ((b ? onBand(b, q) : meters(p, z.p) <= RADIUS[z.k]) && (best < 0 || amount(z.k, cond) > amount(zones[best].k, cond))) best = i;
     });
-    if (best) return { zone: best, lot: null };
-    const lot = lots.find(l => meters(p, l.p) <= 14) ?? null;
-    if (lot) return { zone: null, lot };
-    return { zone: zones.some(z => z.k === 'school' && meters(p, z.p) <= RADIUS.school) ? 'school' : null, lot: null };
+    if (best >= 0) return { zone: zones[best].k, lot: null, i: best };
+    const lot = lots.find(l => meters(p, l.p) <= 4) ?? null;
+    if (lot) return { zone: null, lot, i: -1 };
+    return { zone: zones.some(z => z.k === 'school' && meters(p, z.p) <= RADIUS.school) ? 'school' : null, lot: null, i: -1 };
   }
-  // 차 위의 딱지
-  function showTag(h: { zone: ZoneKind | null; lot: MapLot | null }) {
+  // 차 위에 붙는 것. 달리는 동안(h가 없을 때)에는 아무것도 붙이지 않는다.
+  function showTag(h: Hit | null) {
     const s = st.current, node = s.tag?.getElement(); if (!node) return;
-    const a = h.zone ? amount(h.zone, now.current.cond) : 0;
-    const key = h.zone ? `${h.zone}${a}` : h.lot ? `lot${h.lot.n}` : '';
+    const a = h?.zone ? amount(h.zone, now.current.cond) : 0;
+    const key = !h ? '' : h.zone ? `${h.zone}${a}` : h.lot ? `lot${h.lot.n}` : 'ok';
     if (key === s.tagKey) return;
     s.tagKey = key;
-    node.innerHTML = h.zone === 'school' ? `<div class="tag tag-ask"><svg viewBox="0 0 56 42"><path d="${TICKET}" vector-effect="non-scaling-stroke"/></svg><small>보호구역일 수 있음</small><b>${a}만 원</b></div>`
+    const chip = (cls: string, icon: string, small: string, big: string) => `<div class="tag tag-chip ${cls}"><i>${icon}</i><span><small>${small}</small><b>${big}</b></span></div>`;
+    const inner = !h ? ''
+      : h.zone === 'school' ? chip('is-info', svg('school', 16), '어린이 보호구역 근처', `구역 안이면 ${a}만 원`)
       : h.zone ? `<div class="tag"><svg viewBox="0 0 56 42"><path d="${TICKET}" vector-effect="non-scaling-stroke"/></svg><small>${ZONE_NAME[h.zone]}</small><b>${a}만 원</b></div>`
-      : h.lot ? `<div class="tag tag-lot"><i>P</i><span><small>주차장</small><b>${h.lot.fee === null ? '요금 확인' : h.lot.fee === 0 ? '무료' : `2시간 ${h.lot.fee.toLocaleString()}원`}</b></span></div>` : '';
+      : h.lot ? chip('is-lot', 'P', '주차장', feeShort(h.lot.fee))
+      : chip('is-ok', svg('check', 16), '공공 자료 기준', '과태료 구역 아님');
+    node.innerHTML = inner ? `<div class="hold">${inner}</div>` : '';
   }
-  // 가장 가까운 길 위의 점. 주차장 점 가까이면 주차장에 붙는다.
-  function snapTo(p: LngLat): { at: LngLat; dir: number | null } {
-    for (const l of now.current.lots) if (meters(p, l.p) <= 14) return { at: l.p, dir: null };
-    const s = st.current, n = nearestOnRoads(s.roads, xy(p));
-    if (!n) return { at: p, dir: null };
-    const a = s.roads[n.road].pts[n.seg - 1], b = s.roads[n.road].pts[n.seg];
-    return { at: ll(n.p), dir: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+  // 차 위에 붙는 것이 가게 표식을 가리면 차 아래에 붙인다. 그래도 가린 말풍선은 숨겨 둔다. 다음 그림을 그리기 직전에 한 번만 잰다.
+  function dodge() {
+    const s = st.current; if (s.dodge) return;
+    s.dodge = requestAnimationFrame(() => {
+      s.dodge = 0;
+      const map = s.map, box = s.tag?.getElement(), hold = box?.firstElementChild as HTMLElement | null | undefined;
+      const all = [...s.marks, ...s.tips].map(m => ({ node: m.getElement(), q: m.getElement().getBoundingClientRect() }));
+      type Box = { left: number; right: number; top: number; bottom: number };
+      const cross = (a: Box, b: Box, slack: number) => a.left < b.right - slack && a.right > b.left + slack && a.top < b.bottom - slack && a.bottom > b.top + slack;
+      let r: Box | null = null;
+      if (map && box && hold && s.pos) {
+        const frame = map.getContainer().getBoundingClientRect(), c = map.project(s.pos), w = hold.offsetWidth, h = hold.offsetHeight;
+        const up = s.solid ? s.len * 0.85 + 8 : s.len * 0.5 + 8, down = s.len * 0.5 + 8, side = s.len * 0.75 + 8, cx = frame.left + c.x, cy = frame.top + c.y;
+        const spots: [string, Box][] = [                                                                       // 위, 아래, 오른쪽, 왼쪽 차례로 본다
+          ['', { left: cx - w / 2, right: cx + w / 2, top: cy - up - h, bottom: cy - up }],
+          ['down', { left: cx - w / 2, right: cx + w / 2, top: cy + down, bottom: cy + down + h }],
+          ['right', { left: cx + side, right: cx + side + w, top: cy - h / 2, bottom: cy + h / 2 }],
+          ['left', { left: cx - side - w, right: cx - side, top: cy - h / 2, bottom: cy + h / 2 }],
+        ];
+        const shop = all.filter(o => o.node.classList.contains('mk-store') || o.node.classList.contains('mk-dot'));
+        const hides = (t: Box) => shop.some(o => cross(t, o.q, 2));
+        const ctl: Box = { left: frame.right - 62, right: frame.right, top: frame.bottom - 196, bottom: frame.bottom - 48 };   // 확대·축소 단추
+        const clear = (t: Box) => t.top >= frame.top + 62 && t.bottom <= frame.bottom - 8 && t.left >= frame.left + 6 && t.right <= frame.right - 6 && !cross(t, ctl, 0);
+        const pick = spots.find(k => !hides(k[1]) && clear(k[1])) ?? spots.find(k => !hides(k[1])) ?? spots[0];
+        for (const k of ['down', 'right', 'left']) box.classList.toggle(k, pick[0] === k);
+        r = pick[1];
+      }
+      for (const o of all) if (o.node.classList.contains('mk') && !o.node.classList.contains('mk-pin')) o.node.classList.toggle('under', !!r && cross(r, o.q, 6));
+    });
+  }
+  // 말풍선 하나. 구역이나 주차장의 금액을 적고, 누르면 차가 그리로 간다.
+  function tip(html: string, cls: string, at: LngLat, label: string | null) {
+    const s = st.current, node = el(cls, html);
+    if (label) { node.setAttribute('role', 'button'); node.setAttribute('aria-label', label); node.addEventListener('click', e => { e.stopPropagation(); s.touched = true; drive(at); }); }
+    else node.style.pointerEvents = 'none';
+    return new s.ml!.Marker({ element: node, anchor: 'bottom', offset: [0, -8] }).setLngLat(at).addTo(s.map!);
+  }
+  const zoneAt = (i: number): LngLat => { const b = st.current.bands[i]; return b ? ll(b.mid) : now.current.zones[i].p; };
+  const zoneTip = (i: number, live: boolean) => { const z = now.current.zones[i], a = amount(z.k, now.current.cond); return tip(`<i>${svg(kindIcon(z.k))}</i>${a}만`, 'mk', zoneAt(i), live ? `${ZONE_NAME[z.k]}, 예상 과태료 ${a}만 원. 누르면 차가 여기로 가요` : null); };
+  const lotTip = (l: MapLot, live: boolean) => tip(`<i>P</i>${l.fee === null ? '주차장' : l.fee === 0 ? '무료' : `${l.fee.toLocaleString()}원`}`, 'mk mk-lot', l.p, live ? '주차장. 누르면 차가 여기로 가요' : null);
+  function clearTips() { const s = st.current; s.tips.forEach(m => m.remove()); s.tips = []; }
+  // 선 차 가까이에 있는 구역 두 곳과 주차장 한 곳에 금액을 붙인다
+  function showTips(h: Hit) {
+    const s = st.current; clearTips();
+    if (!s.map || !s.ml || !s.pos || now.current.free) return;
+    const { zones, lots } = now.current, here = s.pos, picked: LngLat[] = [];
+    const near = zones.map((z, i) => ({ z, i })).filter(o => ONE_MINUTE.includes(o.z.k) && o.i !== h.i).map(o => ({ ...o, at: zoneAt(o.i) })).map(o => ({ ...o, d: meters(here, o.at) })).filter(o => o.d <= TIP_NEAR).sort((a, b) => a.d - b.d);
+    for (const o of near) {
+      if (picked.length >= 2) break;
+      if (picked.some(p => meters(p, o.at) < 16)) continue;
+      picked.push(o.at); s.tips.push(zoneTip(o.i, true));
+    }
+    const lot = lots.map(l => ({ l, d: meters(here, l.p) })).filter(o => o.d > 4 && o.d <= 70).sort((a, b) => a.d - b.d)[0];
+    if (lot) s.tips.push(lotTip(lot.l, true));
+  }
+  // 차를 세울 자리. 주차장 네모 안이면 주차장 한가운데, 아니면 가장 가까운 길에서 누른 쪽 길가.
+  function spot(p: LngLat, lotsToo = true): Spot {
+    const s = st.current, { lots } = now.current, q = xy(p);
+    if (lotsToo) for (let j = 0; j < lots.length; j++) {
+      const [x, y] = toXY(lots[j].p, p), d = s.lotDirs[j] ?? 0, u = x * Math.cos(d) + y * Math.sin(d), v = -x * Math.sin(d) + y * Math.cos(d);
+      if (Math.abs(u) <= LOT_HALF + 2 && Math.abs(v) <= LOT_HALF + 2) return { at: lots[j].p, dir: d + Math.PI / 2, lot: lots[j], on: null };
+    }
+    const n = nearestOnRoads(s.roads, q);
+    if (!n) return { at: p, dir: null, lot: null, on: null };
+    const a = s.roads[n.road].pts[n.seg - 1], b = s.roads[n.road].pts[n.seg], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len, nx = -uy, ny = ux;
+    let f = (q[0] - n.p[0]) * nx + (q[1] - n.p[1]) * ny;
+    if (Math.abs(f) < 0.7) f = -(n.p[0] * nx + n.p[1] * ny);                                 // 길 한가운데를 눌렀으면 가게 쪽 길가에 세운다
+    const lat = curbOffset(widthOf(s.roads[n.road].cls)) * (f < 0 ? -1 : 1);
+    return { at: ll([n.p[0] + nx * lat, n.p[1] + ny * lat]), dir: Math.atan2(uy, ux), lot: null, on: n.p };
   }
   // 평면의 차 그림을 머리 방향으로 돌린다. 지도가 돌아가 있으면 그만큼 뺀다.
   function spin() {
@@ -151,61 +247,90 @@ export default function DoorMap(props: Props) {
     s.rot += turn(90 - (s.dir * 180) / Math.PI - s.map.getBearing() - s.rot);
     s.body.style.transform = `rotate(${s.rot.toFixed(1)}deg)`;
   }
+  // 차의 크기를 지도 배율에 맞춘다. 길과 같은 비율로 커지고 작아진다.
+  function sizeCar() {
+    const s = st.current, map = s.map; if (!map || !s.car) return;
+    const ppm = ppmAt(now.current.center[1], map.getZoom());
+    s.len = Math.max(24, Math.min(110, CAR_LEN * ppm)); s.k = s.len / ppm / 11.2;
+    s.car.getElement().style.setProperty('--len', `${s.len.toFixed(1)}px`);
+    const tag = s.tag?.getElement();
+    tag?.style.setProperty('--up', `${Math.round(s.solid ? s.len * 0.85 + 8 : s.len * 0.5 + 8)}px`); tag?.style.setProperty('--down', `${Math.round(s.len * 0.5 + 8)}px`); tag?.style.setProperty('--side', `${Math.round(s.len * 0.75 + 8)}px`);
+    if (s.solid && s.pos) solidCar();
+  }
+  function solidCar() {
+    const s = st.current;
+    data('car', carSolid(s.pos, s.dir, s.k)); data('pad', s.pos ? FC([poly(circle(s.pos, 8.5 * s.k, 36), {})]) : FC([]));
+  }
   // 차를 그 자리에 놓는다. dir은 차 머리의 방향(라디안, 동쪽이 0).
   function place(p: LngLat, dir?: number) {
     const s = st.current, map = s.map; if (!map || !s.ready) return;
     s.pos = p; if (dir !== undefined) s.dir = dir;
     s.car?.setLngLat(p); s.tag?.setLngLat(p);
     spin();
-    (map.getSource('car') as GeoJSONSource | undefined)?.setData(carSolid(p, s.dir) as never);
-    (map.getSource('pad') as GeoJSONSource | undefined)?.setData(FC([poly(circle(p, 17, 36), {})]) as never);
-    const h = hit(p);
-    showTag(h);
-    (map.getSource('walk') as GeoJSONSource | undefined)?.setData((h.lot ? FC([{ type: 'Feature', geometry: { type: 'LineString', coordinates: [h.lot.p, now.current.center] }, properties: {} }]) : FC([])) as never);
+    if (s.solid) solidCar();
+    dodge();
   }
-  function tell(delay = 220) {
-    const s = st.current; clearTimeout(s.tell);
-    s.tell = setTimeout(() => { if (s.pos && s.touched) { const h = hit(s.pos); now.current.onCar?.({ at: s.pos, ...h }); } }, delay);
+  // 차가 떠날 때: 붙어 있던 것을 뗀다
+  function leave() {
+    const s = st.current;
+    s.moving = true; s.onZone = -1; showTag(null); clearTips(); data('walk', FC([]));
+    s.car?.getElement().classList.add('used');
   }
-  // 차가 화면 밖(먼 주차장)으로 가면 가게와 차가 함께 보이게 물러나고, 돌아오면 처음 범위로 돌아온다
-  function frame(to: LngLat) {
+  // 차가 섰을 때: 그 자리의 값을 붙이고, 가까운 구역의 금액을 보여 주고, 바깥에 알린다
+  function settle(say: boolean) {
+    const s = st.current; if (!s.pos || !s.ready) return;
+    s.moving = false;
+    const h = hit(s.pos);
+    s.onZone = h.i; showTag(h); showTips(h);
+    data('walk', h.lot ? FC([lineOf([h.lot.p, now.current.center])]) : FC([]));
+    if (say && s.touched) now.current.onCar?.({ at: s.pos, zone: h.zone, lot: h.lot });
+    dodge();
+  }
+  // 차가 갈 곳이 화면 밖이면 가게와 함께 보이도록 물러난다
+  function see(to: LngLat) {
     const s = st.current, map = s.map; if (!map) return;
-    const { center } = now.current, [x, y] = xy(to), far = Math.abs(x) > VIEW * 0.9 || Math.abs(y) > VIEW * 0.9;
-    if (!far && !s.far) return;
-    s.far = far; s.locked = false;
-    const r = far ? Math.max(Math.abs(x), Math.abs(y)) + 40 : VIEW;
-    const cam = map.cameraForBounds([offset(center, -r, -r), offset(center, r, r)], { bearing: map.getBearing() });
-    if (cam?.zoom !== undefined) map.easeTo({ center, zoom: cam.zoom, duration: reduced() ? 0 : 500 });
+    const p = map.project(to), c = map.getContainer(), pad = 44;
+    if (p.x >= pad && p.x <= c.clientWidth - pad && p.y >= pad + 60 && p.y <= c.clientHeight - pad) return;
+    const { center } = now.current, [x, y] = xy(to), bearing = map.getBearing();
+    const near = map.cameraForBounds([offset(center, -VIEW, -VIEW), offset(center, VIEW, VIEW)], { bearing });
+    const cam = map.cameraForBounds([offset(center, Math.min(0, x) - 25, Math.min(0, y) - 25), offset(center, Math.max(0, x) + 25, Math.max(0, y) + 25)], { bearing, padding: { top: 110, bottom: 60, left: 50, right: 70 } });
+    if (cam?.zoom !== undefined) map.easeTo({ center: cam.center, zoom: Math.min(cam.zoom, near?.zoom ?? cam.zoom), duration: reduced() ? 0 : 500 });
   }
-  // 그 자리까지 길을 따라 달린다
+  // 그 자리까지 길을 따라 달려 길가에 선다
   function drive(target: LngLat) {
     const s = st.current, map = s.map; if (!map || !s.ready) return;
     cancelAnimationFrame(s.anim);
-    const from = s.pos ?? now.current.center, end = snapTo(target), a = xy(from), b = xy(end.at);
-    frame(end.at);
+    const from = s.pos ?? now.current.center, end = spot(target), a = xy(from), b = xy(end.at);
+    see(end.at);
     let pts: XY[] = [a, b];
-    const na = nearestOnRoads(s.roads, a), nb = nearestOnRoads(s.roads, b);
+    const na = nearestOnRoads(s.roads, a), nb = nearestOnRoads(s.roads, end.on ?? b);
     if (s.graph && na && nb) {
-      const mid = route(s.graph, na, nb);
-      if (mid && pathLength(mid) < Math.hypot(a[0] - b[0], a[1] - b[1]) * 4 + 150) pts = [a, ...mid, b];     // 너무 멀리 돌아가는 길이면 곧장 간다
+      const mid = route(s.graph, na, nb), L = mid ? pathLength(mid) : 0;
+      if (mid && L < Math.hypot(a[0] - b[0], a[1] - b[1]) * 4 + 150) {                           // 너무 멀리 돌아가는 길이면 곧장 간다
+        const ease = Math.min(7, L / 3);                                                          // 길가에서 비스듬히 나오고 비스듬히 붙는다
+        pts = L > 6 ? [a, ...cut(mid, ease, L - ease), b] : [a, b];
+      }
     }
-    pts = smooth(pts);
+    run(smooth(pts, 4), end);
+  }
+  function run(pts: XY[], end: Spot) {
+    const s = st.current, map = s.map; if (!map) return;
     const L = pathLength(pts);
-    if (reduced() || L < 0.8) { place(end.at, end.dir ?? s.dir); tell(0); return; }
-    (map.getSource('nav') as GeoJSONSource | undefined)?.setData(FC([
-      { type: 'Feature', geometry: { type: 'LineString', coordinates: pts.map(ll) }, properties: {} },
-      { type: 'Feature', geometry: { type: 'Point', coordinates: end.at }, properties: {} },
-    ]) as never);
-    const dur = Math.max(450, Math.min(2400, 320 + L * 11)), t0 = performance.now();
+    leave();
+    const park = (head: number) => {
+      place(end.at, end.dir === null ? head : Math.cos(end.dir - head) < 0 ? end.dir + Math.PI : end.dir);
+      data('nav', FC([])); settle(true);
+    };
+    if (reduced() || L < 0.5) { park(s.dir); return; }
+    data('nav', FC([lineOf(pts.map(ll)), pointOf(end.at)]));
+    const dur = Math.max(260, Math.min(2400, 260 + L * 11)), t0 = performance.now(), short = L < 6;
     let head = s.dir;
     const step = (t: number) => {
       const u = Math.min(1, (t - t0) / dur), e = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
       const at = along(pts, L * e), want = (at.dir * 180) / Math.PI, have = (head * 180) / Math.PI;
-      head = ((have + Math.max(-14, Math.min(14, turn(want - have) * 0.35))) * Math.PI) / 180;       // 머리를 조금씩 돌린다
+      if (!short) head = ((have + Math.max(-14, Math.min(14, turn(want - have) * 0.35))) * Math.PI) / 180;   // 머리를 조금씩 돌린다. 옆으로 조금 옮길 때는 돌리지 않는다
       if (u < 1) { place(ll(at.p), head); s.anim = requestAnimationFrame(step); return; }
-      place(end.at, end.dir === null ? head : Math.abs(turn(((end.dir - head) * 180) / Math.PI)) > 90 ? end.dir + Math.PI : end.dir);
-      (map.getSource('nav') as GeoJSONSource | undefined)?.setData(FC([]) as never);
-      tell(0);
+      park(head);
     };
     s.anim = requestAnimationFrame(step);
   }
@@ -213,122 +338,143 @@ export default function DoorMap(props: Props) {
     const s = st.current, map = s.map; if (!map || !s.ready) return;
     for (const id of ['bldg-3d', 'zone-3d', 'car-3d', 'car-pad']) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     map.setLayoutProperty('bldg', 'visibility', on ? 'none' : 'visible');
+    s.solid = on;
     s.car?.getElement().classList.toggle('solid', on);
-    s.tag?.setOffset([0, on ? -46 : -30]);
+    sizeCar();
   }
-  // 금지 구역을 띠로 바꾼다. 가까운 길이 없으면 원으로 둔다.
-  function makeBands() {
-    const s = st.current, { zones } = now.current;
+  // 금지 구역을 길가의 띠로 바꾼다. 가까운 길이 없으면 원으로 둔다. 주차장 네모는 가까운 길과 나란히 놓는다.
+  function plan() {
+    const s = st.current, { zones, lots } = now.current;
     s.bands = zones.map(z => (ONE_MINUTE.includes(z.k) && s.roads.length ? bandFor(s.roads, xy(z.p), RADIUS[z.k], z.k === 'cross', BAND_REACH[z.k]) : null));
+    s.lotDirs = lots.map(l => { const n = nearestOnRoads(s.roads, xy(l.p), 60); if (!n) return 0; const a = s.roads[n.road].pts[n.seg - 1], b = s.roads[n.road].pts[n.seg]; return Math.atan2(b[1] - a[1], b[0] - a[0]); });
   }
   function drawZones() {
     const s = st.current, map = s.map; if (!map || !s.ready) return;
     const { zones, lots, cond } = now.current;
-    const sure: unknown[] = [], school: unknown[] = [];
+    const sure: unknown[] = [], bars: unknown[] = [], school: unknown[] = [];
     zones.forEach((z, i) => {
       if (!ONE_MINUTE.includes(z.k)) { school.push(poly(circle(z.p, RADIUS[z.k], 48), {})); return; }
-      const b = s.bands[i];
-      sure.push(poly(b ? b.poly.map(ll) : circle(z.p, RADIUS[z.k], 32), { h: amount(z.k, cond) * M_PER_10K }));
+      const b = s.bands[i], h = amount(z.k, cond) * M_PER_10K;
+      if (!b) { sure.push(poly(circle(z.p, RADIUS[z.k], 32), { i, h, o: 0.55 })); return; }
+      for (const strip of b.strips) sure.push(poly(strip.poly.map(ll), { i, h, o: z.k === 'cross' ? 0.5 : 0.92 }));
+      for (const bar of b.bars) bars.push(poly(bar.map(ll), {}));
     });
-    (map.getSource('zones') as GeoJSONSource).setData(FC(sure) as never);
-    (map.getSource('school') as GeoJSONSource).setData(FC(school) as never);
-    (map.getSource('lots') as GeoJSONSource).setData(FC(lots.map(l => ({ type: 'Feature', geometry: { type: 'Point', coordinates: l.p }, properties: {} }))) as never);
+    data('zones', FC(sure)); data('bars', FC(bars)); data('school', FC(school));
+    const squares: unknown[] = [], bays: unknown[] = [];
+    lots.forEach((l, i) => { const g = lotShape(l.p, s.lotDirs[i] ?? 0); squares.push(poly(g.ring, { i })); for (const b of g.bays) bays.push(lineOf(b)); });
+    data('lots', FC(squares)); data('bays', FC(bays)); data('lotp', FC(lots.map(l => pointOf(l.p))));
   }
+  // 늘 보이는 표식은 가게 자리와 이름뿐이다
   function drawMarks() {
     const s = st.current, { map, ml } = s; if (!map || !ml || !s.ready) return;
-    const { center, zones, lots, cond, name, pin, free } = now.current;
+    const { center, name, pin, free } = now.current;
     s.marks.forEach(m => m.remove()); s.marks = [];
-    const add = (node: HTMLElement, p: LngLat, anchor: 'bottom' | 'center' = 'bottom', off: [number, number] = [0, -6]) => { const m = new ml.Marker({ element: node, anchor, offset: off }).setLngLat(p).addTo(map); s.marks.push(m); return node; };
+    const add = (node: HTMLElement, p: LngLat, anchor: 'bottom' | 'center', off: [number, number]) => { s.marks.push(new ml.Marker({ element: node, anchor, offset: off }).setLngLat(p).addTo(map)); };
     if (free) return;
-    // 말풍선은 가게에서 가까운 것부터 여섯 곳까지 붙인다. 서로 겹치면 금액이 큰 쪽만 남기고, 나머지는 자리만 그린다.
-    const picks: { x: number; y: number; a: number; make: () => void }[] = [];
-    const offer = (p: LngLat, a: number, make: () => void) => {
-      const [x, y] = toXY(center, p), i = picks.findIndex(k => Math.abs(k.x - x) < LABEL_W && Math.abs(k.y - y) < LABEL_H);
-      if (i < 0) { picks.push({ x, y, a, make }); return true; }
-      if (a > picks[i].a) picks[i] = { x, y, a, make };
-      return false;
-    };
-    const go = (p: LngLat) => () => { s.touched = true; drive(p); };
-    const zoneMark = (z: Zone, at: LngLat) => () => {
-      const node = add(el('mk', `<i>${svg(z.k === 'hydrant' ? 'hydrant' : z.k === 'cross' ? 'cross' : 'bus')}</i>${amount(z.k, cond)}만`), at);
-      node.setAttribute('role', 'button'); node.setAttribute('aria-label', `${ZONE_NAME[z.k]}, 예상 과태료 ${amount(z.k, cond)}만 원. 누르면 차가 여기로 가요`);
-      node.addEventListener('click', e => { e.stopPropagation(); go(at)(); });
-    };
-    const lotMark = (l: MapLot) => () => {
-      const node = add(el('mk mk-lot', `<i>P</i>${l.fee === null ? '주차장' : l.fee === 0 ? '무료' : `${l.fee.toLocaleString()}원`}`), l.p);
-      node.setAttribute('role', 'button'); node.setAttribute('aria-label', `주차장. 누르면 차가 여기로 가요`);
-      node.addEventListener('click', e => { e.stopPropagation(); go(l.p)(); });
-    };
-    const nearLots = lots.map(l => ({ l, d: meters(center, l.p) })).filter(o => o.d <= VIEW + 40).sort((a, b) => a.d - b.d);
-    if (nearLots[0]) offer(nearLots[0].l.p, 99, lotMark(nearLots[0].l));          // 가장 가까운 주차장은 언제나 보인다
-    let shown = 0;
-    const sure = zones.map((z, i) => ({ z, at: s.bands[i] ? ll(s.bands[i]!.mid) : z.p })).filter(o => ONE_MINUTE.includes(o.z.k)).map(o => ({ ...o, d: meters(center, o.at) })).filter(o => o.d <= VIEW + 30).sort((a, b) => a.d - b.d);
-    for (const o of sure) {
-      if (shown >= 6) break;
-      if (offer(o.at, amount(o.z.k, cond), zoneMark(o.z, o.at))) shown++;
-    }
-    for (const { l } of nearLots.slice(1)) offer(l.p, 0, lotMark(l));
-    for (const k of picks) k.make();
-    const kid = zones.filter(z => z.k === 'school').map(z => ({ z, d: meters(center, z.p) })).sort((a, b) => a.d - b.d)[0];
-    if (kid && kid.d <= VIEW) add(el('mk mk-note', `${svg('school', 13)}어린이 보호구역일 수 있는 곳`), kid.z.p, 'center', [0, 0]);
+    add(el('mk-dot', ''), center, 'center', [0, 0]);
     add(el('mk mk-store', name.length > 14 ? name.slice(0, 13) + '…' : name), center, 'bottom', [0, -10]);
     if (pin) add(el('mk mk-pin', ''), pin, 'center', [0, 0]);
+    dodge();
+  }
+  // 지도를 옮기고 줄일 수 있는 범위. 가장 가까운 주차장까지는 볼 수 있게 한다.
+  function roam() {
+    const s = st.current, map = s.map; if (!map || now.current.free) return;
+    const { center, lots } = now.current, R = Math.max(ROAM, lots[0] ? meters(center, lots[0].p) * 1.5 + 120 : 0);
+    map.setMaxBounds([offset(center, -R, -R), offset(center, R, R)]);
+  }
+  // 차가 화면 안에 있으면 차를 가운데 두고 키우고 줄인다
+  function zoomBy(d: number) {
+    const s = st.current, map = s.map; if (!map) return;
+    const p = s.pos ? map.project(s.pos) : null, c = map.getContainer();
+    const around = s.pos && p && p.x > 0 && p.x < c.clientWidth && p.y > 0 && p.y < c.clientHeight ? s.pos : undefined;
+    map.easeTo({ zoom: map.getZoom() + d, around, duration: reduced() ? 0 : 220 });
+  }
+  function home() {
+    const map = st.current.map; if (!map) return;
+    const { center, tilt } = now.current, cam = map.cameraForBounds([offset(center, -VIEW, -VIEW), offset(center, VIEW, VIEW)]);
+    map.easeTo({ center, zoom: cam?.zoom ?? 17.4, pitch: tilt ? 50 : 0, bearing: tilt ? -28 : 0, duration: reduced() ? 0 : 400 });
   }
 
   useEffect(() => {
     let dead = false; const s = st.current; const { center, free } = props;
-    const timer = setTimeout(() => { if (!s.ready && !dead) now.current.onFail?.(); }, 15000);
+    // 화면을 그린 시간이 15초를 넘도록 지도가 안 뜨면 못 불러온 것으로 본다. 탭이 뒤에 있어 그리지 못한 시간은 세지 않는다.
+    let drawn = 0, last = 0, watch = 0;
+    const tick = (t: number) => {
+      if (dead || s.ready) return;
+      if (last) drawn += Math.min(t - last, 250);
+      last = t;
+      if (drawn >= 15000) { now.current.onFail?.(); return; }
+      watch = requestAnimationFrame(tick);
+    };
+    watch = requestAnimationFrame(tick);
     const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('demo') === 'roads';   // 지도 타일 없이 길 위의 움직임을 볼 때 쓴다
     (async () => {
       try {
         const mod = await import('maplibre-gl');
         const ml = ((mod as unknown as { default?: typeof mod }).default ?? mod) as typeof mod;      // 묶는 방식에 따라 default 아래에 들어 있기도 하다
         if (dead || !box.current) return;
-        const map = new ml.Map({ container: box.current, style: style(center[1]), center, zoom: 17, interactive: !!free, attributionControl: { compact: true }, maxPitch: 60, fadeDuration: 0, canvasContextAttributes: { antialias: true }, localIdeographFontFamily: "'Pretendard Variable', 'Noto Sans KR', sans-serif" });
+        // 가게 화면에서는 한 손가락은 페이지를 내리고, 두 손가락(또는 단추, Ctrl+스크롤)으로 지도를 옮기고 키운다
+        const map = new ml.Map({
+          container: box.current, style: style(center[1]), center, zoom: 17, maxZoom: 18.8, maxPitch: 60, fadeDuration: 0,
+          cooperativeGestures: !free, doubleClickZoom: !!free, keyboard: false, touchPitch: false, pitchWithRotate: false, locale: HELP,
+          attributionControl: { compact: true }, canvasContextAttributes: { antialias: true }, localIdeographFontFamily: "'Pretendard Variable', 'Noto Sans KR', sans-serif",
+        });
         s.map = map; s.ml = ml;
         const credit = box.current.querySelector('.maplibregl-ctrl-attrib');                              // 지도 출처 표시는 접어 둔다. 단추를 누르면 펴진다
         credit?.classList.remove('maplibregl-compact-show'); credit?.removeAttribute('open');
-        if (!free) map.fitBounds([offset(center, -VIEW, -VIEW), offset(center, VIEW, VIEW)], { duration: 0 });
+        if (!free) { map.fitBounds([offset(center, -VIEW, -VIEW), offset(center, VIEW, VIEW)], { duration: 0 }); roam(); }
+        // 차를 처음 세워 두는 자리: 가게에서 가장 가까운 길의 가게 쪽 길가. 읽는 값은 가게의 것 그대로다.
+        const parkAtShop = () => {
+          const sp = s.roads.length ? spot(center, false) : { at: center, dir: null };
+          place(sp.at, sp.dir ?? 0); s.car?.getElement().classList.remove('wait'); settle(false);
+        };
         const useRoads = (raw: Road[]) => {
           const sig = `${raw.length}:${raw.reduce((n, r) => n + r.pts.length, 0)}`;
           if (!raw.length || sig === s.sig) return;
-          const first = !s.roads.length;
           s.sig = sig; s.roads = link(raw); s.graph = buildGraph(s.roads);
-          makeBands(); drawZones(); drawMarks();
-          if (first && !s.touched) { const n = snapTo(center); place(n.at, n.dir ?? 0); }             // 가게에서 가장 가까운 길에 세워 둔다. 읽는 값은 가게의 것 그대로다
-          else if (s.pos) place(s.pos);
+          plan(); drawZones();
+          if (!s.touched) parkAtShop(); else if (s.pos && !s.moving) settle(false);
         };
         map.on('load', () => {
           if (dead) return;
           const none = FC([]) as never;
-          for (const id of ['zones', 'school', 'lots', 'car', 'pad', 'nav', 'walk']) map.addSource(id, { type: 'geojson', data: none });
+          for (const id of ['zones', 'bars', 'school', 'lots', 'bays', 'lotp', 'car', 'pad', 'nav', 'walk']) map.addSource(id, { type: 'geojson', data: none });
+          // 살펴본 범위(가게에서 150m) 밖은 흐리게 덮는다. 그 밖의 금지 구역은 그리지 않았기 때문이다.
+          const far = 5000, outer: LngLat[] = [offset(center, -far, -far), offset(center, far, -far), offset(center, far, far), offset(center, -far, far), offset(center, -far, -far)];
+          map.addSource('beyond', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [outer, circle(center, MAP_RADIUS + 12, 72)] }, properties: {} } as never });
+          map.addLayer({ id: 'bars', type: 'fill', source: 'bars', paint: { 'fill-color': '#CDD2D9' } }, 'bldg');
           map.addLayer({ id: 'school-line', type: 'line', source: 'school', paint: { 'line-color': C.zone, 'line-opacity': 0.5, 'line-width': 1.2, 'line-dasharray': [2, 3] } }, 'bldg');
-          map.addLayer({ id: 'zone-fill', type: 'fill', source: 'zones', paint: { 'fill-color': C.zone, 'fill-opacity': 0.62 } }, 'bldg');
-          map.addLayer({ id: 'zone-line', type: 'line', source: 'zones', paint: { 'line-color': '#D92D20', 'line-width': 1.2 } }, 'bldg');
-          map.addLayer({ id: 'lot-pad', type: 'circle', source: 'lots', paint: { 'circle-color': C.lot, 'circle-opacity': 0.22, 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 14, 2, 18, 30], 'circle-stroke-color': C.lot, 'circle-stroke-width': 1.5 } }, 'bldg');
+          map.addLayer({ id: 'zone-fill', type: 'fill', source: 'zones', paint: { 'fill-color': C.zone, 'fill-opacity': ['get', 'o'] } }, 'bldg');
+          map.addLayer({ id: 'zone-line', type: 'line', source: 'zones', paint: { 'line-color': C.zoneEdge, 'line-width': 1 } }, 'bldg');
           map.addLayer({ id: 'walk-line', type: 'line', source: 'walk', layout: { 'line-cap': 'round' }, paint: { 'line-color': C.lot, 'line-width': 3.2, 'line-dasharray': [0.1, 2.2] } }, 'bldg');
           map.addLayer({ id: 'nav-line', type: 'line', source: 'nav', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': C.car, 'line-opacity': 0.55, 'line-width': 4 } }, 'bldg');
           map.addLayer({ id: 'nav-end', type: 'circle', source: 'nav', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': '#FFFFFF', 'circle-radius': 6, 'circle-stroke-color': C.car, 'circle-stroke-width': 2.5 } }, 'bldg');
-          map.addLayer({ id: 'zone-3d', type: 'fill-extrusion', source: 'zones', layout: { visibility: 'none' }, paint: { 'fill-extrusion-color': C.zone, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.7 } });
           map.addLayer({ id: 'car-pad', type: 'fill', source: 'pad', layout: { visibility: 'none' }, paint: { 'fill-color': C.car, 'fill-opacity': 0.16, 'fill-outline-color': C.car } }, 'bldg');
+          if (!free) map.addLayer({ id: 'beyond', type: 'fill', source: 'beyond', paint: { 'fill-color': C.land, 'fill-opacity': 0.6 } }, 'bldg-3d');
+          // 주차장은 건물 위에 그린다. 건물 안에 있는 주차장도 네모가 온전히 보인다.
+          map.addLayer({ id: 'lot-fill', type: 'fill', source: 'lots', paint: { 'fill-color': C.lotFill, 'fill-opacity': 0.94 } }, 'road-name');
+          map.addLayer({ id: 'lot-bays', type: 'line', source: 'bays', minzoom: 16, layout: { 'line-cap': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 1.3 } }, 'road-name');
+          map.addLayer({ id: 'lot-line', type: 'line', source: 'lots', layout: { 'line-join': 'round' }, paint: { 'line-color': C.lot, 'line-width': 2 } }, 'road-name');
+          map.addLayer({ id: 'lot-p', type: 'symbol', source: 'lotp', layout: { 'text-field': 'P', 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 14, 11, 17, 17, 19, 26], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': C.lotInk, 'text-halo-color': C.lotFill, 'text-halo-width': 1 } });
+          map.addLayer({ id: 'zone-3d', type: 'fill-extrusion', source: 'zones', layout: { visibility: 'none' }, paint: { 'fill-extrusion-color': C.zone, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.7 } });
           map.addLayer({ id: 'car-3d', type: 'fill-extrusion', source: 'car', layout: { visibility: 'none' }, paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'] } });
           if (demo) {
             const g = [-140, -70, 0, 70, 140], lines: Road[] = [...g.map(v => ({ pts: [[-170, v], [170, v]] as XY[], cls: v === 0 ? 'secondary' : 'minor' })), ...g.map(v => ({ pts: [[v + 22, -170], [v + 22, 170]] as XY[], cls: 'minor' }))];
             map.addSource('demo', { type: 'geojson', data: FC(lines.map(r => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.pts.map(q => fromXY(center, q[0], q[1])) }, properties: { class: r.cls } }))) as never });
-            map.addLayer({ id: 'demo-road', type: 'line', source: 'demo', layout: { 'line-cap': 'round' }, paint: { 'line-color': C.road, 'line-width': ['match', ['get', 'class'], 'secondary', 22, 11] } }, 'school-line');
+            const w = (z: number) => ['match', ['get', 'class'], 'secondary', 15 * ppmAt(center[1], z), 7.5 * ppmAt(center[1], z)];
+            map.addLayer({ id: 'demo-road', type: 'line', source: 'demo', layout: { 'line-cap': 'round' }, paint: { 'line-color': C.road, 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 13, w(13), 19, w(19)] as never } }, 'bars');
             s.locked = true; setTimeout(() => { if (!dead) useRoads(lines); }, 0);
           }
-          s.ready = true; clearTimeout(timer);
+          s.ready = true; cancelAnimationFrame(watch);
           if (!free) {
-            const node = el('car', `<span class="car-ring"></span><span class="car-body">${CAR}</span>`); node.setAttribute('aria-hidden', 'true');
+            const node = el('car wait', `<span class="car-ring"></span><span class="car-body">${CAR}</span>`); node.setAttribute('aria-hidden', 'true');
             s.body = node.querySelector('.car-body') as HTMLElement;
             s.car = new ml.Marker({ element: node, anchor: 'center' }).setLngLat(center).addTo(map);
-            s.tag = new ml.Marker({ element: el('tagbox', ''), anchor: 'bottom', offset: [0, -30] }).setLngLat(center).addTo(map);
+            s.tag = new ml.Marker({ element: el('tagbox', ''), anchor: 'center' }).setLngLat(center).addTo(map);
             dragCar(node, map);
             now.current.api?.({ driveTo: p => { s.touched = true; drive(p); } });
           }
-          makeBands(); drawZones(); drawMarks(); show3d(now.current.tilt);
-          if (!free) place(s.pos ?? center, s.dir);
+          plan(); drawZones(); drawMarks(); show3d(now.current.tilt);
           if (now.current.tilt) map.jumpTo({ pitch: 50, bearing: -28 });
           now.current.onReady?.();
         });
@@ -342,57 +488,82 @@ export default function DoorMap(props: Props) {
             const g = f.geometry, parts = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
             for (const part of parts) { const pts = part.map(c => toXY(center, c as LngLat)); if (pts.some(([x, y]) => Math.abs(x) < REACH && Math.abs(y) < REACH)) raw.push({ pts, cls, lift: f.properties?.brunnel === 'bridge' || f.properties?.brunnel === 'tunnel' }); }
           }
-          if (map.areTilesLoaded()) s.locked = true;
           useRoads(raw);
+          if (map.areTilesLoaded()) { s.locked = true; if (!s.pos) parkAtShop(); }              // 길을 하나도 못 받았으면 가게 자리에 세워 둔다
         });
         map.on('rotate', spin);
+        map.on('move', dodge);
+        map.on('zoom', sizeCar);
         if (free) map.on('moveend', () => { const c = map.getCenter(); now.current.onMove?.([c.lng, c.lat]); });
         map.on('click', e => {
           const p: LngLat = [e.lngLat.lng, e.lngLat.lat];
           if (now.current.pinning) now.current.onPin?.(p);
           else if (!free) { s.touched = true; drive(p); }
         });
-        if (!free) rotateByDrag(map);
+        // 차를 끄는 동안에는 지도가 따라 움직이지 않게 한다
+        const onCarNode = (e: { originalEvent: Event; preventDefault: () => void }) => { if (s.car?.getElement().contains(e.originalEvent.target as Node)) e.preventDefault(); };
+        map.on('mousedown', onCarNode); map.on('touchstart', onCarNode);
+        // 마우스를 올린 구역과 주차장에는 금액을 붙인다
+        if (!free && matchMedia('(hover: hover)').matches) {
+          const over = (e: MapMouseEvent | null) => {
+            const f = e && !s.moving ? map.queryRenderedFeatures(e.point, { layers: ['zone-fill', 'lot-fill'] })[0] : undefined;
+            const key = f ? `${f.layer.id}${f.properties?.i}` : '';
+            if (key === s.hoverKey) return;
+            s.hoverKey = key; s.hover?.remove(); s.hover = undefined;
+            map.getCanvas().style.cursor = f ? 'pointer' : '';
+            if (!f) return;
+            const i = Number(f.properties?.i), { zones, lots } = now.current;
+            if (f.layer.id === 'zone-fill') { if (zones[i] && i !== s.onZone) s.hover = zoneTip(i, false); }
+            else if (lots[i] && !(s.pos && meters(s.pos, lots[i].p) <= 4)) s.hover = lotTip(lots[i], false);
+          };
+          map.on('mousemove', over); map.on('mouseout', () => over(null));
+        }
       } catch { if (!dead) now.current.onFail?.(); }
     })();
     return () => {
-      dead = true; clearTimeout(timer); clearTimeout(s.tell); cancelAnimationFrame(s.anim); now.current.api?.(null);
-      s.marks.forEach(m => m.remove()); s.marks = []; s.car?.remove(); s.tag?.remove(); s.car = s.tag = s.body = undefined; s.map?.remove(); s.map = undefined;
-      Object.assign(s, { ready: false, roads: [], graph: null, sig: '', locked: false, bands: [], pos: null, dir: 0, rot: 0, touched: false, far: false, tagKey: '' });
+      dead = true; cancelAnimationFrame(watch); cancelAnimationFrame(s.anim); cancelAnimationFrame(s.dodge); now.current.api?.(null);
+      [...s.marks, ...s.tips].forEach(m => m.remove()); s.hover?.remove(); s.car?.remove(); s.tag?.remove(); s.map?.remove();
+      Object.assign(s, blank(), { map: undefined, ml: undefined, car: undefined, tag: undefined, body: undefined, hover: undefined });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.center[0], props.center[1], props.free]);
 
-  // 차 끌기: 손가락 자리에서 가장 가까운 길 위로 따라온다
+  // 차 끌기: 끄는 동안에는 손가락에서 가장 가까운 길을 따라오고, 놓으면 그쪽 길가에 붙어 선다
   function dragCar(node: HTMLElement, map: MlMap) {
-    const s = st.current; let on = false;
-    node.addEventListener('pointerdown', e => { on = true; cancelAnimationFrame(s.anim); (map.getSource('nav') as GeoJSONSource | undefined)?.setData(FC([]) as never); node.setPointerCapture(e.pointerId); node.classList.add('held'); e.stopPropagation(); e.preventDefault(); });
+    const s = st.current; let on = false, at: LngLat | null = null;
+    node.addEventListener('pointerdown', e => {
+      on = true; at = null; cancelAnimationFrame(s.anim); data('nav', FC([]));
+      node.setPointerCapture(e.pointerId); node.classList.add('held'); e.stopPropagation(); e.preventDefault();
+    });
     node.addEventListener('pointermove', e => {
       if (!on) return;
-      const r = map.getContainer().getBoundingClientRect(), p = map.unproject([e.clientX - r.left, e.clientY - r.top]), n = snapTo([p.lng, p.lat]);
-      let dir = n.dir ?? s.dir;
-      if (n.dir !== null && s.pos) {                                                        // 끄는 쪽으로 머리를 둔다
-        const [dx, dy] = toXY(s.pos, n.at);
-        if (Math.hypot(dx, dy) > 0.4 && Math.cos(Math.atan2(dy, dx) - n.dir) < 0) dir = n.dir + Math.PI;
-        else if (Math.hypot(dx, dy) <= 0.4 && Math.cos(s.dir - n.dir) < 0) dir = n.dir + Math.PI;
+      const r = map.getContainer().getBoundingClientRect(), g = map.unproject([e.clientX - r.left, e.clientY - r.top]);
+      if (!at) leave();
+      at = [g.lng, g.lat];
+      const sp = spot(at), to = sp.on ? ll(sp.on) : sp.at;
+      let dir = sp.dir ?? s.dir;
+      if (sp.dir !== null && s.pos) {                                                       // 끄는 쪽으로 머리를 둔다
+        const [dx, dy] = toXY(s.pos, to), far = Math.hypot(dx, dy) > 0.4;
+        if (Math.cos((far ? Math.atan2(dy, dx) : s.dir) - sp.dir) < 0) dir = sp.dir + Math.PI;
       }
-      s.touched = true; place(n.at, dir); tell();
+      s.touched = true; place(to, dir);
     });
-    const end = () => { if (on) { on = false; node.classList.remove('held'); tell(0); } };
+    const end = () => {
+      if (!on) return;
+      on = false; node.classList.remove('held');
+      if (!at || !s.pos) return;                                                            // 누르기만 했으면 그대로 둔다
+      const sp = spot(at);
+      run([xy(s.pos), xy(sp.at)], sp);
+    };
     node.addEventListener('pointerup', end); node.addEventListener('pointercancel', end);
     node.addEventListener('click', e => e.stopPropagation());
   }
-  // 지도를 가로로 끌면 돌아간다. 세로로 끌면 페이지가 내려간다(touch-action: pan-y).
-  function rotateByDrag(map: MlMap) {
-    const c = map.getCanvasContainer(); let x0 = 0, b0 = 0, on = false, moved = false;
-    c.addEventListener('pointerdown', e => { on = true; moved = false; x0 = e.clientX; b0 = map.getBearing(); });
-    c.addEventListener('pointermove', e => { if (!on) return; const dx = e.clientX - x0; if (Math.abs(dx) > 8) { moved = true; map.setBearing(b0 + dx * 0.4); } });
-    const end = () => { on = false; };
-    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); c.addEventListener('pointerleave', end);
-    c.addEventListener('click', e => { if (moved) { e.stopPropagation(); moved = false; } }, true);
-  }
 
-  useEffect(() => { makeBands(); drawZones(); drawMarks(); if (st.current.pos) { st.current.tagKey = ''; place(st.current.pos); } }, [props.zones, props.lots, props.cond, props.name, props.pin]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const s = st.current;
+    plan(); drawZones(); drawMarks(); roam();
+    if (s.pos && !s.moving) { s.tagKey = '-'; settle(false); }
+  }, [props.zones, props.lots, props.cond, props.name, props.pin]);                                           // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {                                                                                         // 평면 <-> 입체. 0.7초에 일어선다
     const map = st.current.map; if (!map || !st.current.ready || props.sensor) return;
     if (props.tilt) show3d(true);
@@ -405,19 +576,32 @@ export default function DoorMap(props: Props) {
     const onTilt = (e: DeviceOrientationEvent) => { if (e.beta !== null) target = Math.max(0, Math.min(1, (e.beta - 20) / 50)) * 55; };   // 앞뒤 기울기 20도면 0도, 70도면 55도
     const tick = () => {
       const map = st.current.map;
-      if (map && st.current.ready) { cur += (target - cur) * 0.18; map.jumpTo({ pitch: cur, bearing: -28 * (cur / 55) }); show3d(cur > 6); }
+      if (map && st.current.ready) { cur += (target - cur) * 0.18; map.jumpTo({ pitch: cur, bearing: -28 * (cur / 55) }); if (cur > 6 !== st.current.solid) show3d(cur > 6); }
       raf = requestAnimationFrame(tick);
     };
     window.addEventListener('deviceorientation', onTilt); raf = requestAnimationFrame(tick);
     return () => { window.removeEventListener('deviceorientation', onTilt); cancelAnimationFrame(raf); };
   }, [props.sensor]);                                                                                       // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 화살표 키로 차를 6m씩 옮긴다
+  // 화살표 키로 차를 6m씩 옮기고, +와 -로 지도를 키우고 줄인다
   function onKey(e: React.KeyboardEvent) {
+    if (props.free) return;
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomBy(1); return; }
+    if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomBy(-1); return; }
     const d: Record<string, [number, number]> = { ArrowUp: [0, 6], ArrowDown: [0, -6], ArrowLeft: [-6, 0], ArrowRight: [6, 0] };
-    const v = d[e.key], s = st.current; if (!v || props.free) return;
+    const v = d[e.key], s = st.current; if (!v) return;
     e.preventDefault();
     s.touched = true; drive(offset(s.pos ?? props.center, v[0], v[1]));
   }
-  return <div ref={box} className="map" tabIndex={props.free ? -1 : 0} role="application" aria-label={`${props.name} 둘레 지도. 지도를 누르면 차가 그 자리로 가고, 화살표 키로도 옮길 수 있어요.`} onKeyDown={onKey} />;
+  const ctl = (name: keyof typeof ICONS) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }} />;
+  return (<>
+    <div ref={box} className="map" tabIndex={props.free ? -1 : 0} role="application" aria-label={`${props.name} 둘레 지도. 지도를 누르면 차가 그 자리 길가로 가요. 화살표 키로 차를 옮기고 +, - 키로 지도를 키우고 줄여요.`} onKeyDown={onKey} />
+    {!props.free && (
+      <div className="map-zoom" role="group" aria-label="지도 크기">
+        <button type="button" aria-label="지도 키우기" onClick={() => zoomBy(1)}>{ctl('plus')}</button>
+        <button type="button" aria-label="지도 줄이기" onClick={() => zoomBy(-1)}>{ctl('minus')}</button>
+        <button type="button" aria-label="가게 자리로 돌아가기" onClick={home}>{ctl('locate')}</button>
+      </div>
+    )}
+  </>);
 }

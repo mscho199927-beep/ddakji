@@ -203,50 +203,91 @@ export function along(pts: XY[], s: number): { p: XY; dir: number } {
 }
 
 // 꺾은선을 옆으로 half만큼 넓힌 띠. shift만큼 왼쪽(진행 방향 기준)으로 밀 수 있다.
-export function ribbon(line: XY[], half: number, shift = 0): XY[] {
-  const n = line.length, left: XY[] = [], right: XY[] = [];
-  for (let i = 0; i < n; i++) {
+// 줄을 왼쪽으로 d만큼 옮긴다(오른쪽이면 음수).
+export function offsetLine(line: XY[], d: number): XY[] {
+  const n = line.length;
+  return line.map((p, i) => {
     const a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)];
-    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
-    left.push([line[i][0] + nx * (shift + half), line[i][1] + ny * (shift + half)]);
-    right.push([line[i][0] + nx * (shift - half), line[i][1] + ny * (shift - half)]);
-  }
-  const poly = [...left, ...right.reverse()];
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+    return [p[0] + (-dy / len) * d, p[1] + (dx / len) * d] as XY;
+  });
+}
+// 줄을 따라가는 띠 모양의 다각형. half는 폭의 절반, shift는 줄에서 왼쪽으로 옮긴 거리.
+export function ribbon(line: XY[], half: number, shift = 0): XY[] {
+  const poly = [...offsetLine(line, shift + half), ...offsetLine(line, shift - half).reverse()];
   poly.push(poly[0]);
   return poly;
 }
+// 줄에서 s0부터 s1까지(줄을 따라 잰 거리)의 토막
+export function cut(pts: XY[], s0: number, s1: number): XY[] {
+  const out: XY[] = [];
+  let run = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = dist(pts[i - 1], pts[i]), a = run, b = run + d;
+    if (b >= s0 && a <= s1 && d > 0) {
+      if (!out.length) out.push(lerp(pts[i - 1], pts[i], Math.max(0, (s0 - a) / d)));
+      out.push(lerp(pts[i - 1], pts[i], Math.min(1, (s1 - a) / d)));
+    }
+    run = b;
+  }
+  return out;
+}
+// 점에서 줄까지의 거리
+export function distToLine(p: XY, line: XY[]): number {
+  let best = line.length === 1 ? dist(p, line[0]) : Infinity;
+  for (let i = 1; i < line.length; i++) best = Math.min(best, project(p, line[i - 1], line[i]).d);
+  return best;
+}
 
-// 금지 구역 한 곳을 길 위의 띠로 바꾼다. 그 점에서 가장 가까운 길을 따라 앞뒤로 r 미터.
-// 횡단보도는 길 전체를 덮고(whole), 정류소와 소방시설은 넓은 길에서 그쪽 차로만 덮는다.
-export type Band = { line: XY[]; poly: XY[]; mid: XY; road: number };
+// 길가의 띠. 차는 길가에 붙여 세우니 금지 구역도 길 가운데가 아니라 길가에 그린다.
+export const stripWidth = (W: number) => Math.min(2.4, W * 0.3);        // 띠의 폭
+export const curbOffset = (W: number) => W / 2 - stripWidth(W) / 2;     // 길가에 세운 차의 가운데가 길 가운데에서 떨어진 거리
+
+export type Strip = { line: XY[]; half: number; poly: XY[] };           // line은 띠의 가운데 줄, half는 폭의 절반
+export type Band = { strips: Strip[]; mid: XY; road: number; bars: XY[][] };   // mid는 말풍선을 붙일 자리, bars는 횡단보도 줄무늬
+// 구역의 점 z에서 가장 가까운 길에 띠를 만든다. r은 법이 정한 거리.
+// whole(횡단보도)이면 길 전체를 앞뒤 r만큼 덮는다.
+// 아니면(정류소, 소방시설) 시설이 있는 쪽 길가에 붙이고, 길이 좁아 건너편 길가도 r 안에 들면 건너편에도 그만큼 붙인다.
 export function bandFor(roads: Road[], z: XY, r: number, whole: boolean, reach = 25): Band | null {
   const o = nearestOnRoads(roads, z, reach);
   if (!o) return null;
   const pts = roads[o.road].pts;
-  const walk = (from: number, step: 1 | -1) => {
-    const got: XY[] = [];
-    let left = r, cur = o.p;
-    for (let i = from; i >= 0 && i < pts.length && left > 0; i += step) {
-      const d = dist(cur, pts[i]);
-      if (d >= left) { got.push(lerp(cur, pts[i], left / d)); left = 0; } else { if (d > 0.05) got.push(pts[i]); left -= d; cur = pts[i]; }
-    }
-    return got;
+  const piece = (half: number): XY[] => {
+    const walk = (from: number, step: 1 | -1) => {
+      const got: XY[] = [];
+      let left = half, cur = o.p;
+      for (let i = from; i >= 0 && i < pts.length && left > 0; i += step) {
+        const d = dist(cur, pts[i]);
+        if (d >= left) { got.push(lerp(cur, pts[i], left / d)); left = 0; } else { if (d > 0.05) got.push(pts[i]); left -= d; cur = pts[i]; }
+      }
+      return got;
+    };
+    return [...walk(o.seg - 1, -1).reverse(), o.p, ...walk(o.seg, 1)];
   };
-  const line = [...walk(o.seg - 1, -1).reverse(), o.p, ...walk(o.seg, 1)];
-  if (line.length < 2 || pathLength(line) < 1) return null;
+  const ok = (line: XY[]) => line.length >= 2 && pathLength(line) >= 1;
   const W = widthOf(roads[o.road].cls), a = pts[o.seg - 1], b = pts[o.seg];
-  let half = W / 2, shift = 0;
-  if (!whole && W >= 11) {
-    const side = Math.sign((b[0] - a[0]) * (z[1] - a[1]) - (b[1] - a[1]) * (z[0] - a[0])) || 1;     // 구역의 점이 길의 왼쪽이면 +1
-    half = W / 4; shift = side * (W / 4);
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len;   // 길의 왼쪽을 보는 방향
+  if (whole) {
+    const line = piece(r);
+    if (!ok(line)) return null;
+    const body = piece(Math.min(r, 2.2)), bars: XY[][] = [];
+    if (ok(body)) for (let off = -W / 2 + 0.7; off <= W / 2 - 0.7 + 1e-6; off += 1.3) bars.push(ribbon(body, 0.33, off));
+    return { strips: [{ line, half: W / 2, poly: ribbon(line, W / 2) }], mid: o.p, road: o.road, bars };
   }
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-  const mid: XY = [o.p[0] + (-(b[1] - a[1]) / len) * shift, o.p[1] + ((b[0] - a[0]) / len) * shift];
-  return { line, poly: ribbon(line, half, shift), mid, road: o.road };
+  const f = (z[0] - o.p[0]) * nx + (z[1] - o.p[1]) * ny, side = f < 0 ? -1 : 1;                                // 시설이 길의 왼쪽이면 +1
+  const w = stripWidth(W), lat = curbOffset(W), far = Math.min(Math.abs(f), W / 2 + 1);                       // 길 밖 멀리 찍힌 점은 길가에 있는 것으로 본다
+  const halfLen = (d: number) => Math.sqrt(Math.max(0, r * r - Math.max(0, d - 1) ** 2));                     // 시설에서 옆으로 d 떨어진 줄에서 금지인 길이의 절반. 차의 폭 절반(1m)만큼은 봐준다
+  const strips: Strip[] = [];
+  for (const [sgn, d] of [[side, Math.abs(far - lat)], [-side, far + lat]]) {
+    const h = halfLen(d);
+    if (h < 1.5) continue;
+    const mid = piece(h);
+    if (ok(mid)) strips.push({ line: offsetLine(mid, sgn * lat), half: w / 2, poly: ribbon(mid, w / 2, sgn * lat) });
+  }
+  if (!strips.length) return null;
+  return { strips, mid: [o.p[0] + nx * side * lat, o.p[1] + ny * side * lat], road: o.road, bars: [] };
 }
-
-// 차가 띠 위에 섰는가. 차는 길 가운데 선에 붙어 다니므로 띠의 가운데 선까지의 거리로 본다.
-export function onBand(b: Band, p: XY, tol = 2.5) {
-  for (let i = 1; i < b.line.length; i++) if (project(p, b.line[i - 1], b.line[i]).d <= tol) return true;
-  return false;
+// 그 자리에 세운 차가 띠에 걸리는가
+export function onBand(b: Band, p: XY, tol = 0.9) {
+  return b.strips.some(s => distToLine(p, s.line) <= s.half + tol);
 }

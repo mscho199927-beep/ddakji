@@ -31,7 +31,7 @@ export const ZONE_WHY: Record<ZoneKind, string> = {
   bus: '버스정류소 10m 안',
   cross: '횡단보도 위와 그 둘레',
   hydrant: '소방시설 5m 안',
-  school: '어린이 보호구역일 수 있는 곳',
+  school: '어린이 보호구역 근처',
 };
 
 // 한 문장으로 쓴 규칙. 답 화면의 설명 줄에 쓴다.

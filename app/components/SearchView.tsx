@@ -1,6 +1,6 @@
 'use client';
 // 가게 찾기. 묻는 것은 하나(가게 이름)이고, 답은 목록 하나다. AI가 추천한 가게가 위에, 그 밖의 전국 가게가 아래에 온다.
-// 치는 동안 화면이 흔들리지 않게, 입력이 멈춘 뒤에 목록을 한 번만 바꾸고 그사이에는 앞의 목록을 흐리게 둔다.
+// 치는 동안 화면이 흔들리지 않게, 입력이 멈춘 뒤에 목록을 한 번만 바꾼다. 찾는 동안에는 같은 높이의 빈 줄(스켈레톤)과 '찾는 중' 표시를 보여 준다.
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { shopPath } from '@/lib/links';
@@ -61,8 +61,9 @@ export default function SearchView() {
   const sggOf = (name: string) => base?.regions.sido.find(s => s.name === name)?.sgg ?? [];
   const typed = q.trim().length >= 2;
   const total = res ? res.ai.length + res.shops.length : 0;
-  const caption = fail ? '가게 목록을 불러오지 못했어요' : !base ? '가게 목록을 준비하는 중이에요' : !typed ? '가게 이름을 두 글자 이상 쳐 주세요'
-    : !res ? '찾는 중이에요' : res.state === 'fail' ? '가게 목록을 불러오지 못했어요' : res.state === 'many' && !total ? '가게가 너무 많아요. 지역을 골라 주세요'
+  const waiting = typed && !fail && (busy || !base);
+  const caption = fail ? '가게 목록을 불러오지 못했어요' : !typed ? (base ? '가게 이름을 두 글자 이상 쳐 주세요' : '가게 목록을 준비하는 중이에요')
+    : waiting || !res ? '가게를 찾는 중이에요' : res.state === 'fail' ? '가게 목록을 불러오지 못했어요' : res.state === 'many' && !total ? '가게가 너무 많아요. 지역을 골라 주세요'
     : res.askSido && !region ? `${res.askSido}의 어느 구인지 고르면 더 잘 찾아요` : total ? `가게 ${total}곳${res.shops.length >= 60 ? ' 넘게' : ''}${res.where ? ` · ${res.where}` : ''}` : '찾은 가게가 없어요';
 
   return (
@@ -72,6 +73,7 @@ export default function SearchView() {
       <label className="search">
         <Icon name="search" size={20} />
         <input autoFocus type="search" enterKeyHint="search" placeholder="가게 이름" value={q} onChange={e => setQ(e.target.value)} aria-label="가게 이름" />
+        {waiting && <span className="spin" aria-hidden="true" />}
         {q && <button onClick={() => setQ('')} aria-label="지우기" className="clear"><Icon name="close" size={18} /></button>}
       </label>
       <div className="hint-line">
@@ -81,10 +83,16 @@ export default function SearchView() {
           : <button onClick={() => setSheet({ sido: res?.askSido ?? null })}>지역 고르기</button>)}
       </div>
 
-      <div className={`results${busy ? ' busy' : ''}`}>
+      <div className="results" aria-busy={waiting}>
         {fail && <button className="pill" onClick={load}>다시 불러오기</button>}
-        {/* 첫 결과가 올 때까지는 앞의 목록을 흐리게 둔다. 빈 화면이 끼어들지 않게 */}
-        {!res && !fail && (recents.length > 0 ? (<>
+        {waiting && (
+          <ul className="rows skel" aria-hidden="true">
+            {[[46, 64], [62, 48], [38, 58], [54, 40], [44, 52], [58, 46]].map(([a, b], i) => (
+              <li className="row" key={i}><span className="row-main"><span className="row-text"><i className="sk" style={{ width: `${a}%` }} /><i className="sk sk-s" style={{ width: `${b}%` }} /></span></span></li>
+            ))}
+          </ul>
+        )}
+        {!typed && !fail && (recents.length > 0 ? (<>
           <p className="label">최근 본 가게</p>
           <ul className="rows">
             {recents.map(r => (
@@ -96,7 +104,7 @@ export default function SearchView() {
           <p className="pills">{EXAMPLES.map(t => <button key={t} className="pill" onClick={() => setQ(t)}>{t}</button>)}</p>
         </>))}
 
-        {typed && res && (<>
+        {typed && res && !waiting && (<>
           <ul className="rows">
             {res.ai.map(s => <StoreRow key={s.slug} s={s} total={base?.index.models ?? 6} />)}
             {res.shops.map(h => (

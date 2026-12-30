@@ -102,13 +102,13 @@ export default function StoreView({ data }: { data: StoreData }) {
   const head: [string, string] = !center ? ['가게 위치를', '아직 찾지 못했어요']
     : loading ? ['가게 둘레를', '살펴보는 중이에요']
     : !doorHit ? [`${where} 30m 안에`, '금지 구역이 안 보여요']
-    : doorHit.k === 'school' ? [pos === 'door' ? '가게 문 앞이' : '가게 건물 둘레가', '어린이 보호구역일 수 있어요']
+    : doorHit.k === 'school' ? ['가게 근처에', '어린이 보호구역이 있어요']
     : [`${where}에`, `과태료 ${fine}만 원 자리가 있어요`];
   const why = !center || loading ? ''
     : !doorHit ? `${missing.length ? `${missing.map(k => ZONE_NAME[k]).join(', ')} 자료는 이 지역에 없어요. ` : ''}자료에 없는 금지 구역도 있으니 표지와 노면 표시를 확인하세요.`
-    : doorHit.k === 'school' ? `맞다면 과태료 ${fine}만 원이에요. 노면 표시를 확인하세요.`
+    : doorHit.k === 'school' ? `가게 앞이 구역 안이면 과태료가 ${fine}만 원이에요. 표지판과 노면 표시로 확인하세요.`
     : ZONE_RULE[doorHit.k];
-  const short = doorHit ? `${where} ${ZONE_NAME[doorHit.k]}${doorHit.k === 'school' ? '일 수 있는 곳' : ' 구역'}, 과태료 ${fine}만 원` : center ? '가까운 금지 구역 없음' : '위치 확인 안 됨';
+  const short = !doorHit ? (center ? '가까운 금지 구역 없음' : '위치 확인 안 됨') : doorHit.k === 'school' ? `근처에 어린이 보호구역, 구역 안이면 과태료 ${fine}만 원` : `${where} ${ZONE_NAME[doorHit.k]} 구역, 과태료 ${fine}만 원`;
 
   const changeCond = (c: Cond) => { setCondState(c); saveCond(c); };
   const save = () => { const on = toggleStore({ key: data.key, name: data.name, path: data.path, where: data.sub, door: doorHit ? fine : center ? 0 : null, at: Date.now() }); setSaved(on); setSaid(on ? '저장했어요' : '저장을 풀었어요'); };
@@ -128,13 +128,13 @@ export default function StoreView({ data }: { data: StoreData }) {
   const startPin = () => { setPinning(true); setSaid('지도에서 가게 문 자리를 눌러 주세요'); toMap(); };
   const onCar = (c: CarInfo) => {
     setMoved(true);
-    setCarSay(c.zone === 'school' ? `여기는 어린이 보호구역일 수 있어요. 맞다면 과태료 ${amount('school', cond)}만 원` : c.zone ? `여기에 세우면 ${ZONE_WHY[c.zone]}, 예상 과태료 ${amount(c.zone, cond)}만 원` : c.lot ? `여기는 ${lotName(c.lot.n)}, ${feeText(c.lot.fee)}` : '여기는 자료에 있는 금지 구역이 아니에요. 대도 된다는 뜻은 아니에요');
+    setCarSay(c.zone === 'school' ? `여기는 어린이 보호구역 근처예요. 구역 안이면 과태료 ${amount('school', cond)}만 원` : c.zone ? `여기에 세우면 ${ZONE_WHY[c.zone]}, 예상 과태료 ${amount(c.zone, cond)}만 원` : c.lot ? `여기는 ${lotName(c.lot.n)}, ${feeText(c.lot.fee)}` : '여기는 공공 자료에 있는 금지 구역이 아니에요. 표지판과 노면 표시는 따로 확인하세요');
   };
   const showLot = (l: Lot) => { api.current?.driveTo(l.p); toMap(); };
   const when = day ? new Date(new Date(day + 'T20:00:00').getTime() - 86400000) : new Date();
   const calLinks = calendar(`${data.name} 가는 날: ${best ? `${lotName(best.n)}에 대기` : '주차할 곳 확인'}`, doorHit ? `${short}.` : '가게 앞 금지 구역을 확인하세요.', absolute(data.path), when);
   const modelName = (id: string) => data.ai?.models.find(m => m.id === id)?.name ?? id;
-  const posText = pin ? '내가 찍은 문 자리 기준이에요' : data.how === 'door' ? '문 위치를 확인한 가게예요' : data.how === 'addr' ? 'AI 답에 적힌 주소의 건물 기준이에요' : data.how === 'pick' ? '지도에서 고른 자리 기준이에요' : center ? `건물 기준이에요 · 상가정보 ${yymm(data.shopsAsOf)}` : '';
+  const posText = pin ? '내가 찍은 문 자리 기준이에요' : data.how === 'door' ? '문 위치를 확인한 가게예요' : data.how === 'addr' ? 'AI가 알려 준 주소의 건물 기준이에요' : data.how === 'pick' ? '지도에서 고른 자리 기준이에요' : center ? `건물 기준이에요 · 상가정보 ${yymm(data.shopsAsOf)}` : '';
   const flip = (s: Sec) => () => setOpen(o => (o === s ? null : s));
 
   return (
@@ -175,10 +175,10 @@ export default function StoreView({ data }: { data: StoreData }) {
               <button aria-pressed={tilt} onClick={() => { setSensor(false); setTilt(true); }}>입체</button>
             </div></div>
             <div className="map-ui r tilt-only"><button className="chip" aria-pressed={sensor} onClick={askSensor}><Icon name="cube" size={18} />{sensor ? '세워 보는 중' : '휴대폰 세워 보기'}</button></div>
-            {(pinning || !moved) && <p className="map-hint">{pinning ? '가게 문 자리를 눌러 주세요' : '지도를 누르거나 차를 끌어 보세요'}</p>}
+            {(pinning || !moved) && <p className="map-hint">{pinning ? '가게 문 자리를 눌러 주세요' : '지도를 누르면 차가 그리로 가요'}</p>}
           </>)}
         </div>
-        <p className="legend"><span><i className="dot z" />빨간 곳은 1분만 세워도 신고되는 자리</span><span><i className="dot p" />초록은 주차장</span>{zones.some(z => z.k === 'school') && <span><i className="dot s" />점선 안은 어린이 보호구역일 수 있는 곳</span>}</p>
+        <p className="legend"><span><i className="dot z" />빨간 띠는 1분만 세워도 신고되는 길가</span><span><i className="dot p" />초록 네모는 주차장</span>{zones.some(z => z.k === 'school') && <span><i className="dot s" />점선 안은 어린이 보호구역 근처</span>}</p>
         <p className="sr" aria-live="polite">{carSay}</p>
 
         {data.big && !pin && <button className="nudge" onClick={startPin}><span><b>가게가 많은 큰 건물이에요</b><small>문 자리를 찍으면 더 정확해져요</small></span><Icon name="right" size={18} /></button>}
@@ -198,15 +198,15 @@ export default function StoreView({ data }: { data: StoreData }) {
 
       <div className="folds">
         {data.ai ? (
-          <Fold title={`AI ${data.ai.total}곳 중 ${data.ai.ai}곳이 추천한 가게예요`} sub={data.ai.t4 ? `최근 4주 동안 AI 답 ${data.ai.t4}편 가운데 ${data.ai.m4}편에 나왔어요` : 'AI가 뭐라고 했는지 보기'} open={open === 'ai'} toggle={flip('ai')}>
+          <Fold title={`AI ${data.ai.total}곳 중 ${data.ai.ai}곳이 추천한 가게예요`} sub={data.ai.m4 ? `최근 4주 동안 ${data.ai.m4}번 추천했어요 · AI가 한 말 보기` : 'AI가 한 말 보기'} open={open === 'ai'} toggle={flip('ai')}>
             {data.ai.qs.map(q => (
               <div key={q.slug}>
                 <p className="sub gap">질문 <Link href={qPath(q.slug)}><u>“{q.text}”</u></Link></p>
                 {q.by.map(b => (
-                  <div className="quote" key={b.model}><b>{modelName(b.model)}</b><small>답에서 {b.rank}번째</small>{b.say && <p>“{b.say}”</p>}</div>
+                  <div className="quote" key={b.model}><b>{modelName(b.model)}</b><small>{b.rank}번째로 추천</small>{b.say && <p>“{b.say}”</p>}</div>
                 ))}
-                {q.park.length > 0 && <div className="box"><b>주차를 말한 구절</b>{q.park.map((s, i) => <p className="sub" key={i}>“{s}”</p>)}<p className="dim gap">주정차 금지 구역이나 과태료 이야기는 없었어요.</p></div>}
-                <SourceLine entity={data.ai!.slug} question={q.slug} week={data.ai!.week} note="AI가 답에서 말한 순서이고 품질 순위가 아닙니다" />
+                {q.park.length > 0 && <div className="box"><b>AI가 주차에 대해 한 말</b>{q.park.map((s, i) => <p className="sub" key={i}>“{s}”</p>)}<p className="dim gap">주차 금지 구역이나 과태료는 알려 주지 않았어요.</p></div>}
+                <SourceLine entity={data.ai!.slug} question={q.slug} week={data.ai!.week} note="AI가 말한 순서이고 품질 순위가 아닙니다" />
               </div>
             ))}
             {data.ai.mates.length > 0 && (<>
@@ -215,7 +215,7 @@ export default function StoreView({ data }: { data: StoreData }) {
             </>)}
           </Fold>
         ) : (
-          <Fold title="AI 답에는 아직 없는 가게예요" sub="근처에서 AI가 추천한 가게 보기" open={open === 'ai'} toggle={flip('ai')}>
+          <Fold title="근처에서 AI가 추천한 가게" sub="이 가게는 AI 추천 목록에 없어요" open={open === 'ai'} toggle={flip('ai')}>
             <ul className="rows">{(data.near ?? []).map(m => <StoreRow key={m.slug} s={m} />)}</ul>
             {!data.near?.length && <p className="sub gap">가까운 곳에 AI가 추천한 가게가 없어요.</p>}
           </Fold>
@@ -227,7 +227,7 @@ export default function StoreView({ data }: { data: StoreData }) {
               {list.slice(0, 12).map((h, i) => (
                 <li key={i}>
                   <span className="ic"><Icon name={ZONE_ICON[h.k]} size={20} /></span>
-                  <span><b>{ZONE_NAME[h.k]}{h.n ? ` · ${h.n}` : ''}</b><small>{h.gap <= NEAR ? (h.k === 'school' ? '어린이 보호구역일 수 있어요' : `${where} 30m 안`) : '가게에서 150m 안'}{h.k === 'school' && cond.time === 'night' ? ' · 20~8시는 일반 금액' : ''}</small></span>
+                  <span><b>{ZONE_NAME[h.k]}{h.n ? ` · ${h.n}` : ''}</b><small>{h.k === 'school' ? '구역 안인지는 표지판으로 확인' : h.gap <= NEAR ? `${where} 30m 안` : '가게에서 150m 안'}{h.k === 'school' && cond.time === 'night' ? ' · 20~8시는 일반 금액' : ''}</small></span>
                   <span className="end">{amount(h.k, cond)}만 원</span>
                 </li>
               ))}

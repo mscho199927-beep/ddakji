@@ -1,6 +1,6 @@
 // 길 위의 계산: 가장 가까운 길, 길을 따라가는 경로, 금지 구역 띠
 import { describe, expect, it } from 'vitest';
-import { along, bandFor, buildGraph, link, nearestOnRoads, onBand, pathLength, ribbon, route, smooth, type Road, type XY } from '@/lib/roads';
+import { along, bandFor, buildGraph, curbOffset, cut, distToLine, link, nearestOnRoads, offsetLine, onBand, pathLength, ribbon, route, smooth, stripWidth, type Road, type XY } from '@/lib/roads';
 
 const road = (cls: string, ...pts: XY[]): Road => ({ pts, cls });
 // 동서로 난 큰길(y=0)과, 가운데(x=50)에서 북쪽으로 올라가는 골목. 큰길에는 그 자리에 꼭짓점이 없다.
@@ -62,27 +62,54 @@ describe('길 따라 가기', () => {
 });
 
 describe('금지 구역 띠', () => {
-  it('횡단보도는 길 전체를 앞뒤 5m 덮는다', () => {
+  it('횡단보도는 길 전체를 앞뒤 5m 덮고 줄무늬가 있다', () => {
     const b = bandFor(tee, [30, 2], 5, true)!;
-    expect(pathLength(b.line)).toBeCloseTo(10);
-    expect(area(b.poly)).toBeCloseTo(10 * 20, 0);                    // 큰길 폭 20m
+    expect(b.strips).toHaveLength(1);
+    expect(pathLength(b.strips[0].line)).toBeCloseTo(10);
+    expect(area(b.strips[0].poly)).toBeCloseTo(10 * 20, 0);                    // 큰길 폭 20m
     expect(b.mid).toEqual([30, 0]);
+    expect(b.bars.length).toBeGreaterThan(10);
   });
-  it('정류소는 넓은 길에서 그쪽 차로만 덮는다', () => {
-    const b = bandFor(tee, [30, 9], 10, false)!;                     // 길의 북쪽 가
-    expect(area(b.poly)).toBeCloseTo(20 * 10, 0);
-    expect(b.mid[1]).toBeCloseTo(5);
-    expect(Math.min(...b.poly.map(p => p[1]))).toBeCloseTo(0);
+  it('정류소는 넓은 길에서 그쪽 길가에만 붙는다', () => {
+    const b = bandFor(tee, [30, 12], 10, false)!;                               // 길의 북쪽 인도
+    expect(b.strips).toHaveLength(1);
+    const ys = b.strips[0].poly.map(p => p[1]);
+    expect(Math.max(...ys)).toBeCloseTo(10); expect(Math.min(...ys)).toBeCloseTo(10 - stripWidth(20));   // 길가에서 안쪽으로 띠 폭만큼
+    expect(pathLength(b.strips[0].line)).toBeGreaterThan(19);                  // 앞뒤 10m에 가깝다
+    expect(b.mid[1]).toBeCloseTo(curbOffset(20));
   });
-  it('좁은 길은 전체를 덮는다', () => {
-    const b = bandFor(tee, [53, 40], 5, false)!;
-    expect(area(b.poly)).toBeCloseTo(10 * 7.5, 0);
+  it('길 가운데에 찍힌 소방시설은 양쪽 길가에 붙는다', () => {
+    const b = bandFor(tee, [50, 40], 5, false)!;                                // 골목 한가운데
+    expect(b.strips).toHaveLength(2);
+    const xs = b.strips.map(s => s.line[0][0]).sort((p, q) => p - q);
+    expect(xs[0]).toBeCloseTo(50 - curbOffset(7.5)); expect(xs[1]).toBeCloseTo(50 + curbOffset(7.5));
   });
-  it('길 끝에서는 남은 만큼만 덮는다', () => { expect(pathLength(bandFor(tee, [2, 1], 10, true)!.line)).toBeCloseTo(12); });
+  it('골목 인도에 있는 소방시설은 그쪽에만 붙는다', () => {
+    const b = bandFor(tee, [54.5, 40], 5, false)!;                              // 골목(폭 7.5m)의 동쪽 가
+    expect(b.strips).toHaveLength(1);
+    expect(b.strips[0].line[0][0]).toBeGreaterThan(50);
+  });
+  it('아주 좁은 길에서는 건너편에도 짧게 붙는다', () => {
+    const lane = [road('service', [0, 0], [0, 60])];                            // 폭 5m
+    const b = bandFor(lane, [3.2, 30], 5, false)!;
+    expect(b.strips).toHaveLength(2);
+    expect(pathLength(b.strips[1].line)).toBeLessThan(pathLength(b.strips[0].line));
+  });
+  it('길 끝에서는 남은 만큼만 덮는다', () => { expect(pathLength(bandFor(tee, [2, 1], 10, true)!.strips[0].line)).toBeCloseTo(12); });
   it('가까운 길이 없으면 띠를 만들지 않는다', () => { expect(bandFor(tee, [20, 60], 5, true)).toBeNull(); });
-  it('차가 띠 위에 섰는지 본다', () => {
-    const b = bandFor(tee, [30, 2], 5, true)!;
-    expect(onBand(b, [33, 0])).toBe(true); expect(onBand(b, [45, 0])).toBe(false);
+  it('띠가 붙은 길가에 세운 차만 걸린다', () => {
+    const b = bandFor(tee, [30, 12], 10, false)!;                               // 북쪽 길가의 정류소
+    expect(onBand(b, [30, curbOffset(20)])).toBe(true);
+    expect(onBand(b, [38, curbOffset(20)])).toBe(true);
+    expect(onBand(b, [30, -curbOffset(20)])).toBe(false);                       // 건너편 길가
+    expect(onBand(b, [45, curbOffset(20)])).toBe(false);                        // 10m 밖
+    const c = bandFor(tee, [30, 2], 5, true)!;                                  // 횡단보도는 어느 쪽이든
+    expect(onBand(c, [30, curbOffset(20)])).toBe(true); expect(onBand(c, [30, -curbOffset(20)])).toBe(true);
   });
   it('띠는 닫힌 다각형이다', () => { const r = ribbon([[0, 0], [10, 0]], 2); expect(r[0]).toEqual(r[r.length - 1]); expect(area(r)).toBeCloseTo(40); });
+  it('줄을 옆으로 옮기고 토막 낸다', () => {
+    expect(offsetLine([[0, 0], [10, 0]], 2)).toEqual([[0, 2], [10, 2]]);
+    expect(cut([[0, 0], [10, 0], [10, 10]], 4, 14)).toEqual([[4, 0], [10, 0], [10, 4]]);
+    expect(distToLine([5, 3], [[0, 0], [10, 0]])).toBeCloseTo(3);
+  });
 });

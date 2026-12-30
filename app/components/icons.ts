@@ -1,4 +1,4 @@
-// 아이콘 28개. 24칸 격자, 선 굵기 1.9, 끝과 모서리는 둥글게. 설계서 부록 A.4와 같다.
+// 아이콘 31개. 24칸 격자, 선 굵기 1.9, 끝과 모서리는 둥글게. 설계서 부록 A.4와 같다.
 export const ICONS = {
   search: '<circle cx="10.8" cy="10.8" r="6.3"></circle><path d="M15.6 15.6 20 20"></path>',
   back: '<path d="M14.5 5 7.5 12l7 7"></path>',
@@ -23,6 +23,9 @@ export const ICONS = {
   clock: '<circle cx="12" cy="12" r="8.4"></circle><path d="M12 7.6V12l3 1.9"></path>',
   check: '<path d="M5.5 12.5l4.2 4.2 8.8-9"></path>',
   minus: '<path d="M7 12h10"></path>',
+  plus: '<path d="M7 12h10M12 7v10"></path>',
+  locate: '<circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"></circle><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3"></path>',
+  pin: '<path d="M12 20.5s6.2-5.6 6.2-10.3a6.2 6.2 0 0 0-12.4 0c0 4.7 6.2 10.3 6.2 10.3z"></path><circle cx="12" cy="10.2" r="2.3"></circle>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path>',
   image: '<rect x="4" y="5" width="16" height="14" rx="3.2"></rect><path d="M4.5 16l4.2-4 3.3 3 2.5-2.2 5 4.2"></path><circle cx="15.5" cy="9.5" r="1.2"></circle>',
   car: '<path d="M4.5 16.5v-3.6l1.9-4.4A2.4 2.4 0 0 1 8.6 7h6.8a2.4 2.4 0 0 1 2.2 1.5l1.9 4.4v3.6"></path><path d="M3.5 16.5h17"></path><path d="M7 16.5v2.3M17 16.5v2.3"></path><path d="M5.2 12.4h13.6"></path>',
