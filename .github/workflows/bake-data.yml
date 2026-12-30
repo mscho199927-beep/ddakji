@@ -1,4 +1,4 @@
-# 공공 자료 원본(Release raw-…)으로 전국 가게와 금지 구역 묶음 파일을 굽고 Release data-{판}에 올린다.
+# 공공 자료 원본(Release raw-…)으로 전국 가게, 금지 구역, 길가의 황색선 묶음 파일을 굽고 Release data-{판}에 올린다.
 # 분기에 한 번, 공공 자료가 새로 나왔을 때 단추로 돌린다. 먼저 collect-data 로 원본을 모아 둔다.
 # 굽는 스크립트를 고쳐 main에 올려도 돈다. 끝나면 weekly 가 이어서 사이트를 다시 올린다.
 name: bake-data
@@ -9,6 +9,11 @@ on:
       - ".github/workflows/bake-data.yml"
       - "tools/bake-shops.ts"
       - "tools/bake-grid.ts"
+      - "tools/bake-lines.ts"
+      - "tools/shp.ts"
+  workflow_run:
+    workflows: [collect-lines]
+    types: [completed]
   workflow_dispatch:
     inputs:
       raw_tag:
@@ -39,11 +44,12 @@ jobs:
           cache: npm
       - run: npm ci
       - name: 원본 받기
-        run: gh release download "$RAW_TAG" -D raw -p "*.csv" -p shops.zip
+        run: gh release download "$RAW_TAG" -D raw -p "*.csv" -p shops.zip -p seoul_lanes.zip
       - name: 굽기
         run: |
           npm run -s bake:shops -- raw/shops.zip | tee -a "$GITHUB_STEP_SUMMARY"
           npm run -s bake:grid | tee -a "$GITHUB_STEP_SUMMARY"
+          npm run -s bake:lines | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Release에 올리기
         run: |
           (cd "app/public/data/$DATA_TAG" && zip -q -0 ../../../../site.zip *)

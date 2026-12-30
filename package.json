@@ -12,6 +12,7 @@
     "fonts": "node tools/copy-fonts.mjs",
     "bake:shops": "node --max-old-space-size=6144 --import tsx tools/bake-shops.ts",
     "bake:grid": "tsx tools/bake-grid.ts",
+    "bake:lines": "tsx tools/bake-lines.ts",
     "genrank:fetch": "tsx tools/fetch-genrank.ts",
     "genrank:match": "tsx tools/match-address.ts",
     "genrank:bake": "tsx tools/bake-ai.ts",
