@@ -41,7 +41,7 @@ all.forEach(scan);
 // 묶음 파일
 for (const f of ['names.pack', 'names.idx.json', 'shops.pack', 'shops.idx.json', 'grid.pack', 'grid.idx.json', 'regions.json', 'dongs.json', 'cats.json', 'cover.json', 'meta.json'])
   if (!existsSync(join(OUT, 'data', DATA_TAG, f))) fail(`묶음 파일이 없다: data/${DATA_TAG}/${f}`);
-for (const name of ['names', 'shops', 'grid']) {
+for (const name of ['names', 'shops', 'grid', 'lines']) {          // lines(길가의 황색선)는 원본이 있을 때만 구워진다. 있으면 크기를 본다
   const pack = join(OUT, 'data', DATA_TAG, `${name}.pack`), idxPath = join(OUT, 'data', DATA_TAG, `${name}.idx.json`);
   if (!existsSync(pack) || !existsSync(idxPath)) continue;
   const idx = readJson<[string, number, number][]>(idxPath), last = idx[idx.length - 1];

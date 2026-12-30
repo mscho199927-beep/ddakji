@@ -6,6 +6,7 @@
 // 쓰는 법: npm run genrank:bake [-- --week 2026-12-27]
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import type { LinesMeta } from '../app/lib/curb';
 import { ONE_MINUTE, amount, type ZoneKind } from '../app/lib/fines';
 import { cellsAround, meters, type LngLat } from '../app/lib/geo';
 import { LOT_RADIUS, MAP_RADIUS, doorOf, hitsAt, lotsNear, unpack } from '../app/lib/judge';
@@ -162,6 +163,7 @@ const site: SiteData = {
   weekFacts: Object.fromEntries(weeks.filter(w => existsSync(join(WEEKS, w, 'facts.json'))).map(w => [w, readJson<Facts>(join(WEEKS, w, 'facts.json'))])),
   sources: readJson<SiteData['sources']>(join(BAKED_SITE, 'meta.json')),
   featured: (ordered.find(s => s.place && s.door.amount && s.ai >= 3) ?? ordered.find(s => s.place && s.door.amount) ?? ordered[0]).slug,
+  lines: existsSync(join(BAKED_SITE, 'lines.json')) ? readJson<LinesMeta>(join(BAKED_SITE, 'lines.json')) : null,
 };
 writeJson(join(RAW, 'site', 'pages.json'), site);
 

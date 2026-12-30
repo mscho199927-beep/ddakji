@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { Back } from '@/components/Back';
 import { Icon, Row, SourceLine } from '@/components/ui';
 import { site } from '@/lib/data';
+import { regionGroups } from '@/lib/groups';
 import { rPath } from '@/lib/links';
-import { shortSido } from '@/lib/regions';
 
 export const metadata: Metadata = {
   title: '어느 지역으로 가세요?',
@@ -14,31 +14,21 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  const d = site();
-  // 시도마다 한 묶음. 광역시는 시 전체를 묻는 질문과 구별 질문이 함께 있다
-  const groups = new Map<string, { whole?: (typeof d.regions)[number]; parts: typeof d.regions }>();
-  for (const r of d.regions) {
-    const key = shortSido(r.parent ?? r.name), g = groups.get(key) ?? { parts: [] };
-    if (r.parent) g.parts.push(r); else g.whole = r;
-    groups.set(key, g);
-  }
-  const first = ['서울', '경기'];
-  const order = [...groups.keys()].sort((a, b) => (first.includes(a) ? first.indexOf(a) : 9) - (first.includes(b) ? first.indexOf(b) : 9) || a.localeCompare(b, 'ko'));
+  const d = site(), groups = regionGroups(d.regions);
   const count = (n: number) => `AI 추천 가게 ${n.toLocaleString()}곳`;
   return (
     <main className="page">
-      <div className="top"><Back /><Link href="/search/" aria-label="가게 찾기"><Icon name="search" /></Link></div>
+      <div className="top"><Back /><Link href="/search/" aria-label="가게 이름으로 찾기"><Icon name="search" /></Link></div>
       <h1 className="h-ask">어느 지역으로 가세요?</h1>
       <p className="lead">AI가 추천한 가게를 지역별로 모았어요.</p>
       <div className="folds gap-l">
-        {order.map(k => {
-          const g = groups.get(k)!;
-          if (!g.parts.length && g.whole) return <ul className="rows solo" key={k}><Row href={rPath(g.whole.slug)} title={k} sub={count(g.whole.stores)} /></ul>;
+        {groups.map(g => {
+          if (!g.parts.length && g.whole) return <ul className="rows solo" key={g.key}><Row href={rPath(g.whole.slug)} title={g.key} sub={count(g.whole.stores)} /></ul>;
           return (
-            <details className="fold" key={k}>
-              <summary className="fold-head"><span><b>{k}</b><small>{g.parts.length + (g.whole ? 1 : 0)}곳</small></span><Icon name="down" size={20} /></summary>
+            <details className="fold" key={g.key}>
+              <summary className="fold-head"><span><b>{g.key}</b><small>{g.parts.length + (g.whole ? 1 : 0)}곳</small></span><Icon name="down" size={20} /></summary>
               <ul className="rows">
-                {g.whole && <Row href={rPath(g.whole.slug)} title={`${k} 전체`} sub={count(g.whole.stores)} />}
+                {g.whole && <Row href={rPath(g.whole.slug)} title={`${g.key} 전체`} sub={count(g.whole.stores)} />}
                 {g.parts.map(r => <Row key={r.slug} href={rPath(r.slug)} title={r.name} sub={count(r.stores)} />)}
               </ul>
             </details>

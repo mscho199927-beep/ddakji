@@ -1,6 +1,7 @@
 // 묶음 파일 읽기. 색인에서 조각의 자리를 찾아 그 범위만 받고(Range), 눌러 둔 것을 푼다.
 // 방문자의 브라우저는 이 사이트의 파일만 받는다. 검색어도 밖으로 나가지 않는다.
-import { cellsAround, type LngLat } from './geo';
+import { LINE_PIECE, lineCellsAround, unpackCell, type CurbLine, type LineCell } from './curb';
+import { cellsAround, meters, type LngLat } from './geo';
 import { unpack } from './judge';
 import { dataUrl, packUrl } from './links';
 import type { GridCell, PackIndex } from './types';
@@ -48,4 +49,15 @@ export async function chunkAt<T>(name: string, i: number): Promise<T> {
 export async function gridAround(p: LngLat, radius: number) {
   const cells = await Promise.all(cellsAround(p, radius).map(k => chunk<GridCell>('grid', k)));
   return unpack(cells);
+}
+
+// 점 둘레의 황색선. 자료가 없는 지역이면 빈 목록이 온다. 묶음 파일을 받지 못해도 빈 목록으로 넘어간다(지도는 그대로 쓸 수 있다).
+export async function linesAround(p: LngLat, radius: number): Promise<{ lines: CurbLine[]; asOf: string }> {
+  try {
+    const keys = lineCellsAround(p, radius);
+    const cells = await Promise.all(keys.map(k => chunk<LineCell>('lines', k)));
+    const lines = keys.flatMap((k, i) => unpackCell(k, cells[i])).filter(l => l.pts.some(q => meters(p, q) <= radius + LINE_PIECE));
+    const asOf = cells.reduce((a, c) => (c?.asOf && (!a || c.asOf < a) ? c.asOf : a), '');
+    return { lines, asOf };
+  } catch { return { lines: [], asOf: '' }; }
 }

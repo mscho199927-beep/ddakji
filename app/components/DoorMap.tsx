@@ -3,23 +3,28 @@
 // 금지 구역은 길가에 붙은 빨간 띠로 그린다(횡단보도는 길을 가로지르는 줄무늬). 입체에서는 금액만큼 솟는다(1만 원에 2.4m).
 // 차는 누른 곳까지 길을 따라 달려 그쪽 길가에 붙어 선다. 달리는 동안에는 아무것도 붙지 않고, 선 뒤에 그 자리의 값이 차 위에 붙는다.
 // 금액 말풍선은 평소에는 숨기고, 선 차 가까이의 구역과 마우스를 올린 구역에만 붙인다.
+// 길가의 황색선(주차 금지 점선, 주정차 금지 실선)은 자료가 있는 곳에 노란 선으로 그린다. 자료에 적힌 자리 그대로 그린다.
 // 지도는 MapLibre GL JS, 바탕은 OpenFreeMap의 벡터 타일이다. 키가 없다.
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent, Marker, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef } from 'react';
+import { LINE_NAME, lineAmount, type CurbKind, type CurbLine } from '@/lib/curb';
 import { ONE_MINUTE, RADIUS, ZONE_NAME, amount, type Cond, type ZoneKind } from '@/lib/fines';
-import { circle, fromXY, meters, offset, toXY, type LngLat } from '@/lib/geo';
+import { circle, fromXY, meters, nearestOnSegment, offset, toXY, type LngLat } from '@/lib/geo';
 import type { Zone } from '@/lib/judge';
 import { ROAD_WIDTH, SPLIT, SPLIT_WIDTH, along, bandFor, buildGraph, curbOffset, curbSide, curbStrips, cut, distToLine, link, nearestOnRoads, onBand, pathLength, route, smooth, widthOf, type Band, type Graph, type Road, type Strip, type XY } from '@/lib/roads';
 import { ICONS } from './icons';
 
 export type MapLot = { p: LngLat; n: string; fee: number | null; street?: 0 | 1; slots?: number };
-export type CarInfo = { at: LngLat; zone: ZoneKind | null; lot: MapLot | null };
+// line: 그 자리 길가의 황색선(없으면 0). lined: 그 둘레에 황색선 자료가 있는가(없는 지역에서는 현장에서 확인하라고 알린다)
+export type CarInfo = { at: LngLat; zone: ZoneKind | null; lot: MapLot | null; line: CurbKind | 0; lined: boolean };
 export type MapApi = { driveTo: (p: LngLat) => void };
 type Props = {
   center: LngLat; name: string; zones: Zone[]; lots: MapLot[]; cond: Cond;
+  lines?: CurbLine[];                                                       // 길가의 황색선. 자료가 있는 지역에서만 온다
   tilt: boolean; sensor?: boolean;
   onCar?: (info: CarInfo) => void;                                          // 사람이 차를 옮겨 세운 자리. 처음 세워 둔 자리는 알리지 않는다
+  onDoor?: (info: CarInfo) => void;                                         // 처음 세워 둔 자리(가게 옆 길가)의 값. 길과 황색선을 받을 때마다 다시 알린다
   api?: (a: MapApi | null) => void;                                         // 바깥에서 차를 보낼 때 쓴다(주차장으로 보내기)
   pin?: LngLat | null; pinning?: boolean; onPin?: (p: LngLat) => void;     // 문 자리 찍기
   free?: boolean; onMove?: (p: LngLat) => void;                             // 지도에서 직접 고르기: 한 손가락으로 끌어 옮긴다
@@ -38,8 +43,10 @@ const lotHalf = (l: MapLot) => (l.slots ? Math.max(7, Math.min(16, Math.sqrt(l.s
 // 노상 주차장 띠의 길이의 절반(m). 양쪽 길가에 나눠 댄다고 보고 한 구획에 5.5m로 어림한다. 자료에 점 하나만 있어 60m에서 끊는다.
 const laneHalf = (l: MapLot) => (l.slots ? Math.max(12, Math.min(60, l.slots * 1.4)) : 15);
 const TIP_NEAR = 32;                      // 선 차에서 이만큼 안에 있는 구역에는 금액을 붙인다
+const LINE_REACH = 6.5;                   // 차를 세운 길가에서 이만큼 안에 나란히 있는 황색선을 그 자리의 선으로 본다. 그린 길의 폭이 어림이라 넉넉히 잡는다
+const LINE_DATA = 150;                    // 이만큼 안에 황색선이 하나라도 있으면 그 둘레는 황색선 자료가 있는 곳으로 본다
 const DRIVE = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track']);   // 차가 다니는 길. 걷는 길과 철길은 뺀다
-const C = { land: '#ECEEF1', road: '#FFFFFF', edge: '#D9DCE1', roof: '#FBFCFD', wall: '#D3D7DD', water: '#D8E3EE', green: '#E1EAE2', zone: '#F23F3A', zoneEdge: '#D92D20', lot: '#06B85C', lotFill: '#BFEBD2', lotInk: '#087F47', car: '#2F6BFF', text: '#6B7078' };
+const C = { land: '#ECEEF1', road: '#FFFFFF', edge: '#D9DCE1', roof: '#FBFCFD', wall: '#D3D7DD', water: '#D8E3EE', green: '#E1EAE2', zone: '#F23F3A', zoneEdge: '#D92D20', lot: '#06B85C', lotFill: '#BFEBD2', lotInk: '#087F47', car: '#2F6BFF', text: '#6B7078', curb: '#FFC400', curbEdge: '#A87400' };
 const TICKET = 'M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z';
 // 위에서 본 차. 머리가 위(북쪽)를 본다. 크기는 CSS가 정한다.
 const CAR = '<svg viewBox="0 0 28 52" aria-hidden="true">'
@@ -143,18 +150,20 @@ const turn = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;            
 const kindIcon = (k: ZoneKind): keyof typeof ICONS => (k === 'hydrant' ? 'hydrant' : k === 'cross' ? 'cross' : k === 'school' ? 'school' : 'bus');
 const feeShort = (fee: number | null) => (fee === null ? '요금 확인' : fee === 0 ? '무료' : `2시간 ${fee.toLocaleString()}원`);
 
-type Hit = { zone: ZoneKind | null; lot: MapLot | null; i: number };                     // i: 걸린 1분 구역의 번호. 없으면 -1
+type Hit = { zone: ZoneKind | null; lot: MapLot | null; i: number; line: CurbKind | 0; lined: boolean };   // i: 걸린 1분 구역의 번호. 없으면 -1
+type Curb = { k: CurbKind; pts: XY[]; box: [number, number, number, number] };            // 황색선 하나. 미터 좌표와 둘레 상자
 type Spot = { at: LngLat; dir: number | null; lot: MapLot | null; on: XY | null };        // at: 차를 세울 자리, on: 그 옆 길 가운데의 점
 type State = {
   map?: MlMap; ml?: typeof import('maplibre-gl'); ready: boolean; marks: Marker[]; tips: Marker[]; hover?: Marker; hoverKey: string;
   car?: Marker; tag?: Marker; body?: HTMLElement; tagKey: string;
   roads: Road[]; raw: Map<string, Road>; graph: Graph | null; locked: boolean;                           // raw: 지금까지 받은 타일에서 꺼낸 길. 지도를 옮기면 더해진다
   bands: (Band | null)[]; lotDirs: number[]; lanes: (Strip[] | null)[];   // lanes: 노상 주차장의 길가 띠. 네모로 그리는 주차장은 null
+  curbs: Curb[]; demoLines?: CurbLine[];
   pos: LngLat | null; dir: number; rot: number; touched: boolean; moving: boolean; solid: boolean; onZone: number;
   who: { on: boolean; u: number; blink: boolean; raf: number; wait?: ReturnType<typeof setTimeout>; beeps: ReturnType<typeof setTimeout>[] };   // 차에서 내린 사람. beeps는 깜빡이를 켜고 끄는 타이머
   anim: number; dodge: number; len: number; k: number; homed: boolean;                          // homed: 사람이 지도를 옮기기 전. 지도 크기가 바뀌면 처음 범위를 다시 맞춘다
 };
-const blank = (): State => ({ ready: false, marks: [], tips: [], hoverKey: '', tagKey: '-', roads: [], raw: new Map(), graph: null, locked: false, bands: [], lotDirs: [], lanes: [], pos: null, dir: 0, rot: 0, touched: false, moving: false, solid: false, onZone: -1, who: { on: false, u: 0, blink: false, raf: 0, beeps: [] }, anim: 0, dodge: 0, len: 34, k: CAR_LEN / 11.2, homed: true });
+const blank = (): State => ({ ready: false, marks: [], tips: [], hoverKey: '', tagKey: '-', roads: [], raw: new Map(), graph: null, locked: false, bands: [], lotDirs: [], lanes: [], curbs: [], pos: null, dir: 0, rot: 0, touched: false, moving: false, solid: false, onZone: -1, who: { on: false, u: 0, blink: false, raf: 0, beeps: [] }, anim: 0, dodge: 0, len: 34, k: CAR_LEN / 11.2, homed: true });
 
 export default function DoorMap(props: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -175,16 +184,53 @@ export default function DoorMap(props: Props) {
       const on = b ? onBand(b, q) : st.current.locked && !st.current.roads.length && meters(p, z.p) <= RADIUS[z.k];   // 길을 하나도 못 받았을 때만 원으로 본다
       if (on && (best < 0 || amount(z.k, cond) > amount(zones[best].k, cond))) best = i;
     });
-    if (best >= 0) return { zone: zones[best].k, lot: null, i: best };
+    const lined = linedAt(q);
+    if (best >= 0) return { zone: zones[best].k, lot: null, i: best, line: 0, lined };
     const lot = lots.find((l, j) => { const lane = st.current.lanes[j]; return lane ? lane.some(strip => distToLine(q, strip.line) <= strip.half + 0.9) : meters(p, l.p) <= 4; }) ?? null;
-    if (lot) return { zone: null, lot, i: -1 };
-    return { zone: zones.some(z => z.k === 'school' && meters(p, z.p) <= RADIUS.school) ? 'school' : null, lot: null, i: -1 };
+    if (lot) return { zone: null, lot, i: -1, line: 0, lined };
+    const line = lineAt(q);
+    if (line) return { zone: null, lot: null, i: -1, line, lined: true };
+    return { zone: zones.some(z => z.k === 'school' && meters(p, z.p) <= RADIUS.school) ? 'school' : null, lot: null, i: -1, line: 0, lined };
+  }
+  // 그 자리 길가의 황색선. 차를 세운 쪽 길가에 길과 나란히 놓인 선만 본다(건너편 길가의 선, 모퉁이를 돌아간 옆길의 선은 빼려는 것이다).
+  // 실선(주정차 금지)과 점선(주차 금지)이 함께 걸리면 가까운 쪽을 고르고, 비슷하면 실선으로 본다.
+  function lineAt(q: XY): CurbKind | 0 {
+    const s = st.current; if (!s.curbs.length) return 0;
+    const n = nearestOnRoads(s.roads, q, 14);
+    let ux = 0, uy = 0, side = 0;
+    if (n) {
+      const a = s.roads[n.road].pts[n.seg - 1], b = s.roads[n.road].pts[n.seg], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      ux = (b[0] - a[0]) / len; uy = (b[1] - a[1]) / len;
+      const f = (q[0] - n.p[0]) * -uy + (q[1] - n.p[1]) * ux;
+      side = Math.abs(f) < 0.5 ? 0 : Math.sign(f);
+    }
+    const reach = n ? LINE_REACH : 3;
+    let best: { k: CurbKind; d: number } | null = null;
+    for (const c of s.curbs) {
+      if (q[0] < c.box[0] - reach || q[0] > c.box[2] + reach || q[1] < c.box[1] - reach || q[1] > c.box[3] + reach) continue;
+      for (let i = 1; i < c.pts.length; i++) {
+        const a = c.pts[i - 1], b = c.pts[i], [x, y, d] = nearestOnSegment(q, a, b);
+        if (d > reach) continue;
+        if (n) {
+          const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+          if (Math.abs(((b[0] - a[0]) * ux + (b[1] - a[1]) * uy) / len) < 0.75) continue;          // 길과 나란하지 않은 선
+          const f = (x - n.p[0]) * -uy + (y - n.p[1]) * ux;
+          if (side && Math.abs(f) > 1 && Math.sign(f) !== side) continue;                           // 길 건너편의 선
+        }
+        if (!best || d < best.d - (c.k === 2 && best.k === 1 ? -1.5 : c.k === 1 && best.k === 2 ? 1.5 : 0)) best = { k: c.k, d };
+      }
+    }
+    return best ? best.k : 0;
+  }
+  // 그 둘레에 황색선 자료가 있는가
+  function linedAt(q: XY) {
+    return st.current.curbs.some(c => Math.hypot(Math.max(c.box[0] - q[0], 0, q[0] - c.box[2]), Math.max(c.box[1] - q[1], 0, q[1] - c.box[3])) <= LINE_DATA);
   }
   // 차 위에 붙는 것. 달리는 동안(h가 없을 때)에는 아무것도 붙이지 않는다.
   function showTag(h: Hit | null) {
     const s = st.current, node = s.tag?.getElement(); if (!node) return;
-    const a = h?.zone ? amount(h.zone, now.current.cond) : 0;
-    const key = !h ? '' : h.zone ? `${h.zone}${a}` : h.lot ? `lot${h.lot.n}` : 'ok';
+    const a = h?.zone ? amount(h.zone, now.current.cond) : h?.line ? lineAmount(now.current.cond) : 0;
+    const key = !h ? '' : h.zone ? `${h.zone}${a}` : h.lot ? `lot${h.lot.n}` : h.line ? `line${h.line}${a}` : h.lined ? 'ok-lined' : 'ok';
     if (key === s.tagKey) return;
     s.tagKey = key;
     const chip = (cls: string, icon: string, small: string, big: string, under = false) => `<div class="tag tag-chip ${cls}"><i>${icon}</i><span>${under ? `<b>${big}</b><small>${small}</small>` : `<small>${small}</small><b>${big}</b>`}</span></div>`;
@@ -192,7 +238,10 @@ export default function DoorMap(props: Props) {
       : h.zone === 'school' ? chip('is-info', svg('school', 16), '어린이 보호구역 근처', `구역 안이면 ${a}만 원`)
       : h.zone ? `<div class="tag"><svg viewBox="0 0 56 42"><path d="${TICKET}" vector-effect="non-scaling-stroke"/></svg><small>${ZONE_NAME[h.zone]}</small><b>${a}만 원</b></div>`
       : h.lot ? chip('is-lot', 'P', '주차장', feeShort(h.lot.fee))
-      : chip('is-ok', svg('check', 16), '황색 실선인지는 확인하세요', '과태료 구역 아님', true);          // 황색선 자료는 아직 없어서 현장에서 보라고 알린다
+      : h.line === 2 ? `<div class="tag"><svg viewBox="0 0 56 42"><path d="${TICKET}" vector-effect="non-scaling-stroke"/></svg><small>${LINE_NAME[2]}</small><b>${a}만 원</b></div>`
+      : h.line === 1 ? chip('is-info', '<u class="dash"></u>', `${LINE_NAME[1]} · 5분 안 정차만`, `주차하면 ${a}만 원`)
+      : h.lined ? chip('is-ok', svg('check', 16), '황색선도 없는 길가예요', '과태료 구역 아님', true)
+      : chip('is-ok', svg('check', 16), '황색 실선인지는 확인하세요', '과태료 구역 아님', true);          // 황색선 자료가 없는 지역에서는 현장에서 보라고 알린다
     node.innerHTML = inner ? `<div class="hold">${inner}</div>` : '';
   }
   // 차 위에 붙는 것이 가게 표식을 가리면 차 아래에 붙인다. 그래도 가린 말풍선은 숨겨 둔다. 다음 그림을 그리기 직전에 한 번만 잰다.
@@ -345,10 +394,12 @@ export default function DoorMap(props: Props) {
     const h = hit(s.pos);
     s.onZone = h.i; showTag(h); showTips(h);
     data('walk', h.lot ? FC([lineOf([h.lot.p, now.current.center])]) : FC([]));
-    if (say && s.touched) now.current.onCar?.({ at: s.pos, zone: h.zone, lot: h.lot });
+    const info: CarInfo = { at: s.pos, zone: h.zone, lot: h.lot, line: h.line, lined: h.lined };
+    if (say && s.touched) now.current.onCar?.(info);
+    if (!s.touched) now.current.onDoor?.(info);
     dodge();
     clearTimeout(s.who.wait);
-    if (h.zone) { if (s.who.on) getIn(() => undefined); }                                  // 금지 구역이나 어린이 보호구역 근처에서는 내리지 않는다
+    if (h.zone || h.line) { if (s.who.on) getIn(() => undefined); }                        // 금지 구역, 황색선 구간, 어린이 보호구역 근처에서는 내리지 않는다
     else if (!s.who.on) s.who.wait = setTimeout(getOut, 2000);
   }
   // 차가 갈 곳이 화면 밖이면 가게와 함께 보이도록 물러난다
@@ -415,6 +466,17 @@ export default function DoorMap(props: Props) {
     s.bands = zones.map(z => (ONE_MINUTE.includes(z.k) && s.roads.length ? bandFor(s.roads, xy(z.p), RADIUS[z.k], z.k === 'cross', BAND_REACH[z.k]) : null));
     s.lotDirs = lots.map(l => { const n = nearestOnRoads(s.roads, xy(l.p), 60); if (!n) return 0; const a = s.roads[n.road].pts[n.seg - 1], b = s.roads[n.road].pts[n.seg]; return Math.atan2(b[1] - a[1], b[0] - a[0]); });
     s.lanes = lots.map(l => { if (!l.street) return null; const strips = curbStrips(s.roads, xy(l.p), laneHalf(l)); return strips.length ? strips : null; });
+  }
+  // 황색선: 미터 좌표로 바꿔 두고(차가 선 자리의 판정에 쓴다) 지도에는 자료의 자리 그대로 그린다
+  function drawLines() {
+    const s = st.current, lines = s.demoLines ?? now.current.lines ?? [];
+    s.curbs = lines.map(l => {
+      const pts = l.pts.map(xy), box: Curb['box'] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const [x, y] of pts) { if (x < box[0]) box[0] = x; if (y < box[1]) box[1] = y; if (x > box[2]) box[2] = x; if (y > box[3]) box[3] = y; }
+      return { k: l.k, pts, box };
+    });
+    if (!s.map || !s.ready) return;
+    data('curbs', FC(lines.map(l => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: l.pts }, properties: { k: l.k } }))));
   }
   function drawZones() {
     const s = st.current, map = s.map; if (!map || !s.ready) return;
@@ -530,7 +592,15 @@ export default function DoorMap(props: Props) {
         map.on('load', () => {
           if (dead) return;
           const none = FC([]) as never;
-          for (const id of ['zones', 'bars', 'school', 'lots', 'bays', 'lanes', 'lotp', 'car', 'pad', 'nav', 'walk']) map.addSource(id, { type: 'geojson', data: none });
+          for (const id of ['zones', 'bars', 'school', 'lots', 'bays', 'lanes', 'lotp', 'car', 'pad', 'nav', 'walk', 'curbs']) map.addSource(id, { type: 'geojson', data: none });
+          // 황색선: 실선은 이어진 선, 점선은 끊어진 선. 길가의 띠와 주차장보다 아래에 둔다.
+          // 흰 길 위의 노란 선은 잘 안 보여서 짙은 테두리를 깔고 그 위에 노란 선을 얹는다.
+          const curbW = (plus: number) => ['interpolate', ['linear'], ['zoom'], 14, 1 + plus, 16, 2 + plus, 17.5, 3.2 + plus, 19, 5 + plus] as never;
+          const solid = ['==', ['get', 'k'], 2] as never, dash = ['==', ['get', 'k'], 1] as never, flat = { 'line-cap': 'butt', 'line-join': 'round' } as const;
+          map.addLayer({ id: 'curb-edge', type: 'line', source: 'curbs', filter: solid, layout: flat, paint: { 'line-color': C.curbEdge, 'line-width': curbW(1.6) } }, 'bldg-3d');
+          map.addLayer({ id: 'curb-solid', type: 'line', source: 'curbs', filter: solid, layout: flat, paint: { 'line-color': C.curb, 'line-width': curbW(0) } }, 'bldg-3d');
+          map.addLayer({ id: 'curb-dash-edge', type: 'line', source: 'curbs', filter: dash, layout: flat, paint: { 'line-color': C.curbEdge, 'line-width': curbW(1.6), 'line-dasharray': [1.5, 1.5] } }, 'bldg-3d');
+          map.addLayer({ id: 'curb-dash', type: 'line', source: 'curbs', filter: dash, layout: flat, paint: { 'line-color': C.curb, 'line-width': curbW(0), 'line-dasharray': [2.2, 2.2] } }, 'bldg-3d');
           // 금지 구역은 건물 위에 그린다. 그린 길이 실제보다 넓어 건물과 겹치는 자리에서도 띠가 가려지지 않는다.
           map.addLayer({ id: 'lane-fill', type: 'fill', source: 'lanes', paint: { 'fill-color': C.lotFill, 'fill-outline-color': C.lot } }, 'bldg-3d');   // 노상 주차장: 길가의 초록 띠. 금지 구역이 그 위에 온다
           map.addLayer({ id: 'bars', type: 'fill', source: 'bars', paint: { 'fill-color': '#CDD2D9' } }, 'bldg-3d');
@@ -553,7 +623,10 @@ export default function DoorMap(props: Props) {
             map.addSource('demo', { type: 'geojson', data: FC(lines.map(r => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.pts.map(q => fromXY(center, q[0], q[1])) }, properties: { class: r.cls } }))) as never });
             const w = (z: number) => ['match', ['get', 'class'], 'secondary', 15 * ppmAt(center[1], z), 7.5 * ppmAt(center[1], z)];
             map.addLayer({ id: 'demo-road', type: 'line', source: 'demo', layout: { 'line-cap': 'round' }, paint: { 'line-color': C.road, 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 13, w(13), 19, w(19)] as never } }, 'bars');
-            s.locked = true; setTimeout(() => { if (!dead) useRoads(lines); }, 0);
+            // 시험용 황색선: 큰길 북쪽 길가의 실선, 왼쪽 세로 골목 동쪽 길가의 점선, 오른쪽 세로 골목 동쪽 길가의 실선
+            const yl = (k: CurbKind, a: XY, b: XY): CurbLine => ({ k, pts: [fromXY(center, a[0], a[1]), fromXY(center, b[0], b[1])] });
+            s.demoLines = [yl(2, [-150, 7.4], [-52, 7.4]), yl(1, [-44.3, 14], [-44.3, 62]), yl(2, [25.7, -62], [25.7, -14])];
+            s.locked = true; setTimeout(() => { if (!dead) { useRoads(lines); drawLines(); if (s.pos && !s.moving) { s.tagKey = '-'; settle(false); } } }, 0);
           }
           s.ready = true; cancelAnimationFrame(watch);
           if (!free) {
@@ -564,7 +637,7 @@ export default function DoorMap(props: Props) {
             dragCar(node, map);
             now.current.api?.({ driveTo: p => { if (!s.pos) return; s.touched = true; drive(p); } });
           }
-          plan(); drawZones(); drawMarks(); show3d(now.current.tilt);
+          plan(); drawZones(); drawLines(); drawMarks(); show3d(now.current.tilt);
           if (now.current.tilt) map.jumpTo({ pitch: 50, bearing: -28 });
           now.current.onReady?.();
         });
@@ -654,6 +727,11 @@ export default function DoorMap(props: Props) {
     plan(); drawZones(); drawMarks(); roam();
     if (s.pos && !s.moving) { s.tagKey = '-'; settle(false); }
   }, [props.zones, props.lots, props.cond, props.name, props.pin]);                                           // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {                                                                                         // 황색선을 받았을 때: 그리고, 서 있는 차의 값을 다시 본다
+    const s = st.current;
+    drawLines();
+    if (s.pos && !s.moving) { s.tagKey = '-'; settle(false); }
+  }, [props.lines]);                                                                                        // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {                                                                                         // 평면 <-> 입체. 0.7초에 일어선다
     const map = st.current.map; if (!map || !st.current.ready || props.sensor) return;
     if (props.tilt) show3d(true);

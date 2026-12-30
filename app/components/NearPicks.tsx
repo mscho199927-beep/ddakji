@@ -1,7 +1,7 @@
 'use client';
-// 첫 화면의 "내 주변 AI 추천 가게". 묻는 것은 하나(내 위치)이고, 허락하면 가까운 곳에서 AI가 많이 추천한 가게 다섯 곳을 보여 준다.
+// 첫 화면의 "내 주변 AI 추천 가게". 묻는 것은 하나(내 위치)이고, 허락하면 가까운 곳에서 AI가 많이 추천한 가게를 보여 준다.
 // 위치는 이 기기 안에서 거리 계산에만 쓴다. AI 추천 가게 목록(ai-index.json)을 통째로 받아 기기에서 고르므로 위치가 밖으로 나가지 않는다.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { meters, type LngLat } from '@/lib/geo';
 import { getNear, setNear } from '@/lib/local';
 import { siteJson } from '@/lib/pack';
@@ -11,14 +11,23 @@ import type { AiIndex } from '@/lib/types';
 import { Icon, StoreRow } from './ui';
 
 type Pick = StoreLine & { d: number };
-type View = { kind: 'idle' | 'busy' | 'denied' | 'fail' } | { kind: 'ok'; picks: Pick[]; within: number };
-const RINGS = [1500, 3000, 6000, 12000, 25000, 50000, 100000];      // 가게가 다섯 곳 모일 때까지 범위를 넓힌다
+type Kind = 'all' | 'dining' | 'cafe';
+type View = { kind: 'idle' | 'busy' | 'denied' | 'fail' } | { kind: 'ok'; index: AiIndex; me: LngLat };
+const RINGS = [1500, 3000, 6000, 12000, 25000, 50000, 100000];      // 가게가 모일 때까지 범위를 넓힌다
+const FIRST = 5, MORE = 20;
 const far = (m: number) => (m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)}m` : `${(m / 1000).toFixed(m < 9950 ? 1 : 0)}km`);
+const KINDS: [Kind, string][] = [['all', '전체'], ['dining', '맛집'], ['cafe', '카페']];
+// 업종 묶음: 카페가 아니면 모두 맛집(한식·양식·중식·일식 포함)으로 본다
+const kindOf = (leaf: string): Kind => (leaf === 'places-cafes' ? 'cafe' : 'dining');
 
 // 가까운 범위 안에서 AI가 많이 추천한 차례, 같으면 가까운 차례
-export function pickNear(index: AiIndex, me: LngLat, n = 5): { picks: Pick[]; within: number } {
+export function pickNear(index: AiIndex, me: LngLat, n = FIRST, kind: Kind = 'all'): { picks: Pick[]; within: number } {
   const all: { row: AiIndex['stores'][number]; d: number }[] = [];
-  for (const row of index.stores) if (row[8] !== null && row[9] !== null) all.push({ row, d: meters(me, [row[8], row[9]]) });
+  for (const row of index.stores) {
+    if (row[8] === null || row[9] === null) continue;
+    if (kind !== 'all' && kindOf(index.leaves[row[3]]?.[0] ?? '') !== kind) continue;
+    all.push({ row, d: meters(me, [row[8], row[9]]) });
+  }
   const within = RINGS.find(r => all.filter(o => o.d <= r).length >= n) ?? Infinity;
   const picks = all.filter(o => o.d <= within).sort((a, b) => b.row[4] - a.row[4] || a.d - b.d).slice(0, n).map(o => ({ ...lineOf(o.row), d: o.d }));
   return { picks, within };
@@ -26,9 +35,11 @@ export function pickNear(index: AiIndex, me: LngLat, n = 5): { picks: Pick[]; wi
 
 export default function NearPicks({ total }: { total: number }) {
   const [view, setView] = useState<View>({ kind: 'idle' });
+  const [kind, setKind] = useState<Kind>('all');
+  const [more, setMore] = useState(false);
 
   const show = async (me: LngLat) => {
-    try { const index = await siteJson<AiIndex>('ai-index.json'); setView({ kind: 'ok', ...pickNear(index, me) }); }
+    try { const index = await siteJson<AiIndex>('ai-index.json'); setView({ kind: 'ok', index, me }); }
     catch { setView(v => (v.kind === 'ok' ? v : { kind: 'fail' })); }
   };
   const locate = () => {
@@ -47,26 +58,33 @@ export default function NearPicks({ total }: { total: number }) {
     navigator.permissions?.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') locate(); }).catch(() => undefined);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (view.kind === 'ok') return (
+  const got = useMemo(() => (view.kind === 'ok' ? pickNear(view.index, view.me, more ? MORE : FIRST, kind) : null), [view, kind, more]);
+
+  if (view.kind === 'ok' && got) return (
     <section className="near">
       <div className="near-head">
-        <p className="label">{view.within <= 6000 ? '내 주변 AI 추천 가게' : '가까운 AI 추천 가게'}</p>
+        <h2 className="h-read">{got.within <= 6000 ? '내 주변 AI 추천 가게' : '가까운 AI 추천 가게'}</h2>
         <button onClick={locate} aria-label="내 위치 다시 잡기"><Icon name="locate" size={18} />다시 잡기</button>
       </div>
-      <ul className="rows">{view.picks.map(s => <StoreRow key={s.slug} s={s} total={total} sub={far(s.d)} />)}</ul>
+      <div className="pills near-kinds" role="group" aria-label="업종">
+        {KINDS.map(([k, label]) => <button key={k} className="pill" aria-pressed={kind === k} onClick={() => { setKind(k); setMore(false); }}>{label}</button>)}
+      </div>
+      <ul className="rows">{got.picks.map(s => <StoreRow key={s.slug} s={s} total={total} sub={far(s.d)} />)}</ul>
+      {!got.picks.length && <p className="sub gap">가까운 곳에 AI가 추천한 가게가 없어요. 아래에서 지역을 골라 보세요.</p>}
+      {!more && got.picks.length >= FIRST && <button className="more" onClick={() => setMore(true)}><span>더 보기</span><Icon name="down" size={18} /></button>}
     </section>
   );
   return (
     <section className="near">
-      <p className="label">내 주변에서 AI가 추천한 가게</p>
-      {view.kind === 'busy' ? (
-        <ul className="rows skel" aria-label="가까운 가게를 찾는 중이에요">
+      {view.kind === 'busy' ? (<>
+        <h2 className="h-read">내 주변 AI 추천 가게</h2>
+        <ul className="rows skel gap" aria-label="가까운 가게를 찾는 중이에요">
           {[[44, 60], [58, 46], [40, 54]].map(([a, b], i) => <li className="row" key={i}><span className="row-main"><span className="row-text"><i className="sk" style={{ width: `${a}%` }} /><i className="sk sk-s" style={{ width: `${b}%` }} /></span></span></li>)}
         </ul>
-      ) : (<>
-        <button className="near-ask" onClick={locate}><Icon name="locate" size={20} />{view.kind === 'idle' ? '내 위치로 찾기' : '다시 찾기'}</button>
+      </>) : (<>
+        <button className="btn near-go" onClick={locate}><Icon name="locate" size={20} />{view.kind === 'idle' ? '내 주변에서 찾기' : '내 주변에서 다시 찾기'}</button>
         <p className="dim near-note" role="status">
-          {view.kind === 'denied' ? '위치를 쓸 수 없어요. 브라우저에서 위치를 허용하거나 아래 ‘지역별 AI 추천 가게’에서 골라 주세요.' : view.kind === 'fail' ? '위치를 찾지 못했어요. 다시 해 보거나 아래 ‘지역별 AI 추천 가게’에서 골라 주세요.' : '위치는 이 기기 안에서 거리 계산에만 써요.'}
+          {view.kind === 'denied' ? '위치를 쓸 수 없어요. 브라우저에서 위치를 허용하거나 아래에서 지역을 골라 주세요.' : view.kind === 'fail' ? '위치를 찾지 못했어요. 다시 해 보거나 아래에서 지역을 골라 주세요.' : '위치는 이 기기 안에서 거리 계산에만 써요.'}
         </p>
       </>)}
     </section>

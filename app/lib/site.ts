@@ -1,4 +1,5 @@
 // 정적 페이지를 만들 때 쓰는 자료의 모양. tools/bake-ai.ts 가 raw/site/pages.json 에 쓰고 Next.js 가 빌드 때 읽는다.
+import type { LinesMeta } from './curb';
 import type { ZoneKind } from './fines';
 import type { Lot, Zone } from './judge';
 import type { Cand, Cover, Place, Pos, WeekQ } from './types';
@@ -59,4 +60,5 @@ export type SiteData = {
   weekFacts: Record<string, Facts>;                                     // 저장된 주마다의 숫자
   sources: { tag: string; bakedAt: string; shops: { lines: number; stores: number; big: number; sgg: number }; covered: Record<string, number> } & Record<string, { file: string; rows: number; used: number; newest: string; oldest: string }>;
   featured: string;
+  lines?: LinesMeta | null;                                             // 길가의 황색선 자료(지금은 서울시 차선 자료). 묶음 파일이 없으면 null
 };
