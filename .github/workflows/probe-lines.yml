@@ -1,4 +1,4 @@
-# 황색선(주정차 금지 차선) 자료를 지도에 붙일 수 있는지 알아보는 확인용. 서울시 차선 자료를 받아 항목과 값을 적어 Release probe 에 올린다.
+# 황색선(주정차 금지 차선) 자료를 지도에 붙일 수 있는지 알아보는 확인용. 서울시 차선 자료와 지자체의 주정차금지구역 공간정보를 받아 항목과 값을 적고, 받은 파일과 함께 Release probe 에 올린다.
 name: probe-lines
 on:
   workflow_dispatch:
@@ -17,8 +17,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-      - run: pip install --quiet openpyxl
-      - run: python3 .github/probe/probe_lines.py out OA-15537 | tail -n 300 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: python3 .github/probe/probe_lines.py out | tail -n 400 | tee -a "$GITHUB_STEP_SUMMARY"
       - run: |
           gh release view probe >/dev/null 2>&1 || gh release create probe --title probe --notes "Temporary files from data checks. Safe to delete."
           gh release upload probe out/* --clobber
