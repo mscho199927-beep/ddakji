@@ -47,7 +47,9 @@ def far(a, b):
         for j, y in enumerate(b, 1): p, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, p + (x != y))
     return d[-1]
 for l, r in zip(lines, rows):
-    seg, _ = asr.transcribe(os.path.join(out, l['id'] + '.wav'), language='ko', beam_size=5, word_timestamps=True)
+    w, sr = sf.read(os.path.join(out, l['id'] + '.wav'), dtype='float32'); n = int(len(w) * 16000 / sr)
+    w16 = np.interp(np.arange(n) * sr / 16000, np.arange(len(w)), w).astype(np.float32)       # 받아쓰기 모델은 16kHz를 듣는다
+    seg, _ = asr.transcribe(w16, language='ko', beam_size=5, word_timestamps=True)
     seg = list(seg); heard = ' '.join(s.text.strip() for s in seg)
     r['heard'] = heard; r['words'] = [[w.word.strip(), round(w.start, 2), round(w.end, 2)] for s in seg for w in (s.words or [])]
     r['off'] = min(far(plain(heard), plain(l['say'])), far(plain(heard), plain(''.join(l['sub']))))
