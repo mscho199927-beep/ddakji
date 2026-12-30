@@ -47,9 +47,16 @@ const CAR = '<svg viewBox="0 0 28 52" aria-hidden="true">'
   + '<path d="M6 16.2Q14 12.4 22 16.2L20.4 22.6Q14 21 7.6 22.6Z" fill="#101D40"/>'
   + '<path d="M7.6 37.4Q14 38.8 20.4 37.4L21.8 42.4Q14 44.8 6.2 42.4Z" fill="#101D40"/>'
   + '<rect x="7.4" y="22.4" width="13.2" height="15.2" rx="3" fill="#5B8DFF"/>'
-  + '<rect x="5.4" y="2.6" width="5.4" height="2.2" rx="1.1" fill="#EAF1FF"/><rect x="17.2" y="2.6" width="5.4" height="2.2" rx="1.1" fill="#EAF1FF"/>'
-  + '<rect x="5.4" y="47.2" width="5.4" height="2" rx="1" fill="#FF6B66"/><rect x="17.2" y="47.2" width="5.4" height="2" rx="1" fill="#FF6B66"/>'
+  + '<rect class="lamp" x="5.4" y="2.6" width="5.4" height="2.2" rx="1.1" fill="#EAF1FF"/><rect class="lamp" x="17.2" y="2.6" width="5.4" height="2.2" rx="1.1" fill="#EAF1FF"/>'
+  + '<rect class="lamp" x="5.4" y="47.2" width="5.4" height="2" rx="1" fill="#FF6B66"/><rect class="lamp" x="17.2" y="47.2" width="5.4" height="2" rx="1" fill="#FF6B66"/>'
+  + '<g class="who" style="display:none"><ellipse rx="4.8" ry="2.9" fill="#FF8A3D" stroke="#C25A1B" stroke-width="0.6"/><circle r="2.9" fill="#3A2A1E"/></g>'
   + '</svg>';
+// 차에서 내린 사람. 운전석 문 옆(차의 왼쪽 앞)으로 나와 두어 걸음 물러선다. u는 0(차 안)에서 1(다 물러섬)까지.
+// x는 앞쪽, y는 왼쪽이고 차 모형의 단위다(차의 길이가 11.2).
+function whoAt(u: number) {
+  const a = Math.min(1, u / 0.2), w = Math.max(0, (u - 0.2) / 0.8), e = w * w * (3 - 2 * w);
+  return { x: 1.2 - 2.0 * e, y: 3.05 + 2.65 * e, a, e, bob: w < 1 ? Math.abs(Math.sin(w * Math.PI * 3)) * 0.22 : 0 };
+}
 const HELP = {
   'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl 키를 누른 채 스크롤하면 지도가 커져요',
   'CooperativeGesturesHandler.MacHelpText': '⌘ 키를 누른 채 스크롤하면 지도가 커져요',
@@ -88,7 +95,7 @@ const poly = (ring: LngLat[], properties: Record<string, unknown>) => ({ type: '
 const lineOf = (coordinates: LngLat[]) => ({ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates }, properties: {} });
 const pointOf = (coordinates: LngLat, properties: Record<string, unknown> = {}) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates }, properties });
 // 세운 차. 바퀴, 몸통, 유리, 지붕을 높이를 달리해 쌓는다. K가 1이면 길이 11.2m.
-function carSolid(p: LngLat | null, dir: number, K: number) {
+function carSolid(p: LngLat | null, dir: number, K: number, u = 0, blink = false) {
   if (!p) return FC([]);
   const c = Math.cos(dir), s = Math.sin(dir);
   const put = (pts: XY[]) => pts.map(([x, y]) => offset(p, (x * c - y * s) * K, (x * s + y * c) * K));
@@ -100,13 +107,22 @@ function carSolid(p: LngLat | null, dir: number, K: number) {
   };
   const box = (cx: number, cy: number, len: number, wid: number): XY[] => [[cx - len / 2, cy - wid / 2], [cx + len / 2, cy - wid / 2], [cx + len / 2, cy + wid / 2], [cx - len / 2, cy + wid / 2], [cx - len / 2, cy - wid / 2]];
   const part = (pts: XY[], b: number, h: number, col: string) => poly(put(pts), { b: b * K, h: h * K, c: col });
-  return FC([
+  const amber = '#FFB020', lamp = (x: number, y: number, col: string) => part(box(x, y, 0.7, 1.3), blink ? 1.1 : 1.3, blink ? 2.4 : 2.1, blink ? amber : col);
+  const parts = [
     part(box(3.4, 2.2, 2.4, 0.9), 0, 1.9, '#17181C'), part(box(3.4, -2.2, 2.4, 0.9), 0, 1.9, '#17181C'),
     part(box(-3.4, 2.2, 2.4, 0.9), 0, 1.9, '#17181C'), part(box(-3.4, -2.2, 2.4, 0.9), 0, 1.9, '#17181C'),
     part(round(0, 11.2, 4.6, 1.5), 0.7, 2.6, C.car),
     part(round(-0.6, 6.2, 4.0, 1.3), 2.6, 4.0, '#14234A'),
     part(round(-0.7, 4.8, 3.5, 1.1), 4.0, 4.25, '#5B8DFF'),
-  ]);
+    lamp(5.35, 1.5, '#EAF1FF'), lamp(5.35, -1.5, '#EAF1FF'), lamp(-5.35, 1.5, '#FF6B66'), lamp(-5.35, -1.5, '#FF6B66'),
+  ];
+  const who = whoAt(u);
+  if (who.a > 0) {                                                                        // 내린 사람: 바지, 윗옷, 머리, 머리카락을 쌓는다
+    const at = offset(p, (who.x * c - who.y * s) * K, (who.x * s + who.y * c) * K), z = who.bob;
+    const ring = (r: number, b: number, h: number, col: string) => poly(circle(at, r * K * who.a, 10), { b: (z + b * who.a) * K, h: (z + h * who.a) * K, c: col });
+    parts.push(ring(0.6, 0, 1.6, '#2B3350'), ring(0.66, 1.6, 3.1, '#FF8A3D'), ring(0.5, 3.15, 4.05, '#F3C9A5'), ring(0.54, 3.85, 4.3, '#3A2A1E'));
+  }
+  return FC(parts);
 }
 // 주차장: 모서리가 둥근 초록 네모와 그 안의 주차 칸 줄. dir은 가까운 길의 방향이다.
 function lotShape(p: LngLat, dir: number, H: number) {
@@ -133,9 +149,10 @@ type State = {
   car?: Marker; tag?: Marker; body?: HTMLElement; tagKey: string;
   roads: Road[]; graph: Graph | null; sig: string; locked: boolean; bands: (Band | null)[]; lotDirs: number[]; lanes: (Strip[] | null)[];   // lanes: 노상 주차장의 길가 띠. 네모로 그리는 주차장은 null
   pos: LngLat | null; dir: number; rot: number; touched: boolean; moving: boolean; solid: boolean; onZone: number;
+  who: { on: boolean; u: number; blink: boolean; raf: number; wait?: ReturnType<typeof setTimeout>; beeps: ReturnType<typeof setTimeout>[]; bubble?: Marker };   // 차에서 내린 사람
   anim: number; dodge: number; len: number; k: number; homed: boolean;                          // homed: 사람이 지도를 옮기기 전. 지도 크기가 바뀌면 처음 범위를 다시 맞춘다
 };
-const blank = (): State => ({ ready: false, marks: [], tips: [], hoverKey: '', tagKey: '-', roads: [], graph: null, sig: '', locked: false, bands: [], lotDirs: [], lanes: [], pos: null, dir: 0, rot: 0, touched: false, moving: false, solid: false, onZone: -1, anim: 0, dodge: 0, len: 34, k: CAR_LEN / 11.2, homed: true });
+const blank = (): State => ({ ready: false, marks: [], tips: [], hoverKey: '', tagKey: '-', roads: [], graph: null, sig: '', locked: false, bands: [], lotDirs: [], lanes: [], pos: null, dir: 0, rot: 0, touched: false, moving: false, solid: false, onZone: -1, who: { on: false, u: 0, blink: false, raf: 0, beeps: [] }, anim: 0, dodge: 0, len: 34, k: CAR_LEN / 11.2, homed: true });
 
 export default function DoorMap(props: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -266,7 +283,46 @@ export default function DoorMap(props: Props) {
   }
   function solidCar() {
     const s = st.current;
-    data('car', carSolid(s.pos, s.dir, s.k)); data('pad', s.pos ? FC([poly(circle(s.pos, 8.5 * s.k, 36), {})]) : FC([]));
+    data('car', carSolid(s.pos, s.dir, s.k, s.who.on ? s.who.u : 0, s.who.blink)); data('pad', s.pos ? FC([poly(circle(s.pos, 8.5 * s.k, 36), {})]) : FC([]));
+  }
+  // 과태료 구역이 아닌 자리에 2초쯤 서 있으면 사람이 내려 리모컨으로 문을 잠근다(깜빡이 두 번, "삐빅"). 다시 떠날 때는 얼른 올라탄다.
+  function drawWho() {
+    const s = st.current, w = s.who, at = whoAt(w.on ? w.u : 0);
+    s.car?.getElement().classList.toggle('blink', w.blink);
+    const g = s.body?.querySelector('.who') as SVGGElement | null;
+    if (g) { g.style.display = at.a > 0 ? '' : 'none'; g.setAttribute('transform', `translate(${(-4 - 11.5 * at.e).toFixed(2)} ${(20 + 10 * at.e).toFixed(2)}) scale(${at.a.toFixed(2)})`); }
+    if (s.solid) solidCar();
+  }
+  function quietWho() {
+    const w = st.current.who;
+    clearTimeout(w.wait); w.beeps.forEach(clearTimeout); w.beeps = []; cancelAnimationFrame(w.raf); w.bubble?.remove(); w.bubble = undefined; w.blink = false;
+  }
+  function getOut() {
+    const s = st.current, w = s.who; if (!s.pos || s.moving || !s.map || !s.ml || reduced()) return;
+    w.on = true; w.u = 0;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      w.u = Math.min(1, (t - t0) / 900); drawWho();
+      if (w.u < 1) { w.raf = requestAnimationFrame(step); return; }
+      const set = (on: boolean) => () => { w.blink = on; drawWho(); };
+      const at = whoAt(1), c = Math.cos(s.dir), sn = Math.sin(s.dir), here = offset(s.pos!, (at.x * c - at.y * sn) * s.k, (at.x * sn + at.y * c) * s.k);
+      const under = !s.tag?.getElement().classList.contains('down');                        // 차 위에 붙은 것을 가리지 않게, 그것이 위에 있으면 사람 아래에 띄운다
+      w.bubble = new s.ml!.Marker({ element: el('beep', '삐빅!'), anchor: under ? 'top' : 'bottom', offset: [0, under ? 8 : -Math.round(s.solid ? s.len * 0.42 : s.len * 0.14) - 4] }).setLngLat(here).addTo(s.map!);
+      w.beeps = [setTimeout(set(true), 60), setTimeout(set(false), 210), setTimeout(set(true), 360), setTimeout(set(false), 510), setTimeout(() => { w.bubble?.remove(); w.bubble = undefined; }, 1500)];
+    };
+    w.raf = requestAnimationFrame(step);
+  }
+  function getIn(done: () => void) {
+    const w = st.current.who;
+    quietWho();
+    if (!w.on || w.u <= 0 || reduced()) { w.on = false; w.u = 0; drawWho(); done(); return; }
+    const from = w.u, t0 = performance.now();
+    const step = (t: number) => {
+      w.u = from * (1 - Math.min(1, (t - t0) / 180)); drawWho();
+      if (w.u > 0) { w.raf = requestAnimationFrame(step); return; }
+      w.on = false; done();
+    };
+    w.raf = requestAnimationFrame(step);
   }
   // 차를 그 자리에 놓는다. dir은 차 머리의 방향(라디안, 동쪽이 0).
   function place(p: LngLat, dir?: number) {
@@ -292,6 +348,9 @@ export default function DoorMap(props: Props) {
     data('walk', h.lot ? FC([lineOf([h.lot.p, now.current.center])]) : FC([]));
     if (say && s.touched) now.current.onCar?.({ at: s.pos, zone: h.zone, lot: h.lot });
     dodge();
+    clearTimeout(s.who.wait);
+    if (h.zone) { if (s.who.on) getIn(() => undefined); }                                  // 금지 구역이나 어린이 보호구역 근처에서는 내리지 않는다
+    else if (!s.who.on) s.who.wait = setTimeout(getOut, 2000);
   }
   // 차가 갈 곳이 화면 밖이면 가게와 함께 보이도록 물러난다
   function see(to: LngLat) {
@@ -329,18 +388,19 @@ export default function DoorMap(props: Props) {
       place(end.at, end.dir === null ? head : Math.cos(end.dir - head) < 0 ? end.dir + Math.PI : end.dir);
       data('nav', FC([])); settle(true);
     };
-    if (reduced() || L < 0.5) { park(s.dir); return; }
+    if (reduced() || L < 0.5) { getIn(() => undefined); park(s.dir); return; }
     data('nav', FC([lineOf(pts.map(ll)), pointOf(end.at)]));
-    const dur = Math.max(260, Math.min(2400, 260 + L * 11)), t0 = performance.now(), short = L < 6;
-    let head = s.dir;
+    const dur = Math.max(260, Math.min(2400, 260 + L * 11)), short = L < 6;
+    let head = s.dir, t0 = 0;
     const step = (t: number) => {
+      if (!t0) t0 = t;
       const u = Math.min(1, (t - t0) / dur), e = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
       const at = along(pts, L * e), want = (at.dir * 180) / Math.PI, have = (head * 180) / Math.PI;
       if (!short) head = ((have + Math.max(-14, Math.min(14, turn(want - have) * 0.35))) * Math.PI) / 180;   // 머리를 조금씩 돌린다. 옆으로 조금 옮길 때는 돌리지 않는다
       if (u < 1) { place(ll(at.p), head); s.anim = requestAnimationFrame(step); return; }
       park(head);
     };
-    s.anim = requestAnimationFrame(step);
+    getIn(() => { s.anim = requestAnimationFrame(step); });                                // 내려 있던 사람이 올라탄 뒤에 떠난다
   }
   function show3d(on: boolean) {
     const s = st.current, map = s.map; if (!map || !s.ready) return;
@@ -551,7 +611,7 @@ export default function DoorMap(props: Props) {
       } catch { if (!dead) now.current.onFail?.(); }
     })();
     return () => {
-      dead = true; cancelAnimationFrame(watch); cancelAnimationFrame(s.anim); cancelAnimationFrame(s.dodge); now.current.api?.(null);
+      dead = true; cancelAnimationFrame(watch); cancelAnimationFrame(s.anim); cancelAnimationFrame(s.dodge); quietWho(); now.current.api?.(null);
       [...s.marks, ...s.tips].forEach(m => m.remove()); s.hover?.remove(); s.car?.remove(); s.tag?.remove(); s.map?.remove();
       Object.assign(s, blank(), { map: undefined, ml: undefined, car: undefined, tag: undefined, body: undefined, hover: undefined });
     };
@@ -568,7 +628,7 @@ export default function DoorMap(props: Props) {
     node.addEventListener('pointermove', e => {
       if (!on) return;
       const r = map.getContainer().getBoundingClientRect(), g = map.unproject([e.clientX - r.left, e.clientY - r.top]);
-      if (!at) leave();
+      if (!at) { leave(); getIn(() => undefined); }
       at = [g.lng, g.lat];
       const sp = spot(at), to = sp.on ? ll(sp.on) : sp.at;
       let dir = sp.dir ?? s.dir;
