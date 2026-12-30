@@ -170,6 +170,9 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .text table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
 .text th, .text td { text-align: left; padding: 9px 6px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .text th { font-weight: 700; color: var(--ink); }
+.text table.nums th, .text table.nums td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.text table.nums td:first-child { color: var(--ink); font-weight: 600; }
+.text p.small { font-size: 12px; color: var(--dim); margin-top: 10px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .grid2 .pill { justify-content: space-between; border-radius: 14px; white-space: normal; padding: 8px 14px; }
 select.pill { appearance: none; border: 0; padding-right: 30px; background: var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%230E0E10' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 18px; max-width: 100%; }
