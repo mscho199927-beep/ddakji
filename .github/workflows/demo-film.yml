@@ -1,0 +1,35 @@
+# 시연 영상과 README에 쓸 화면을 찍어 Release demo 에 올린다. 올린 사이트를 휴대폰 폭으로 열어 한 프레임씩 담는다.
+name: demo-film
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/demo/shoot.py"
+      - "tools/demo/clock.js"
+      - ".github/workflows/demo-film.yml"
+permissions:
+  contents: write
+defaults:
+  run:
+    shell: bash
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -q playwright
+          playwright install --with-deps chromium
+          command -v ffmpeg || sudo apt-get install -y -q ffmpeg
+      - run: python tools/demo/shoot.py film | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: |
+          ls -l film
+          gh release view demo >/dev/null 2>&1 || gh release create demo --title "demo" --notes "시연 영상을 만들 때 쓴 음성과 화면 녹화"
+          gh release upload demo film/* --clobber
