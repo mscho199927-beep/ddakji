@@ -42,12 +42,15 @@ export default async function Page({ params }: Props) {
         <strong>AI 한 곳만 말한 가게가 {f.manyCount.one.toLocaleString()}곳, 넷 이상이 말한 가게는 {f.manyCount.ai4}곳이에요</strong>
         <p>AI {total}곳이 모두 같은 가게를 말하는 일은 드뭅니다.</p>
       </div>
-      <table className="text" style={{ width: '100%' }}>
+      <div className="text">
+      <table className="nums">
         <tbody>
-          <tr><th>업종</th><th>질문</th><th>주차를 말한 답</th><th>가게</th><th>값 있음</th></tr>
+          <tr><th>업종</th><th>질문</th><th>주차 언급</th><th>가게</th><th>1분 구역</th></tr>
           {Object.entries(f.byLeaf).map(([k, v]) => <tr key={k}><td>{LEAF_NAME[k] ?? k}</td><td>{v.questions}</td><td>{v.park}/{v.answers}</td><td>{v.stores.toLocaleString()}</td><td>{v.near}/{v.placed}</td></tr>)}
         </tbody>
       </table>
+      <p className="small">주차 언급은 주차를 말한 답과 전체 답, 1분 구역은 건물 30m 안에 1분 단속 구역이 있는 가게와 위치를 정한 가게의 수예요. 한 가게가 여러 업종의 질문에 나오면 업종마다 셉니다.</p>
+      </div>
 
       {f.parkSaid.list.length > 0 && (<>
         <h2 className="h-sec">AI가 주차를 말했는데 건물 둘레에 1분 구역이 있는 가게</h2>

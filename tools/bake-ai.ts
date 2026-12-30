@@ -34,6 +34,7 @@ const around = (p: LngLat, r: number) => unpack(cellsAround(p, r).map(cell));
 type Store = StorePage & { rank: number; score: number };
 const qs = readdirSync(join(dir, 'q')).filter(n => n.endsWith('.json')).sort().map(f => readJson<WeekQ>(join(dir, 'q', f)));
 const stores = new Map<string, Store>();
+const leavesOf = new Map<string, Set<string>>();          // 가게가 나온 업종. 업종별 수는 나온 업종마다 센다
 const regionName = new Map(meta.regions.map(r => [r.slug, r.name]));
 const leafOrder = meta.leaves;
 let answers = 0, park = 0, ban = 0;
@@ -53,6 +54,7 @@ for (const q of qs) {
       });
     }
     st.qs.push({ slug: q.slug, text: q.text, leaf: q.leaf, by: s.by, park: s.park ?? [] });
+    (leavesOf.get(s.slug) ?? leavesOf.set(s.slug, new Set()).get(s.slug)!).add(q.leaf);
     st.naver ??= s.naver;
     if (s.by.length > st.ai) { st.ai = s.by.length; st.leaf = q.leaf; }
     if (s.m4 > st.m4) { st.m4 = s.m4; st.t4 = s.t4; }
@@ -64,10 +66,11 @@ for (const q of qs) {
 let placed = 0, near = 0;
 const nearByKind: Record<string, number> = {};
 for (const st of stores.values()) {
-  byLeaf[st.leaf].stores++;
+  const mine = [...leavesOf.get(st.slug)!];
+  for (const l of mine) byLeaf[l].stores++;
   const p = st.place;
   if (!p) continue;
-  placed++; byLeaf[st.leaf].placed++;
+  placed++; for (const l of mine) byLeaf[l].placed++;
   const here: LngLat = [p.lng, p.lat];
   const { zones, lots, asOf } = around(here, LOT_RADIUS);
   const d = doorOf(here, zones);
@@ -77,7 +80,7 @@ for (const st of stores.values()) {
   st.zones = hitsAt(here, zones, MAP_RADIUS).map(h => ({ k: h.k, p: h.p, n: h.n }));
   st.lots = lotsNear(here, lots).map(l => ({ p: l.p, n: l.n, pub: l.pub, fee: l.fee, hours: l.hours, d: Math.round(l.d) }));
   st.door = d.hit ? { amount: amount(d.hit.k), kind: d.hit.k, gap: Math.round(d.hit.gap), school: !!d.school && d.hit.k !== 'school' } : { amount: 0, kind: null, school: false };
-  if (d.sure) { near++; byLeaf[st.leaf].near++; nearByKind[d.sure.k] = (nearByKind[d.sure.k] ?? 0) + 1; }
+  if (d.sure) { near++; for (const l of mine) byLeaf[l].near++; nearByKind[d.sure.k] = (nearByKind[d.sure.k] ?? 0) + 1; }
 }
 
 // ---- 정적 페이지를 만들 가게를 고른다: 사람이 문을 찍은 가게, 위치를 정한 가게, AI가 많이 말한 가게 순 ----
