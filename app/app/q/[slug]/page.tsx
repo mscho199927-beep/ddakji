@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import QScreen from '@/components/QScreen';
 import { plainSlug, site } from '@/lib/data';
+import { ogQuestion, share } from '@/lib/share';
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const has = q.stores.filter(s => (s.door ?? 0) > 0 || s.curb).length;
   const title = `“${q.text}”에 AI가 추천한 가게 ${q.stores.length}곳, 그 앞에 차를 대도 될까`;
   const description = `AI ${q.models.length}곳이 “${q.text}”라는 질문에 추천한 가게 ${q.stores.length}곳 가운데 ${has}곳은 건물 둘레에 주정차 금지 구역이나 황색선 길가가 있습니다. AI가 주차를 말한 것은 ${q.park}번. 출처 GenRank.com, ${q.week} 측정.`;
-  return { title, description, alternates: { canonical: `/q/${encodeURIComponent(q.slug)}/` }, openGraph: { title, description } };
+  return share(title, description, `/q/${encodeURIComponent(q.slug)}/`, ogQuestion(q.slug), `${q.region.name}에서 AI가 추천한 가게 ${q.stores.length}곳`);
 }
 
 export default async function Page({ params }: Props) {

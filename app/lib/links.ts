@@ -18,6 +18,8 @@ export const cPath = (key: string) => `/c/${encodeURIComponent(key)}/`;
 // GenRank.com의 원본 페이지. 목록 주소가 아니라 그 가게, 그 질문으로 보낸다.
 export const genrankEntity = (slug: string) => `https://www.genrank.com/ko-kr/e/${encodeURIComponent(slug)}`;
 export const genrankQuestion = (slug: string) => `https://www.genrank.com/ko-kr/q/${encodeURIComponent(slug)}`;
+export const genrankPlace = (leaf: string, region: string) => `https://www.genrank.com/ko-kr/c/${encodeURIComponent(leaf)}/r/${encodeURIComponent(region)}`;   // 그 지역, 그 업종의 순위
+export const GENRANK_REGIONS = 'https://www.genrank.com/ko-kr/r';                                  // 지역 지수
 export const GENRANK = 'https://www.genrank.com/ko-kr';
 
 // 카카오맵 길찾기. 링크만 걸고 API는 부르지 않는다.

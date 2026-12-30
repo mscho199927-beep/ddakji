@@ -64,6 +64,13 @@ function canonical(h: string, path: string) {
   try { got = decodeURIComponent(new URL(m[1], 'http://local').pathname); } catch { /* 그대로 견준다 */ }      // 내 컴퓨터에서 빌드하면 주소가 '/e/…/' 꼴로만 적힌다
   if (got !== want) fail(`정식 주소가 다르다: ${got} (바라는 값 ${want})`);
 }
+// 공유 그림(og:image)이 있고 그 파일이 결과물에 들어 있는가
+function picture(h: string, path: string) {
+  const m = /<meta property="og:image" content="([^"]+)"/.exec(h);
+  if (!m) return fail(`공유 그림이 없다: /${path}`);
+  const file = decodeURIComponent(m[1].replace(/&amp;/g, '&').split('/og/')[1] ?? '');
+  if (!file || !existsSync(join(OUT, 'og', file))) fail(`공유 그림 파일이 없다: ${m[1]} (/${path})`);
+}
 function source(path: string, min: number) {
   const h = html(path);
   if (!h) return fail(`페이지가 없다: ${path}`);
@@ -71,6 +78,7 @@ function source(path: string, min: number) {
   if (!/출처\s*<a[^>]*>GenRank\.com<\/a>/.test(h) || n < min) fail(`출처 줄이나 원본 링크가 모자라다(${n}개): ${path}`);
   if (!/\d{4}-\d{2}-\d{2}<\/time>\s*(<!-- -->)?\s*측정/.test(h)) fail(`측정일이 없다: ${path}`);
   canonical(h, path);
+  picture(h, path);
   checked++; links += n;
   return h;
 }

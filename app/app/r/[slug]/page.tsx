@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import QScreen from '@/components/QScreen';
 import { plainSlug, site } from '@/lib/data';
 import { fullRegion } from '@/lib/groups';
+import { ogRegion, share } from '@/lib/share';
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!r) return {};
   const title = `${fullRegion(r)}에서 AI가 추천한 가게 ${r.stores}곳, 그 앞에 차를 대도 될까`;
   const description = `${fullRegion(r)} 맛집·카페 질문에 AI가 추천한 가게 ${r.stores}곳 가운데 위치를 정한 ${r.placed}곳을 보니 ${r.near}곳은 건물 30m 안에 1분 단속 구역이 있습니다. 출처 GenRank.com, ${site().week} 측정.`;
-  return { title, description, alternates: { canonical: `/r/${r.slug}/` }, openGraph: { title, description } };
+  return share(title, description, `/r/${r.slug}/`, ogRegion(r.slug), `${fullRegion(r)}에서 AI가 추천한 가게 ${r.stores}곳`);
 }
 
 export default async function Page({ params }: Props) {

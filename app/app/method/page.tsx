@@ -5,12 +5,13 @@ import { Back } from '@/components/Back';
 import { Icon, SourceLine, Ticket } from '@/components/ui';
 import { site } from '@/lib/data';
 import { FINES_AS_OF } from '@/lib/fines';
+import { ogHome, share } from '@/lib/share';
 
-export const metadata: Metadata = {
-  title: '안내: 판정 기준과 자료',
-  description: '딱지 값이 가게 앞의 과태료를 어떻게 정하는지, GenRank.com에서 무엇을 받는지, 어떤 공공 자료를 언제 기준으로 쓰는지, 무엇을 모르는지 적었습니다.',
-  alternates: { canonical: '/method/' },
-};
+export const metadata: Metadata = share(
+  '안내: 판정 기준과 자료',
+  '딱지 값이 가게 앞의 과태료를 어떻게 정하는지, GenRank.com에서 무엇을 받는지, 어떤 공공 자료를 언제 기준으로 쓰는지, 무엇을 모르는지 적었습니다.',
+  '/method/', ogHome, '딱지 값의 판정 기준과 자료',
+);
 
 export default function Page() {
   const d = site(), f = d.facts, s = d.sources, L = d.lines;

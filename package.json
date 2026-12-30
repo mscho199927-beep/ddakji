@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "next dev app",
     "build": "next build app",
@@ -16,8 +18,9 @@
     "genrank:fetch": "tsx tools/fetch-genrank.ts",
     "genrank:match": "tsx tools/match-address.ts",
     "genrank:bake": "tsx tools/bake-ai.ts",
+    "og": "tsx tools/bake-og.ts",
     "check:site": "tsx tools/check-site.ts",
-    "weekly": "npm run genrank:match && npm run genrank:bake && npm run build && npm run check:site"
+    "weekly": "npm run genrank:match && npm run genrank:bake && npm run og && npm run build && npm run check:site"
   },
   "dependencies": {
     "fflate": "^0.8.4",
@@ -28,10 +31,12 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^22.19.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/yauzl": "^3.4.0",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.18",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",

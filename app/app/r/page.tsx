@@ -6,12 +6,13 @@ import { Icon, Row, SourceLine } from '@/components/ui';
 import { site } from '@/lib/data';
 import { regionGroups } from '@/lib/groups';
 import { rPath } from '@/lib/links';
+import { ogHome, share } from '@/lib/share';
 
-export const metadata: Metadata = {
-  title: '어느 지역으로 가세요?',
-  description: 'AI가 맛집과 카페를 추천한 지역 75곳. 지역을 고르면 AI가 추천한 가게와 그 앞에 차를 대도 되는지를 봅니다. 출처 GenRank.com.',
-  alternates: { canonical: '/r/' },
-};
+export const metadata: Metadata = share(
+  '어느 지역으로 가세요?',
+  'AI가 맛집과 카페를 추천한 지역 75곳. 지역을 고르면 AI가 추천한 가게와 그 앞에 차를 대도 되는지를 봅니다. 출처 GenRank.com.',
+  '/r/', ogHome, 'AI가 추천한 가게를 지역별로',
+);
 
 export default function Page() {
   const d = site(), groups = regionGroups(d.regions);
@@ -35,7 +36,7 @@ export default function Page() {
           );
         })}
       </div>
-      <SourceLine week={d.week} note="GenRank.com이 질문을 측정하는 지역입니다" />
+      <SourceLine regions week={d.week} note="GenRank.com이 질문을 측정하는 지역입니다" />
     </main>
   );
 }

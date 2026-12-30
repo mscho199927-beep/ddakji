@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { Back } from '@/components/Back';
 import { Icon, Notice, SourceLine, StoreRow } from '@/components/ui';
 import { site } from '@/lib/data';
+import { ogWeek, share } from '@/lib/share';
 import { md } from '@/lib/text';
 import { LEAF_NAME } from '@/lib/types';
 
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!f) return {};
   const title = `AI 추천 가게 ${oneIn(f.near, f.placed)}곳 중 1곳 앞에 과태료 자리 · ${md(week)} 주`;
   const description = `${week} 측정. AI ${f.models.length}곳이 추천한 가게 ${n(f.stores)}곳 가운데 위치를 확인한 ${n(f.placed)}곳을 살펴보니 ${n(f.near)}곳은 건물 둘레에 1분만 세워도 신고되는 자리가 있습니다. AI가 추천한 ${n(f.answers)}번 가운데 주차 금지 구역을 알려 준 것은 ${f.ban}번. 출처 GenRank.com.`;
-  return { title, description, alternates: { canonical: `/w/${week}/` }, openGraph: { title, description } };
+  return share(title, description, `/w/${week}/`, ogWeek(week), title);
 }
 
 // 딱지 그림 여러 장. 앞의 hit장만 노랗다.

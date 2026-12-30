@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { LINE_NAME, LINE_RULE, lineAmount, type CurbKind } from '@/lib/curb';
 import type { ZoneKind } from '@/lib/fines';
-import { GENRANK, genrankEntity, genrankQuestion, storePath } from '@/lib/links';
+import { GENRANK, GENRANK_REGIONS, genrankEntity, genrankPlace, genrankQuestion, storePath } from '@/lib/links';
 import type { StoreLine } from '@/lib/site';
 import { ICONS, type IconName } from './icons';
 
@@ -52,12 +52,15 @@ export function Ticket({ door, small, maybe, curb }: { door: number | null; smal
 }
 
 // 출처 줄. GenRank.com에서 온 값 곁에 둔다. 목록이 아니라 그 가게, 그 질문의 원본으로 보낸다.
-export function SourceLine({ entity, question, week, note }: { entity?: string; question?: string; week: string; note?: string }) {
+// place는 [업종, 지역]이고 그 지역의 순위로, regions는 지역 지수 목록으로 보낸다.
+export function SourceLine({ entity, question, place, regions, week, note }: { entity?: string; question?: string; place?: [leaf: string, region: string]; regions?: boolean; week: string; note?: string }) {
   return (
     <p className="source">
       출처 <a href={GENRANK} target="_blank" rel="noopener">GenRank.com</a>
       {entity && <> · <a href={genrankEntity(entity)} target="_blank" rel="noopener">이 가게</a></>}
       {question && <> · <a href={genrankQuestion(question)} target="_blank" rel="noopener">이 질문</a></>}
+      {place && <> · <a href={genrankPlace(...place)} target="_blank" rel="noopener">이 지역 순위</a></>}
+      {regions && <> · <a href={GENRANK_REGIONS} target="_blank" rel="noopener">지역 지수</a></>}
       {' · '}<time dateTime={week}>{week}</time> 측정{note ? ` · ${note}` : ''}
     </p>
   );
@@ -91,6 +94,11 @@ export function Row({ href, title, sub }: { href: string; title: string; sub?: s
       </Link>
     </li>
   );
+}
+
+// 검색엔진과 AI 검색이 읽는 구조화 자료(JSON-LD)
+export function Ld({ data }: { data: Record<string, unknown> }) {
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', ...data }).replace(/</g, '\\u003c') }} />;
 }
 
 export function Notice({ children }: { children: React.ReactNode }) {
