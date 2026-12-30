@@ -8,7 +8,7 @@ import { FINES_AS_OF } from '@/lib/fines';
 export const metadata: Metadata = {
   title: '안내: 판정 기준과 자료',
   description: '딱지 값이 가게 앞의 과태료를 어떻게 정하는지, GenRank.com에서 무엇을 받는지, 어떤 공공 자료를 언제 기준으로 쓰는지, 무엇을 모르는지 적었습니다.',
-  alternates: { canonical: './method/' },
+  alternates: { canonical: '/method/' },
 };
 
 export default function Page() {

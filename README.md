@@ -111,6 +111,8 @@ npm run fonts                                   # 글꼴을 app/public/fonts 로
 # 1) 공공 자료 굽기 (분기에 한 번). 원본은 Release raw-20261230 에서 받아 raw/ 에 둔다
 npm run bake:shops -- raw/shops.zip             # 2분쯤
 npm run bake:grid
+#    굽지 않고 받아 써도 된다: Release data-20260930 의 site.zip 은 app/public/data/20260930/ 에,
+#    build.zip 은 raw/build/20260930/ 에 푼다
 
 # 2) GenRank.com 응답 받기 (.env.local 의 GENRANK_API_KEY 를 읽는다)
 npm run genrank:fetch
@@ -130,7 +132,7 @@ npm test && npm run typecheck
 
 키는 화면 코드와 저장소에 넣지 않습니다. 결과물이나 저장소에 키 꼴의 글자가 있으면 `check-site`가 빌드를 멈춥니다.
 
-**워크플로**: `collect-data`(공공 자료 원본을 Release에), `bake-data`(묶음 파일을 구워 Release에), `weekly`(한국 시간 월~토 새벽에 새 측정을 받아 굽고 올림. 올리기가 실패하면 세 번까지 다시 합니다).
+**워크플로**: `collect-data`(공공 자료 원본을 Release에), `bake-data`(묶음 파일을 구워 Release에), `weekly`(한국 시간 월~토 새벽에 새 측정을 받아 굽고 올림. 올리기가 실패하면 세 번까지 다시 합니다). `bake-data`가 끝나면 `weekly`가 이어서 돕니다. 화면이나 스크립트를 고쳐 main에 올리면 받아 둔 자료로 다시 구워 올립니다(API를 부르지 않습니다).
 
 ## 디자인
 

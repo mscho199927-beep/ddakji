@@ -2,6 +2,7 @@
 #   - 한국 시간 월~토 새벽 4시 10분에 돈다. 일요일은 API 한도가 낮아 부르지 않는다.
 #   - 그 주의 질문을 다 받았으면 API를 한 번만 부르고 넘어간다. 한도가 모자라면 다음 날 이어서 받는다.
 #   - 코드를 고쳐 main에 올리면 받아 둔 자료로 다시 굽는다(API를 부르지 않는다).
+#   - bake-data 가 끝나면 이어서 돈다. 묶음 파일(Release data-{판})이 아직 없으면 아무것도 하지 않고 끝난다.
 name: weekly
 on:
   workflow_dispatch:
@@ -20,6 +21,9 @@ on:
       - "data/doors.json"
       - "package.json"
       - ".github/workflows/weekly.yml"
+  workflow_run:
+    workflows: [bake-data]
+    types: [completed]
 permissions:
   contents: write
   pages: write
@@ -31,8 +35,32 @@ env:
   DATA_TAG: ${{ vars.DATA_TAG || '20260930' }}
   BASE_PATH: ${{ vars.BASE_PATH || '/ddakji' }}
   SITE_URL: ${{ vars.SITE_URL || 'https://mscho199927-beep.github.io/ddakji' }}
+defaults:
+  run:
+    shell: bash          # 줄 가운데 하나라도 실패하면 멈춘다(pipefail)
 jobs:
+  # 묶음 파일이 Release에 있는지 먼저 본다. 없으면 뒤의 일을 건너뛴다(처음 올렸을 때).
+  ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      data: ${{ steps.look.outputs.data }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          names=$(gh release view "data-$DATA_TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          if grep -qx site.zip <<<"$names"; then
+            echo "data=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "data=no" >> "$GITHUB_OUTPUT"
+            echo "묶음 파일(Release data-$DATA_TAG)이 아직 없다. bake-data 가 끝나면 이 워크플로가 다시 돈다." >> "$GITHUB_STEP_SUMMARY"
+          fi
   build:
+    needs: ready
+    if: needs.ready.outputs.data == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -64,7 +92,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/genrank
-          git diff --cached --quiet || { git commit -q -m "주별 자료 $(ls data/genrank | sort | tail -1)"; git push -q; }
+          git diff --cached --quiet || { git commit -q -m "주별 자료 $(ls data/genrank | sort | tail -1)"; git pull -q --rebase; git push -q; }
       - name: 시험과 빌드
         run: |
           npm run -s fonts

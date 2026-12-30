@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!f) return {};
   const title = `${md(week)} 주: AI 답 ${f.answers.toLocaleString()}편 가운데 주정차 금지를 말한 답 ${f.ban}편`;
   const description = `${week} 측정. AI ${f.models.length}곳의 답 ${f.answers.toLocaleString()}편 가운데 ${f.park}편이 주차를 말했고 금지·과태료를 말한 답은 ${f.ban}편. AI가 말한 가게 ${f.stores.toLocaleString()}곳 가운데 위치를 정한 ${f.placed.toLocaleString()}곳, 그중 ${f.near.toLocaleString()}곳은 건물 둘레에 1분 단속 구역. 출처 GenRank.com.`;
-  return { title, description, alternates: { canonical: `./w/${week}/` }, openGraph: { title, description } };
+  return { title, description, alternates: { canonical: `/w/${week}/` }, openGraph: { title, description } };
 }
 
 export default async function Page({ params }: Props) {

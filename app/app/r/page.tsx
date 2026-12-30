@@ -8,7 +8,7 @@ import { rPath } from '@/lib/links';
 export const metadata: Metadata = {
   title: '지역으로 찾기',
   description: 'AI가 맛집과 카페를 권한 지역 75곳. 지역마다 AI가 말한 가게 앞의 주정차 금지 구역과 과태료를 봅니다. 출처 GenRank.com.',
-  alternates: { canonical: './r/' },
+  alternates: { canonical: '/r/' },
 };
 
 export default function Page() {
