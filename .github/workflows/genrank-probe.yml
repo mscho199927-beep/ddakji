@@ -1,0 +1,15 @@
+name: genrank-probe
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/genrank-probe.yml
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/genrank_probe.py | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
