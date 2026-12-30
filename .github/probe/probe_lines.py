@@ -108,23 +108,29 @@ def search(word, ext):       # 포털의 목록 화면에서 이름만 읽는다
     P('검색', repr(word), ext or '-', '결과', total.group(1) if total else '?', '건 가운데', len(found))
     for pk, t in found: P('   ', pk, t)
 
-jobs = sys.argv[2].split(',') if len(sys.argv) > 2 else ['seoul', 'files', 'search']
+jobs = sys.argv[2].split(',') if len(sys.argv) > 2 else ['files', 'search']
+def twice(fn, *a):           # 포털이 연결을 끊으면 20초 쉬고 한 번만 더 해 본다
+    try: return fn(*a)
+    except RuntimeError: raise
+    except Exception as e:
+        P('  다시 해 봄:', repr(e)[:80]); time.sleep(20); return fn(*a)
 if 'seoul' in jobs:
     try:
         b = seoul('OA-15537', r'\.zip$')
         if b: open(os.path.join(out, 'seoul_lanes.zip'), 'wb').write(b); look_zip(b, 'seoul_lanes.zip')
     except Exception as e: P('서울 차선 자료를 받지 못함', repr(e)[:200])
 if 'files' in jobs:
-    for pk, name in (('15120818', 'gwangju_nopark.zip'), ('15129910', 'gwacheon_traffic.zip')):
+    for pk, name in (('15067300', 'gwangmyeong_lanes.zip'), ('15129910', 'gwacheon_traffic.zip'), ('15108939', 'gimpo_zone.bin'), ('15097268', 'daejeon_allowed.zip'), ('15097266', 'daejeon_safety.zip'), ('15064693', 'namyangju_layers.bin')):
         try:
-            b = file_data(pk); P('  받음', name, format(len(b), ','), '바이트', '앞머리', b[:4])
-            open(os.path.join(out, name), 'wb').write(b)
+            b = twice(file_data, pk); P('  받음', name, format(len(b), ','), '바이트', '앞머리', b[:4])
             if b[:2] == b'PK': look_zip(b, name)
+            else: P('  앞부분', b[:600].decode('cp949', 'replace').replace('\r', ' ').replace('\n', ' | ')[:600])
+            if len(b) < 60_000_000: open(os.path.join(out, name), 'wb').write(b)
         except Exception as e: P('받지 못함', pk, repr(e)[:200])
-        time.sleep(1)
+        time.sleep(4)
 if 'search' in jobs:
-    for word, ext in (('주정차금지구역', 'SHP'), ('주정차금지', 'SHP'), ('주정차 금지 공간정보', ''), ('노면표시', 'SHP'), ('차선', 'SHP'), ('교통시설물 공간정보', 'SHP'), ('교통안전시설물', 'SHP'), ('황색', '')):
-        try: search(word, ext)
+    for word, ext in (('주정차금지구역', ''), ('주차금지', 'SHP'), ('단속구역', 'SHP'), ('주정차', 'SHP'), ('노면표시', ''), ('노면', 'SHP'), ('도로시설물', 'SHP'), ('교통안전시설', 'SHP'), ('차선', '')):
+        try: twice(search, word, ext)
         except Exception as e: P('검색 실패', word, repr(e)[:160])
-        time.sleep(1)
+        time.sleep(4)
 open(os.path.join(out, 'probe-lines.txt'), 'w', encoding='utf-8').write('\n'.join(log) + '\n')
