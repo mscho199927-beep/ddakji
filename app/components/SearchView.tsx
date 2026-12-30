@@ -81,9 +81,10 @@ export default function SearchView() {
           : <button onClick={() => setSheet({ sido: res?.askSido ?? null })}>지역 고르기</button>)}
       </div>
 
-      <div className={`results${busy && res ? ' busy' : ''}`}>
+      <div className={`results${busy ? ' busy' : ''}`}>
         {fail && <button className="pill" onClick={load}>다시 불러오기</button>}
-        {!typed && !fail && (recents.length > 0 ? (<>
+        {/* 첫 결과가 올 때까지는 앞의 목록을 흐리게 둔다. 빈 화면이 끼어들지 않게 */}
+        {!res && !fail && (recents.length > 0 ? (<>
           <p className="label">최근 본 가게</p>
           <ul className="rows">
             {recents.map(r => (
