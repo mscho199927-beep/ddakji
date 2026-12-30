@@ -86,13 +86,18 @@ for t in re.findall(r'<input[^>]*>', form):
     n = re.search(r'name=["\']([^"\']+)', t); v = re.search(r'value=["\']([^"\']*)', t)
     if n: hidden[n.group(1)] = v.group(1) if v else ''
 P('숨긴 칸:', hidden)
-def grab(seq):
-    tries = [dict(hidden, seqNo=seq), dict(hidden, seq=seq), {'infId': INF, 'seqNo': seq, 'seq': '', 'infSeq': '1'}, {'infId': INF, 'seqNo': seq, 'seq': seq, 'infSeq': '3'}, {'infId': INF, 'seqNo': '', 'seq': seq, 'infSeq': '3'}, {'infId': INF, 'seqNo': '', 'seq': seq, 'infSeq': '2'}]
+def grab(seq):               # 단추와 같은 칸을 먼저 보내 본다: 숨긴 칸에 seq만 채운 것
+    tries = [dict(hidden, seq=seq), {'infId': INF, 'seqNo': '', 'seq': seq, 'infSeq': '1'}, {'infId': INF, 'seqNo': '', 'seq': seq, 'infSeq': '2'}, dict(hidden, seqNo=seq)]
+    last = None
     for d in tries:
-        r = fetch('https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do?&useCache=false', d)
-        b = r.read()
-        if not b.startswith(b'<html'): P('  통한 칸:', d); return r, b
-    return r, b
+        try:
+            r = fetch('https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do?&useCache=false', d)
+            b = r.read()
+            if not b.startswith(b'<html'): P('  통한 칸:', d); return r, b
+            last = (r, b)
+        except Exception as e: P('  안 통한 칸:', d, repr(e)[:80])
+    if last: return last
+    raise RuntimeError('어느 칸으로도 받지 못함')
 for seq in seqs:
     try:
         r, b = grab(seq); disp = r.headers.get('Content-Disposition', '')

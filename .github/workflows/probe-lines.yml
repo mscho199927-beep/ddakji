@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/probe-lines.yml"
-      - "tools/probe_lines.py"
+      - ".github/probe/**"
 permissions:
   contents: write
 jobs:
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: pip install --quiet openpyxl
-      - run: python3 tools/probe_lines.py out OA-15537 | tail -n 300 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: python3 .github/probe/probe_lines.py out OA-15537 | tail -n 300 | tee -a "$GITHUB_STEP_SUMMARY"
       - run: |
           gh release view probe >/dev/null 2>&1 || gh release create probe --title probe --notes "Temporary files from data checks. Safe to delete."
           gh release upload probe out/* --clobber
