@@ -24,9 +24,11 @@ jobs:
           - { engine: qwen, seed: 7 }
           - { engine: qwen, seed: 21 }
           - { engine: qwen, seed: 42 }
-          - { engine: super, seed: 0 }
-          - { engine: super, seed: 1 }
-          - { engine: super, seed: 3 }
+          - { engine: qwen, seed: 77 }
+          - { engine: qwen, seed: 101 }
+          - { engine: qwen, seed: 202 }
+          - { engine: qwen, seed: 303 }
+          - { engine: qwen, seed: 404 }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
