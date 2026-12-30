@@ -89,7 +89,11 @@ def file_data(pk):          # 화면의 다운로드 단추와 같은 순서로 
     for key in ('확장자', '등록일', '수정일', '업데이트 주기', '이용허락범위', '전체 행'):
         m = re.search(r'%s\s*</th>\s*<td[^>]*>\s*([^<]{0,80})' % key, html)
         if m: P('   ', key, ':', re.sub(r'\s+', ' ', m.group(1)).strip())
-    uddi = re.search(r"fn_fileDataDown\('%s',\s*'([^']+)'" % pk, html).group(1)
+    m = re.search(r"fn_fileDataDown\('%s',\s*'([^']+)'" % pk, html)
+    if not m:                # 화면이 다른 꼴이면 내려받기 둘레의 글을 적어 두고 그만둔다
+        for x in list(re.finditer(r'[^\n]{0,160}(?:fileDataDown|fn_fileDown|atchFileId|다운로드|바로가기)[^\n]{0,200}', html))[:14]: P('    |', re.sub(r'\s+', ' ', x.group(0)).strip()[:340])
+        raise RuntimeError('내려받기 단추를 찾지 못함')
+    uddi = m.group(1)
     j = json.loads(get(B + '/tcs/dss/selectFileDataDownload.do?' + urllib.parse.urlencode({'recommendDataYn': 'Y', 'publicDataPk': pk, 'publicDataDetailPk': uddi}), referer=page, ajax=True).read().decode())
     if isinstance(j, str): j = json.loads(j)
     ids = {'atchFileId': j['atchFileId'], 'fileDetailSn': j['fileDetailSn']}
@@ -120,7 +124,7 @@ if 'seoul' in jobs:
         if b: open(os.path.join(out, 'seoul_lanes.zip'), 'wb').write(b); look_zip(b, 'seoul_lanes.zip')
     except Exception as e: P('서울 차선 자료를 받지 못함', repr(e)[:200])
 if 'files' in jobs:
-    for pk, name in (('15067300', 'gwangmyeong_lanes.zip'), ('15129910', 'gwacheon_traffic.zip'), ('15108939', 'gimpo_zone.bin'), ('15097268', 'daejeon_allowed.zip'), ('15097266', 'daejeon_safety.zip'), ('15064693', 'namyangju_layers.bin')):
+    for pk, name in (('15084057', 'busan_lanes.bin'), ('15067300', 'gwangmyeong_lanes.zip'), ('15089138', 'yangju_zone.zip'), ('15097264', 'daejeon_school_enf.zip'), ('15097265', 'daejeon_cctv_enf.zip'), ('15095885', 'daegu_street_slots.zip'), ('15102412', 'incheon_time.bin')):
         try:
             b = twice(file_data, pk); P('  받음', name, format(len(b), ','), '바이트', '앞머리', b[:4])
             if b[:2] == b'PK': look_zip(b, name)
@@ -129,7 +133,7 @@ if 'files' in jobs:
         except Exception as e: P('받지 못함', pk, repr(e)[:200])
         time.sleep(4)
 if 'search' in jobs:
-    for word, ext in (('주정차금지구역', ''), ('주차금지', 'SHP'), ('단속구역', 'SHP'), ('주정차', 'SHP'), ('노면표시', ''), ('노면', 'SHP'), ('도로시설물', 'SHP'), ('교통안전시설', 'SHP'), ('차선', '')):
+    for word, ext in (('교통시설물관리시스템', ''), ('주정차 금지구간', ''), ('황색실선', ''), ('주정차금지 노면', '')):
         try: twice(search, word, ext)
         except Exception as e: P('검색 실패', word, repr(e)[:160])
         time.sleep(4)
