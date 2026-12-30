@@ -1,0 +1,58 @@
+name: deploy-test2
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/deploy-test2.yml
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: github-pages
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        n: [3000, 5000]
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sed -i "s/pages('e\/store', 1000,/pages('e\/store', ${{ matrix.n }},/" tools/make_site.py
+          grep -c "pages('e/store', ${{ matrix.n }}," tools/make_site.py
+          bash tools/t.sh make c
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          name: site-${{ matrix.n }}
+          path: out
+      - run: bash tools/t.sh mark
+      - id: dep
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+        with:
+          artifact_name: site-${{ matrix.n }}
+      - if: always()
+        run: bash tools/t.sh done n${{ matrix.n }} ${{ steps.dep.outcome }}
+  final:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tools/t.sh make e
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          name: site-e
+          path: out
+      - run: bash tools/t.sh mark
+      - id: dep
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+        with:
+          artifact_name: site-e
+      - if: always()
+        run: bash tools/t.sh done e ${{ steps.dep.outcome }}
