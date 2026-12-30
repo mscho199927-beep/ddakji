@@ -46,7 +46,7 @@ const TIP_NEAR = 32;                      // 선 차에서 이만큼 안에 있�
 const LINE_REACH = 6.5;                   // 차를 세운 길가에서 이만큼 안에 나란히 있는 황색선을 그 자리의 선으로 본다. 그린 길의 폭이 어림이라 넉넉히 잡는다
 const LINE_DATA = 150;                    // 이만큼 안에 황색선이 하나라도 있으면 그 둘레는 황색선 자료가 있는 곳으로 본다
 const DRIVE = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track']);   // 차가 다니는 길. 걷는 길과 철길은 뺀다
-const C = { land: '#ECEEF1', road: '#FFFFFF', edge: '#D9DCE1', roof: '#FBFCFD', wall: '#D3D7DD', water: '#D8E3EE', green: '#E1EAE2', zone: '#F23F3A', zoneEdge: '#D92D20', lot: '#06B85C', lotFill: '#BFEBD2', lotInk: '#087F47', car: '#2F6BFF', text: '#6B7078', curb: '#FFC400', curbEdge: '#A87400' };
+const C = { land: '#ECEEF1', road: '#FFFFFF', edge: '#D9DCE1', roof: '#FBFCFD', block: '#F4F6F9', wall: '#D3D7DD', water: '#D8E3EE', green: '#E1EAE2', zone: '#F23F3A', zoneEdge: '#D92D20', lot: '#06B85C', lotFill: '#BFEBD2', lotInk: '#087F47', car: '#2F6BFF', text: '#6B7078', curb: '#FFC400', curbEdge: '#A87400' };
 const TICKET = 'M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z';
 // 위에서 본 차. 머리가 위(북쪽)를 본다. 크기는 CSS가 정한다.
 const CAR = '<svg viewBox="0 0 28 52" aria-hidden="true">'
@@ -78,8 +78,11 @@ function style(lat: number): StyleSpecification {
   const at = (z: number, plus: number) => ['+', ['*', ['match', ['get', 'class'], ...Object.entries(ROAD_WIDTH).flatMap(([k, m]) => [k, m * ppmAt(lat, z)]), 7.5 * ppmAt(lat, z)], half], plus];
   const width = (plus: number) => ['interpolate', ['exponential', 2], ['zoom'], 13, at(13, plus), 19, at(19, plus)] as never;
   const drive = ['in', ['get', 'class'], ['literal', [...DRIVE]]] as never;
+  // 입체 건물의 높이: 낮은 건물은 거의 그대로, 높은 건물일수록 눌러 그린다. 고층 건물이 그 뒤의 길과 금지 구역을 가리지 않게 한다.
+  const low = (k: string, none: number) => ['interpolate', ['linear'], ['coalesce', ['get', k], none], 0, 0, 15, 14, 40, 26, 100, 38, 300, 54] as never;
   return {
     version: 8,
+    light: { anchor: 'viewport', color: '#FFFFFF', intensity: 0.21, position: [1.25, 220, 38] },      // 벽이 짙은 회색으로 죽지 않게 빛을 고르게 준다
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: { ofm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
     layers: [
@@ -91,7 +94,7 @@ function style(lat: number): StyleSpecification {
       { id: 'road', type: 'line', source: 'ofm', 'source-layer': 'transportation', filter: drive, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': C.road, 'line-width': width(0) } },
       { id: 'bldg', type: 'fill', source: 'ofm', 'source-layer': 'building', paint: { 'fill-color': C.roof, 'fill-outline-color': C.wall } },
       { id: 'bldg-3d', type: 'fill-extrusion', source: 'ofm', 'source-layer': 'building', layout: { visibility: 'none' },
-        paint: { 'fill-extrusion-color': C.roof, 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 7], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0.9, 'fill-extrusion-vertical-gradient': true } },
+        paint: { 'fill-extrusion-color': C.block, 'fill-extrusion-height': low('render_height', 7), 'fill-extrusion-base': low('render_min_height', 0), 'fill-extrusion-opacity': 0.9, 'fill-extrusion-vertical-gradient': true } },
       { id: 'road-name', type: 'symbol', source: 'ofm', 'source-layer': 'transportation_name', layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name:ko'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'symbol-spacing': 260 },
         paint: { 'text-color': C.text, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4 } },
     ],
