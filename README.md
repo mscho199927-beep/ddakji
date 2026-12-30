@@ -118,6 +118,7 @@ tools/               빌드 스크립트 (TypeScript)
   bake-ai.ts         문 앞 판정, 가게 목록, 주별 리포트의 숫자
   bake-og.ts         링크를 공유할 때 뜨는 그림 (지역·질문·업종·주마다 한 장, AI 세 곳 넘게 추천한 가게는 가게마다 한 장)
   check-site.ts      결과물 검사 (예산, 키 누출, 출처 줄, 위치의 기준, 정식 주소, 공유 그림)
+  look-live.mjs      올린 뒤 바깥에서 열어 보기 (페이지, 공유 그림, 묶음 파일의 범위 요청)
   demo/              시연 영상 만드는 도구: 올린 사이트를 한 프레임씩 찍기(shoot.py), 음성(voice.py), 그림과 소리 합치기(film/)
 data/genrank/{주}/   API 응답에서 추린 주별 JSON (저장소에 올립니다)
 ```
@@ -155,7 +156,7 @@ npm test && npm run typecheck
 
 키는 화면 코드와 저장소에 넣지 않습니다. 결과물이나 저장소에 키 꼴의 글자가 있으면 `check-site`가 빌드를 멈춥니다.
 
-**워크플로**: `collect-data`(공공 자료 원본을 Release에), `collect-lines`(황색선 원본 하나만 받아 같은 Release에 더함), `bake-data`(묶음 파일을 구워 Release에), `weekly`(한국 시간 월~토 새벽에 새 측정을 받아 굽고 올림. 올리기가 실패하면 세 번까지 다시 합니다). `bake-data`가 끝나면 `weekly`가 이어서 돕니다. 화면이나 스크립트를 고쳐 main에 올리면 받아 둔 자료로 다시 구워 올립니다(API를 부르지 않습니다). `demo-film`과 `demo-voice`는 시연 영상에 쓸 화면 녹화와 음성을 만듭니다.
+**워크플로**: `collect-data`(공공 자료 원본을 Release에), `collect-lines`(황색선 원본 하나만 받아 같은 Release에 더함), `bake-data`(묶음 파일을 구워 Release에), `weekly`(한국 시간 월~토 새벽에 새 측정을 받아 굽고 올림. 올리기가 실패하면 세 번까지 다시 하고, 올린 뒤에는 바깥에서 열어 봅니다). `bake-data`가 끝나면 `weekly`가 이어서 돕니다. 화면이나 스크립트를 고쳐 main에 올리면 받아 둔 자료로 다시 구워 올립니다(API를 부르지 않습니다). `demo-film`과 `demo-voice`는 시연 영상에 쓸 화면 녹화와 음성을 만듭니다.
 
 ## 디자인
 
