@@ -1,0 +1,29 @@
+# 완성된 영상의 소리를 받아쓰기로 점검한다. 배경음이 섞인 채로도 말이 또렷한지 본다.
+name: check-demo
+on:
+  push:
+    branches: [media]
+permissions:
+  contents: read
+jobs:
+  listen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -q faster-whisper numpy
+          command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
+          ffmpeg -nostdin -v error -i ddakji-demo.mp4 -vn -ac 1 -ar 16000 -f f32le a.f32
+          python - <<'PY'
+          import numpy as np
+          from faster_whisper import WhisperModel
+          w = np.fromfile('a.f32', dtype=np.float32)
+          for size in ('large-v3-turbo', 'small'):
+              m = WhisperModel(size, device='cpu', compute_type='int8'); seg, _ = m.transcribe(w, language='ko', beam_size=5, vad_filter=False)
+              print('==', size)
+              for s in seg: print(f'{s.start:6.2f} {s.end:6.2f} {s.avg_logprob:5.2f} {s.text}')
+          PY
