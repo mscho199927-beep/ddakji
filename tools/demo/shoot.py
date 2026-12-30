@@ -13,7 +13,7 @@ marks = {}
 
 class Shot:
     def __init__(s, browser, name, geo=None):
-        s.name, s.n, s.marks = name, 0, []
+        s.name, s.n, s.marks, s.rate = name, 0, [], 1       # rate: 1보다 크면 그만큼 느리게 담는다
         s.ctx = browser.new_context(viewport={'width': W, 'height': H}, device_scale_factor=DPR, has_touch=True, is_mobile=True, locale='ko-KR', timezone_id='Asia/Seoul', **({'geolocation': geo, 'permissions': ['geolocation']} if geo else {}))
         s.ctx.add_init_script(CLOCK)
         s.pg = s.ctx.new_page(); s.busy = set()
@@ -32,11 +32,11 @@ class Shot:
             s.pg.wait_for_timeout(100)
         s.pg.wait_for_timeout(int(settle * 1000)); s.js('window.__film.hold()')
     def frame(s):
-        s.js(f'window.__film.tick({1000 / FPS})')
+        y = s.js(f'(window.__film.tick({1000 / FPS / s.rate}), window.scrollY)')          # 자르는 자리는 문서의 맨 위에서 잰다
         for _ in range(60):                               # 지도 조각을 받는 중이면 기다렸다가 찍는다
             if not s.busy: break
             s.pg.wait_for_timeout(25)
-        s.ff.stdin.write(base64.b64decode(s.cdp.send('Page.captureScreenshot', {'format': 'jpeg', 'quality': 92, 'optimizeForSpeed': True})['data'])); s.n += 1
+        s.ff.stdin.write(base64.b64decode(s.cdp.send('Page.captureScreenshot', {'format': 'jpeg', 'quality': 92, 'optimizeForSpeed': True, 'clip': {'x': 0, 'y': y, 'width': W, 'height': H, 'scale': DPR}})['data'])); s.n += 1
     def roll(s, sec):
         for _ in range(round(sec * FPS)): s.frame()
     def mark(s, what): s.marks.append([what, round(s.n / FPS, 3)]); print('  ', s.name, what, round(s.n / FPS, 2), flush=True)
@@ -55,49 +55,64 @@ class Shot:
         json.dump(marks, open(os.path.join(out, 'marks.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print(s.name, marks[s.name]['sec'], '초', flush=True)
 
 STORE = '/e/' + quote('오구반점-seoul-jung') + '/' + Q
+SPOT1, SPOT2 = [[float(v) for v in os.environ.get(k, d).split(',')] for k, d in (('SPOT1', '8,-27'), ('SPOT2', '38,-24'))]   # 차를 세워 볼 두 자리: 가게에서 동쪽, 북쪽으로 몇 미터
+TURN = float(os.environ.get('TURN', '60'))                 # 주차한 차를 가까이 볼 때의 방향
 CAR = "!!document.querySelector('.car:not(.wait)') && !!document.querySelector('.tagbox .tag')"
 TAG = "!!document.querySelector('.tagbox .tag')"
 MAPBOX = "(() => { const r = document.querySelector('.map-wrap').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()"
 
 def pick(b):                                               # 첫 화면 -> 서울 -> 중구 -> 중식 -> 오구반점
-    s = Shot(b, 'pick'); s.open('/', settle=1.2); s.roll(1.3)
-    s.tap_on(s.pg.get_by_role('button', name='서울'), '서울'); s.roll(0.75)
+    s = Shot(b, 'pick'); s.open('/', settle=1.2); s.roll(1.1)
+    s.tap_on(s.pg.get_by_role('button', name='서울'), '서울'); s.roll(0.5)
     y = s.js("(() => { const r = [...document.querySelectorAll('.sheet .row')].find(e => /중구/.test(e.innerText)).getBoundingClientRect(); return r.y; })()")
-    s.js(f"window.__film.scroll({max(0, y - 520)}, 800, '.sheet')"); s.roll(1.0)
-    s.tap_on(s.pg.locator('.sheet .row a', has_text='중구').first, '중구'); s.wait("location.pathname.includes('/r/seoul-jung')", 0.6); s.mark('목록'); s.roll(1.7)
+    s.js(f"window.__film.scroll({max(0, y - 520)}, 700, '.sheet')"); s.roll(0.85)
+    s.tap_on(s.pg.locator('.sheet .row a', has_text='중구').first, '중구'); s.wait("location.pathname.includes('/r/seoul-jung')", 0.6); s.mark('목록'); s.roll(1.6)
     s.tap_on(s.pg.locator('.pills.scroll a', has_text='중식'), '중식'); s.wait("location.pathname.includes('places-dining-chinese') && /중식/.test(document.querySelector('h1').innerText)", 0.6); s.mark('중식 목록'); s.roll(1.8)
-    s.tap_on(s.pg.locator('.rows .row a', has_text='오구반점').first, '가게', 0.4); s.roll(0.25); s.end()
+    s.tap_on(s.pg.locator('.rows .row a', has_text='오구반점').first, '가게', 0.4); s.roll(0.2); s.end()
 
-def store(b):                                              # 답 -> 지도 -> 을지로 길가로 -> 입체 -> 주차장
+GONE = "!document.querySelector('.tagbox .tag')"
+WHO = "window.__film.state().who.on && window.__film.state().who.u >= 1"
+def store(b):                                              # 답 -> 지도 -> 두 자리에 세워 보기 -> 입체 -> 주차장으로 보내기
     s = Shot(b, 'store'); s.open(STORE, CAR, 2.5); s.mark('답'); s.roll(2.6)
-    x, y, w, h = s.js(MAPBOX); s.js(f'window.__film.scroll({y - 150}, 700)'); s.roll(1.0); x, y, w, h = s.js(MAPBOX); s.mark('지도'); s.roll(3.2)
-    s.tap(x + w * float(os.environ.get('TX', '0.17')), y + h * float(os.environ.get('TY', '0.665')), '길가'); s.until("!document.querySelector('.tagbox .tag')", 1); s.until(TAG, 8, '딱지'); s.roll(2.6)
-    s.tap_on(s.pg.get_by_role('button', name='입체'), '입체'); s.roll(3.6)
-    s.tap_on(s.pg.get_by_role('button', name='평면'), '평면'); s.roll(1.1)
-    s.js(f"window.__film.scroll(document.scrollingElement.scrollTop + document.querySelector('.alt').getBoundingClientRect().top - 470, 700)"); s.roll(1.0); s.mark('대신'); s.roll(1.5)
-    s.tap_on(s.pg.get_by_role('button', name='차를 여기로 보내 보기'), '보내기'); s.until("!document.querySelector('.tagbox .tag')", 1); s.until(TAG, 8, '주차'); s.roll(4.2); s.end()
+    top = lambda: s.js(MAPBOX)[1]
+    s.js(f'window.__film.scroll(document.scrollingElement.scrollTop + {top() - 150}, 700)'); s.roll(1.0); s.mark('지도'); s.roll(3.0)
+    def go(dx, dy, what, after):                           # 지도를 눌러 차를 보내고, 딱지가 붙을 때까지 조금 느리게 담는다
+        s.tap(*s.js(f'window.__film.spot({dx},{dy})'), what); s.rate = 1.7; s.until(GONE, 1.5); s.until(TAG, 9, after); s.rate = 1
+    go(*SPOT1, '길가', '딱지'); s.roll(1.5)
+    go(*SPOT2, '금지', '딱지 둘'); s.roll(1.6)
+    s.tap_on(s.pg.get_by_role('button', name='입체'), '입체'); s.roll(0.9)
+    s.js('window.__film.fly({ bearing: 22 }, 5200, true)'); s.roll(5.0)
+    s.js("window.__film.scroll(document.scrollingElement.scrollTop + document.querySelector('.alt').getBoundingClientRect().top - 470, 700)"); s.roll(0.9); s.mark('대신'); s.roll(1.5)
+    s.tap_on(s.pg.get_by_role('button', name='차를 여기로 보내 보기'), '보내기'); s.rate = 1.3; s.until(GONE, 1.5)
+    s.js(f'window.__film.scroll(document.scrollingElement.scrollTop + {top() - 150}, 500)'); s.until(TAG, 9, '주차'); s.rate = 1; s.roll(0.7)
+    s.js(f'window.__film.fly({{ center: window.__film.car(), zoom: 18.7, bearing: {TURN}, pitch: 56 }}, 1500)'); s.until(WHO, 6, '내림'); s.roll(2.6); s.end()
 
 def find(b):                                               # 이름으로 직접 찾기
     s = Shot(b, 'find'); s.open('/search/', "/두 글자/.test(document.querySelector('.hint-line')?.innerText || '')", 0.8); s.roll(0.7)
     s.mark('치기')
-    for word in ('성', '성심', '성심당'):
+    for word in ('태', '태극', '태극당'):
         s.js(f"(() => {{ const i = document.querySelector('.search input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, '{word}'); i.dispatchEvent(new Event('input', {{ bubbles: true }})); }})()"); s.roll(0.3)
-    s.until("document.querySelectorAll('.results .rows:not(.skel) .row').length > 2", 6, '결과'); s.roll(3.0); s.end()
+    s.until("document.querySelectorAll('.results .rows:not(.skel) .row').length > 2", 6, '결과'); s.roll(4.0); s.end()
 
+WEEK = sorted(d for d in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'genrank')) if d[:2] == '20')[-1]
 def week(b):                                               # 주별 리포트
-    s = Shot(b, 'week'); wk = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'genrank', sorted(d for d in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'genrank')) if d[:2] == '20')[-1], 'meta.json'), encoding='utf-8'))['week']
-    s.open(f'/w/{wk}/', settle=1.0); s.roll(1.6); s.js('window.__film.scroll(560, 1600)'); s.roll(3.2); s.end()
+    s = Shot(b, 'week'); s.open(f'/w/{WEEK}/', settle=1.0); s.roll(1.6)
+    s.mark('0번'); s.js('window.__film.scroll(390, 900)'); s.roll(2.4)
+    s.mark('자리'); s.js('window.__film.scroll(760, 900)'); s.roll(3.4); s.end()
 
 def stills(b):                                             # README와 썸네일에 쓸 멈춘 화면
-    for name, path, ready, js in (('home', '/', None, None), ('list', '/r/seoul-jung/', None, None), ('store', STORE, CAR, None), ('find', '/search/?q=' + quote('성심당'), "document.querySelectorAll('.results .rows:not(.skel) .row').length > 2", None), ('week', '/w/', None, None)):
-        if name == 'week': path = '/w/' + sorted(d for d in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'genrank')) if d[:2] == '20')[-1] + '/'
-        ctx = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=2, has_touch=True, is_mobile=True, locale='ko-KR'); pg = ctx.new_page(); pg.goto(SITE + path, wait_until='load')
+    for name, path, ready in (('home', '/', None), ('list', '/r/seoul-jung/', None), ('store', STORE, CAR), ('find', '/search/?q=' + quote('태극당'), "document.querySelectorAll('.results .rows:not(.skel) .row').length > 2"), ('week', f'/w/{WEEK}/', None)):
+        ctx = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=2, has_touch=True, is_mobile=True, locale='ko-KR'); ctx.add_init_script(CLOCK); pg = ctx.new_page(); pg.goto(SITE + path, wait_until='load')
         try: ready and pg.wait_for_function(ready, timeout=30000)
         except Exception as e: print('  기다림 끝', name, str(e)[:80])
-        pg.wait_for_timeout(3000); pg.screenshot(path=os.path.join(out, f'still-{name}.png'))
+        shot = lambda n: pg.screenshot(path=os.path.join(out, f'still-{n}.png'))
+        pg.wait_for_timeout(3000); shot(name)
         if name == 'store':
-            x, y, w, h = pg.evaluate(MAPBOX); pg.mouse.click(x + w * 0.17, y + h * 0.665); pg.wait_for_timeout(4500); pg.screenshot(path=os.path.join(out, 'still-drive.png'))
-            pg.get_by_role('button', name='입체').click(); pg.wait_for_timeout(2500); pg.screenshot(path=os.path.join(out, 'still-tilt.png'))
+            for n, at in (('drive', SPOT1), ('zone', SPOT2)): pg.mouse.click(*pg.evaluate(f'window.__film.spot({at[0]},{at[1]})')); pg.wait_for_timeout(4000); shot(n)
+            pg.get_by_role('button', name='입체').click(); pg.wait_for_timeout(2500); shot('tilt')
+            pg.evaluate('window.__film.fly({ bearing: 22 }, 300)'); pg.wait_for_timeout(2000); shot('tilt2')
+            pg.get_by_role('button', name='차를 여기로 보내 보기').click(); pg.wait_for_timeout(5000); shot('lot')
+            for t in (0, 60, 120, 180): pg.evaluate(f'window.__film.fly({{ center: window.__film.car(), zoom: 18.7, bearing: {t}, pitch: 56 }}, 200)'); pg.wait_for_timeout(2500); shot(f'park{t}')
         ctx.close()
 
 with sync_playwright() as p:

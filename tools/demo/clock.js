@@ -46,6 +46,16 @@
       requestAnimationFrame(step);
     },
   };
+  // 지도 카메라: 사람이 두 손가락으로 옮기고 키우고 돌리는 것을 대신한다. 지도 객체는 화면 부품이 들고 있는 것을 찾아 쓴다.
+  film.state = () => {
+    const el = document.querySelector('.map'); let f = el[Object.keys(el).find(k => k.startsWith('__reactFiber$'))];
+    for (; f; f = f.return) for (let h = f.memoizedState; h && typeof h === 'object' && 'next' in h; h = h.next) { const c = h.memoizedState?.current; if (c?.map?.easeTo) return c; }
+    return null;
+  };
+  film.fly = (to, ms, even) => { const s = film.state(); s.homed = false; s.map.easeTo({ ...to, duration: ms, easing: even ? u => u : ease }); };
+  film.car = () => film.state().pos;
+  // 가게에서 동쪽으로 dx, 북쪽으로 dy 미터 떨어진 곳이 화면의 어디인가
+  film.spot = (dx, dy) => { const { map, home } = film.state(), c = film.home ??= home ?? map.getCenter(), r = map.getContainer().getBoundingClientRect(), p = map.project([c.lng + dx / (111320 * Math.cos((c.lat * Math.PI) / 180)), c.lat + dy / 110540]); return [r.x + p.x, r.y + p.y]; };
   const native = Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView = function (o) {
     if (live || !o || o.behavior !== 'smooth') return native.call(this, o);
