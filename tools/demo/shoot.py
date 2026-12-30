@@ -55,7 +55,7 @@ class Shot:
         json.dump(marks, open(os.path.join(out, 'marks.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print(s.name, marks[s.name]['sec'], '초', flush=True)
 
 STORE = '/e/' + quote('오구반점-seoul-jung') + '/' + Q
-SPOT1, SPOT2 = [[float(v) for v in os.environ.get(k, d).split(',')] for k, d in (('SPOT1', '8,-27'), ('SPOT2', '38,-24'))]   # 차를 세워 볼 두 자리: 가게에서 동쪽, 북쪽으로 몇 미터
+SPOT1, SPOT2 = [[float(v) for v in os.environ.get(k, d).split(',')] for k, d in (('SPOT1', '8,-27'), ('SPOT2', '29,-25'))]   # 차를 세워 볼 두 자리: 가게에서 동쪽, 북쪽으로 몇 미터
 TURN = float(os.environ.get('TURN', '60'))                 # 주차한 차를 가까이 볼 때의 방향
 CAR = "!!document.querySelector('.car:not(.wait)') && !!document.querySelector('.tagbox .tag')"
 TAG = "!!document.querySelector('.tagbox .tag')"
@@ -81,10 +81,10 @@ def store(b):                                              # 답 -> 지도 -> �
     go(*SPOT1, '길가', '딱지'); s.roll(1.5)
     go(*SPOT2, '금지', '딱지 둘'); s.roll(1.6)
     s.tap_on(s.pg.get_by_role('button', name='입체'), '입체'); s.roll(0.9)
-    s.js('window.__film.fly({ bearing: 22 }, 5200, true)'); s.roll(5.0)
+    s.js('window.__film.fly({ bearing: -66 }, 5200, true)'); s.roll(5.2)
     s.js("window.__film.scroll(document.scrollingElement.scrollTop + document.querySelector('.alt').getBoundingClientRect().top - 470, 700)"); s.roll(0.9); s.mark('대신'); s.roll(1.5)
     s.tap_on(s.pg.get_by_role('button', name='차를 여기로 보내 보기'), '보내기'); s.rate = 1.3; s.until(GONE, 1.5)
-    s.js(f'window.__film.scroll(document.scrollingElement.scrollTop + {top() - 150}, 500)'); s.until(TAG, 9, '주차'); s.rate = 1; s.roll(0.7)
+    s.js(f'window.__film.scroll(document.scrollingElement.scrollTop + {top() - 150}, 500)'); s.until(TAG, 9, '주차'); s.rate = 1; s.roll(0.25)
     s.js(f'window.__film.fly({{ center: window.__film.car(), zoom: 18.7, bearing: {TURN}, pitch: 56 }}, 1500)'); s.until(WHO, 6, '내림'); s.roll(2.6); s.end()
 
 def find(b):                                               # 이름으로 직접 찾기
@@ -110,9 +110,9 @@ def stills(b):                                             # README와 썸네일
         if name == 'store':
             for n, at in (('drive', SPOT1), ('zone', SPOT2)): pg.mouse.click(*pg.evaluate(f'window.__film.spot({at[0]},{at[1]})')); pg.wait_for_timeout(4000); shot(n)
             pg.get_by_role('button', name='입체').click(); pg.wait_for_timeout(2500); shot('tilt')
-            pg.evaluate('window.__film.fly({ bearing: 22 }, 300)'); pg.wait_for_timeout(2000); shot('tilt2')
+            [(pg.evaluate(f'window.__film.fly({{ bearing: {t} }}, 300)'), pg.wait_for_timeout(2000), shot(f'tilt{-t}')) for t in (-48, -66)]
             pg.get_by_role('button', name='차를 여기로 보내 보기').click(); pg.wait_for_timeout(5000); shot('lot')
-            for t in (0, 60, 120, 180): pg.evaluate(f'window.__film.fly({{ center: window.__film.car(), zoom: 18.7, bearing: {t}, pitch: 56 }}, 200)'); pg.wait_for_timeout(2500); shot(f'park{t}')
+            for t in (40, 60, 75): pg.evaluate(f'window.__film.fly({{ center: window.__film.car(), zoom: 18.7, bearing: {t}, pitch: 56 }}, 200)'); pg.wait_for_timeout(2500); shot(f'park{t}')
         ctx.close()
 
 with sync_playwright() as p:
