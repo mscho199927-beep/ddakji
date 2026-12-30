@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cellOrigin, lineAmount, lineCell, lineCellsAround, packLine, unpackCell, type LineCell } from '@/lib/curb';
-import { meters, type LngLat } from '@/lib/geo';
+import { cellOrigin, lineAmount, lineCell, lineCellsAround, nearLine, packLine, unpackCell, type CurbLine, type LineCell } from '@/lib/curb';
+import { meters, offset, type LngLat } from '@/lib/geo';
 import { simplify, tmToLngLat } from '../../tools/shp';
 
 describe('황색선 묶음', () => {
@@ -30,6 +30,25 @@ describe('황색선 묶음', () => {
   it('과태료는 승용차 4만 원에서 시작한다', () => {
     expect(lineAmount()).toBe(4);
     expect(lineAmount({ vehicle: 'van', time: 'day', stay: 'long' })).toBe(6);
+  });
+});
+
+describe('가게 옆 길가의 황색선', () => {
+  const shop: LngLat = [126.99, 37.566];
+  const at = (k: 1 | 2, dy: number): CurbLine => ({ k, pts: [offset(shop, -40, dy), offset(shop, 40, dy)] });      // 가게에서 북쪽으로 dy 미터 떨어진 동서 방향의 선
+  it('15m 안에 선이 없으면 0', () => {
+    expect(nearLine(shop, [])).toBe(0);
+    expect(nearLine(shop, [at(2, 16), at(1, -20)])).toBe(0);
+  });
+  it('점선만 있으면 점선, 실선이 함께 있으면 실선', () => {
+    expect(nearLine(shop, [at(1, 9)])).toBe(1);
+    expect(nearLine(shop, [at(1, 4), at(2, 14)])).toBe(2);
+    expect(nearLine(shop, [at(2, 14), at(1, 4)])).toBe(2);
+  });
+  it('선의 끝에서 벗어난 자리는 세지 않는다', () => {
+    const away: CurbLine = { k: 2, pts: [offset(shop, 30, 5), offset(shop, 90, 5)] };
+    expect(nearLine(shop, [away])).toBe(0);
+    expect(nearLine(shop, [away], 31)).toBe(2);
   });
 });
 

@@ -10,7 +10,7 @@ import { Icon, StoreRow } from './ui';
 
 export default function QList({ q, leaves }: { q: QPage; leaves: { slug: string; leaf: string }[] }) {
   const [clear, setClear] = useState(false);
-  const free = q.stores.filter(s => s.door === 0);
+  const free = q.stores.filter(s => s.door === 0 && !s.curb);
   const stores = clear ? free : q.stores;
   const name = LEAF_NAME[q.leaf] ?? q.leaf;
   return (

@@ -4,21 +4,22 @@ import { meters, type LngLat } from './geo';
 import { shopPath, storePath } from './links';
 import { siteJson, packJson } from './pack';
 import type { StoreLine, StorePage } from './site';
-import { F_ADDR, F_BIG, F_CANDS, F_DOOR, F_PAGE, KINDS, LEAF_NAME, type AiIndex, type AiRow, type Regions, type WeekQ } from './types';
+import { F_ADDR, F_BIG, F_CANDS, F_DASH, F_DOOR, F_PAGE, F_SOLID, KINDS, LEAF_NAME, type AiIndex, type AiRow, type Regions, type WeekQ } from './types';
 
 export function fromPage(s: StorePage, models: { id: string; name: string }[], shopsAsOf: string): StoreData {
   return {
     key: s.slug, name: s.name, path: storePath(s),
     sub: [LEAF_NAME[s.leaf] ?? '', s.where || s.region.name].filter(Boolean).join(' · '),
     center: s.place ? [s.place.lng, s.place.lat] : null, how: s.place?.how ?? null, big: !!s.place?.big,
-    zones: s.zones, lots: s.lots, cover: s.place ? s.cover : null, asOf: s.asOf, shopsAsOf, cands: s.cands ?? [],
+    zones: s.zones, lots: s.lots, cover: s.place ? s.cover : null, asOf: s.asOf, shopsAsOf, cands: s.cands ?? [], curb: s.door.curb ?? 0,
     ai: { slug: s.slug, ai: s.ai, total: s.total, m4: s.m4, t4: s.t4, week: s.week, from4: s.from4, qs: s.qs, naver: s.naver, mates: s.mates, models },
   };
 }
 
 export function lineOf(row: AiRow): StoreLine {
   const [slug, name, , , ai, m4, door, kind, lng, , flags] = row;
-  return { slug, name, ai, m4, door, kind: KINDS[kind] ?? null, page: !!(flags & F_PAGE), where: '', pos: lng === null ? null : flags & F_DOOR ? 'door' : 'building', cands: !!(flags & F_CANDS), park: false };
+  return { slug, name, ai, m4, door, kind: KINDS[kind] ?? null, page: !!(flags & F_PAGE), where: '', pos: lng === null ? null : flags & F_DOOR ? 'door' : 'building', cands: !!(flags & F_CANDS), park: false,
+    ...(door === 0 && flags & F_SOLID ? { curb: 2 as const } : door === 0 && flags & F_DASH ? { curb: 1 as const } : {}) };
 }
 
 // /s/?e={slug}: 정적 페이지가 없는 AI 추천 가게. 목록과 그 질문의 자료를 받아 같은 화면을 그린다.

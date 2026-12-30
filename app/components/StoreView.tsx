@@ -5,7 +5,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LINE_NAME, LINE_RULE, lineAmount, type CurbLine } from '@/lib/curb';
+import { LINE_NAME, LINE_RULE, lineAmount, nearLine, type CurbKind, type CurbLine } from '@/lib/curb';
 import { DEFAULT_COND, ZONE_NAME, ZONE_RULE, ZONE_WHY, amount, condText, type Cond, type ZoneKind } from '@/lib/fines';
 import { meters, walkMin, type LngLat } from '@/lib/geo';
 import { LOT_RADIUS, MAP_RADIUS, NEAR, doorOf, hitsAt, lotName, lotsNear, type Lot, type Zone } from '@/lib/judge';
@@ -26,6 +26,7 @@ export type StoreData = {
   center: LngLat | null; how: 'door' | 'addr' | 'name' | 'shop' | 'pick' | null; big: boolean;
   zones: Zone[]; lots: (Lot & { d: number })[]; cover: Cover[string] | null; asOf: Record<string, string>;
   shopsAsOf: string; cands: Cand[];
+  curb?: CurbKind | 0;                                  // 빌드 때 셈해 둔 가게 옆 길가의 황색선. 황색선을 받기 전의 첫 화면에 쓴다
   ai: null | Pick<StorePage, 'slug' | 'ai' | 'total' | 'm4' | 't4' | 'week' | 'from4' | 'qs' | 'naver' | 'mates'> & { models: { id: string; name: string }[] };
   near?: StoreLine[];
 };
@@ -55,7 +56,6 @@ export default function StoreView({ data }: { data: StoreData }) {
   const [grid, setGrid] = useState<{ at: LngLat; zones: Zone[]; lots: (Lot & { d: number })[]; asOf: Record<string, string> } | null>(null);
   const [wide, setWide] = useState<{ at: LngLat; zones: Zone[]; lots: (Lot & { d: number })[] } | null>(null);   // 지도에 그릴 것: 옮겨 볼 수 있는 범위 전체의 금지 구역과 주차장
   const [curbs, setCurbs] = useState<{ at: LngLat; lines: CurbLine[]; asOf: string } | null>(null);   // 길가의 황색선. 자료가 있는 지역(지금은 서울)에서만 온다
-  const [doorCar, setDoorCar] = useState<CarInfo | null>(null);                                        // 지도가 처음 차를 세워 둔 자리(가게 옆 길가)의 값
   const api = useRef<MapApi | null>(null);
   const mapBox = useRef<HTMLDivElement>(null);
   const wantLot = useRef(false);
@@ -104,7 +104,6 @@ export default function StoreView({ data }: { data: StoreData }) {
     return () => { dead = true; };
   }, [center?.[0], center?.[1], range]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    setDoorCar(null);
     if (!center) { setCurbs(null); return; }
     let dead = false;
     linesAround(center, range).then(r => { if (!dead) setCurbs({ at: center, ...r }); });
@@ -121,30 +120,33 @@ export default function StoreView({ data }: { data: StoreData }) {
   const missing = cover ? KIND_ORDER.filter(k => !cover[k]) : [];
   const fine = doorHit ? amount(doorHit.k, cond) : 0;
   const where = pos === 'door' ? (doorHit && doorHit.gap > 15 ? '가게 문에서 30m 안' : '가게 문 앞') : '가게 건물 둘레';
-  // 1분 단속 구역이 없을 때는 가게 옆 길가의 황색선을 답으로 삼는다(지도가 차를 처음 세워 둔 자리의 값)
-  const doorLine = !doorHit && doorCar && !mapFail ? doorCar.line : 0;
+  // 1분 단속 구역이 없을 때는 가게 옆 길가(15m 안)의 황색선을 답으로 삼는다. 목록의 딱지와 같은 셈이다.
+  // 황색선을 받기 전에는 빌드 때 셈해 둔 값을 쓴다(가게 자리를 옮기지 않았을 때만).
+  const linesHere = !!curbs && !!center && curbs.at[0] === center[0] && curbs.at[1] === center[1];
+  const curbNear = useMemo(() => (center && linesHere ? nearLine(center, curbs!.lines) : null), [center, linesHere, curbs]);
+  const doorLine: CurbKind | 0 = doorHit || !center ? 0 : curbNear ?? (fromProps ? data.curb ?? 0 : 0);
   const lineFine = lineAmount(cond);
-  const curbName = pos === 'door' ? '가게 문 앞 길가는' : '가게 옆 길가는';
+  const curbName = pos === 'door' ? '가게 문 앞 길가에' : '가게 옆 길가에';
 
-  useEffect(() => { if (center) addRecent({ key: data.key, name: data.name, path: data.path, where: data.sub, door: doorHit ? fine : loading ? null : 0, at: Date.now() }); }, [data.key, !!center, doorHit?.k, loading]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (center) addRecent({ key: data.key, name: data.name, path: data.path, where: data.sub, door: doorHit ? fine : loading ? null : doorLine ? lineFine : 0, at: Date.now() }); }, [data.key, !!center, doorHit?.k, loading, doorLine]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // 한 줄 답
   const head: [string, string] = !center ? ['가게 위치를', '아직 찾지 못했어요']
     : loading ? ['가게 둘레를', '살펴보는 중이에요']
-    : doorLine ? [curbName, `${LINE_NAME[doorLine]}, ${LINE_RULE[doorLine]}예요`]
+    : doorLine ? [curbName, `${LINE_NAME[doorLine]}이 있어요`]
     : !doorHit ? [`${where} 30m 안에`, '금지 구역이 안 보여요']
     : doorHit.k === 'school' ? ['가게 근처에', '어린이 보호구역이 있어요']
     : [`${where}에`, `과태료 ${fine}만 원 자리가 있어요`];
   const why = !center || loading ? ''
-    : doorLine === 2 ? `세우면 과태료 ${lineFine}만 원이에요. 표지판에 허용 시간이 적혀 있으면 그 시간에는 세울 수 있어요.`
-    : doorLine === 1 ? `5분 안에 떠나는 정차만 돼요. 주차하면 과태료 ${lineFine}만 원이에요.`
+    : doorLine === 2 ? `황색 실선 길가는 주정차 금지예요. 세우면 과태료 ${lineFine}만 원이에요. 표지판에 허용 시간이 적혀 있으면 그 시간에는 세울 수 있어요.`
+    : doorLine === 1 ? `황색 점선 길가는 주차 금지예요. 5분 안에 떠나는 정차만 되고, 주차하면 과태료 ${lineFine}만 원이에요.`
     : !doorHit ? `${missing.length ? `${missing.map(k => ZONE_NAME[k]).join(', ')} 자료는 이 지역에 없어요. ` : ''}자료에 없는 금지 구역도 있으니 표지와 노면 표시를 확인하세요.`
     : doorHit.k === 'school' ? `가게 앞이 구역 안이면 과태료가 ${fine}만 원이에요. 표지판과 노면 표시로 확인하세요.`
     : ZONE_RULE[doorHit.k];
   const short = doorLine ? `${curbName} ${LINE_NAME[doorLine]}(${LINE_RULE[doorLine]}), 과태료 ${lineFine}만 원` : !doorHit ? (center ? '가까운 금지 구역 없음' : '위치 확인 안 됨') : doorHit.k === 'school' ? `근처에 어린이 보호구역, 구역 안이면 과태료 ${fine}만 원` : `${where} ${ZONE_NAME[doorHit.k]} 구역, 과태료 ${fine}만 원`;
 
   const changeCond = (c: Cond) => { setCondState(c); saveCond(c); };
-  const save = () => { const on = toggleStore({ key: data.key, name: data.name, path: data.path, where: data.sub, door: doorHit ? fine : center ? 0 : null, at: Date.now() }); setSaved(on); setSaid(on ? '저장했어요' : '저장을 풀었어요'); };
+  const save = () => { const on = toggleStore({ key: data.key, name: data.name, path: data.path, where: data.sub, door: doorHit ? fine : center ? (doorLine ? lineFine : 0) : null, at: Date.now() }); setSaved(on); setSaid(on ? '저장했어요' : '저장을 풀었어요'); };
   const share = async () => {
     const url = absolute(data.path), text = `${data.name} 가기 전에: ${doorHit ? short : '주차할 곳 보기'}`;
     try { if (navigator.share) await navigator.share({ title: data.name, text, url }); else { await navigator.clipboard.writeText(url); setSaid('주소를 복사했어요'); } } catch { /* 닫으면 그만둔다 */ }
@@ -163,7 +165,7 @@ export default function StoreView({ data }: { data: StoreData }) {
     setMoved(true);
     setCarSay(c.zone === 'school' ? `여기는 어린이 보호구역 근처예요. 구역 안이면 과태료 ${amount('school', cond)}만 원` : c.zone ? `여기에 세우면 ${ZONE_WHY[c.zone]}, 예상 과태료 ${amount(c.zone, cond)}만 원` : c.lot ? `여기는 ${lotName(c.lot.n)}, ${feeText(c.lot.fee)}`
       : c.line === 2 ? `여기는 황색 실선 길가예요. 주정차 금지, 과태료 ${lineAmount(cond)}만 원` : c.line === 1 ? `여기는 황색 점선 길가예요. 5분 안에 떠나는 정차만 되고, 주차하면 과태료 ${lineAmount(cond)}만 원`
-      : c.lined ? '여기는 공공 자료에 있는 금지 구역이 아니고 황색선도 없는 길가예요. 표지판은 따로 확인하세요' : '여기는 공공 자료에 있는 금지 구역이 아니에요. 황색 실선인지, 표지판은 따로 확인하세요');
+      : c.lined ? '여기는 공공 자료에 있는 금지 구역이 아니고, 이 길가에는 황색선도 없어요. 표지판은 따로 확인하세요' : '여기는 공공 자료에 있는 금지 구역이 아니에요. 황색 실선인지, 표지판은 따로 확인하세요');
   };
   const showLot = (l: Lot) => { api.current?.driveTo(l.p); toMap(); };
   const when = day ? new Date(new Date(day + 'T20:00:00').getTime() - 86400000) : new Date();
@@ -203,7 +205,7 @@ export default function StoreView({ data }: { data: StoreData }) {
           {mapFail ? (
             <div className="map-fail"><p><b>지도를 불러오지 못했어요.</b><br />금지 구역과 주차장은 아래에서 볼 수 있어요.</p><button className="pill" onClick={() => { setMapFail(false); setMapKey(k => k + 1); }}>다시 불러오기</button></div>
           ) : (<>
-            <DoorMap key={mapKey} center={center} name={data.name} zones={mapZones} lots={mapLots} lines={mapLines} range={range} cond={cond} tilt={tilt} sensor={sensor} onCar={onCar} onDoor={setDoorCar} api={a => { api.current = a; }}
+            <DoorMap key={mapKey} center={center} name={data.name} zones={mapZones} lots={mapLots} lines={mapLines} range={range} cond={cond} tilt={tilt} sensor={sensor} onCar={onCar} api={a => { api.current = a; }}
               onReady={() => { if (wantLot.current && lots[0]) { wantLot.current = false; api.current?.driveTo(lots[0].p); } }} pin={pin} pinning={pinning} onPin={pinHere} onFail={() => setMapFail(true)} />
             <div className="map-ui l"><div className="seg" role="group" aria-label="지도 보기">
               <button aria-pressed={!tilt} onClick={() => { setSensor(false); setTilt(false); }}>평면</button>

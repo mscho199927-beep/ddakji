@@ -24,7 +24,6 @@ type Props = {
   lines?: CurbLine[];                                                       // 길가의 황색선. 자료가 있는 지역에서만 온다
   tilt: boolean; sensor?: boolean;
   onCar?: (info: CarInfo) => void;                                          // 사람이 차를 옮겨 세운 자리. 처음 세워 둔 자리는 알리지 않는다
-  onDoor?: (info: CarInfo) => void;                                         // 처음 세워 둔 자리(가게 옆 길가)의 값. 길과 황색선을 받을 때마다 다시 알린다
   api?: (a: MapApi | null) => void;                                         // 바깥에서 차를 보낼 때 쓴다(주차장으로 보내기)
   pin?: LngLat | null; pinning?: boolean; onPin?: (p: LngLat) => void;     // 문 자리 찍기
   free?: boolean; onMove?: (p: LngLat) => void;                             // 지도에서 직접 고르기: 한 손가락으로 끌어 옮긴다
@@ -240,7 +239,7 @@ export default function DoorMap(props: Props) {
       : h.lot ? chip('is-lot', 'P', '주차장', feeShort(h.lot.fee))
       : h.line === 2 ? `<div class="tag"><svg viewBox="0 0 56 42"><path d="${TICKET}" vector-effect="non-scaling-stroke"/></svg><small>${LINE_NAME[2]}</small><b>${a}만 원</b></div>`
       : h.line === 1 ? chip('is-info', '<u class="dash"></u>', `${LINE_NAME[1]} · 5분 안 정차만`, `주차하면 ${a}만 원`)
-      : h.lined ? chip('is-ok', svg('check', 16), '황색선도 없는 길가예요', '과태료 구역 아님', true)
+      : h.lined ? chip('is-ok', svg('check', 16), '이 길가엔 황색선도 없어요', '과태료 구역 아님', true)
       : chip('is-ok', svg('check', 16), '황색 실선인지는 확인하세요', '과태료 구역 아님', true);          // 황색선 자료가 없는 지역에서는 현장에서 보라고 알린다
     node.innerHTML = inner ? `<div class="hold">${inner}</div>` : '';
   }
@@ -394,9 +393,7 @@ export default function DoorMap(props: Props) {
     const h = hit(s.pos);
     s.onZone = h.i; showTag(h); showTips(h);
     data('walk', h.lot ? FC([lineOf([h.lot.p, now.current.center])]) : FC([]));
-    const info: CarInfo = { at: s.pos, zone: h.zone, lot: h.lot, line: h.line, lined: h.lined };
-    if (say && s.touched) now.current.onCar?.(info);
-    if (!s.touched) now.current.onDoor?.(info);
+    if (say && s.touched) now.current.onCar?.({ at: s.pos, zone: h.zone, lot: h.lot, line: h.line, lined: h.lined });
     dodge();
     clearTimeout(s.who.wait);
     if (h.zone || h.line) { if (s.who.on) getIn(() => undefined); }                        // 금지 구역, 황색선 구간, 어린이 보호구역 근처에서는 내리지 않는다

@@ -13,9 +13,9 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const q = site().qs[plainSlug((await params).slug)];
   if (!q) return {};
-  const has = q.stores.filter(s => (s.door ?? 0) > 0).length;
+  const has = q.stores.filter(s => (s.door ?? 0) > 0 || s.curb).length;
   const title = `“${q.text}”에 AI가 추천한 가게 ${q.stores.length}곳, 그 앞에 차를 대도 될까`;
-  const description = `AI ${q.models.length}곳이 “${q.text}”라는 질문에 추천한 가게 ${q.stores.length}곳 가운데 ${has}곳은 건물 둘레에 주정차 금지 구역이 있습니다. AI가 주차를 말한 것은 ${q.park}번. 출처 GenRank.com, ${q.week} 측정.`;
+  const description = `AI ${q.models.length}곳이 “${q.text}”라는 질문에 추천한 가게 ${q.stores.length}곳 가운데 ${has}곳은 건물 둘레에 주정차 금지 구역이나 황색선 길가가 있습니다. AI가 주차를 말한 것은 ${q.park}번. 출처 GenRank.com, ${q.week} 측정.`;
   return { title, description, alternates: { canonical: `/q/${encodeURIComponent(q.slug)}/` }, openGraph: { title, description } };
 }
 
