@@ -291,6 +291,7 @@ select.pill { appearance: none; border: 0; padding-right: 30px; background: var(
 .cross::before { left: 13px; top: 0; width: 2px; height: 28px; }
 .cross::after { top: 13px; left: 0; height: 2px; width: 28px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.map.maplibregl-map { font-family: inherit; }                                  /* 지도 라이브러리의 기본 글꼴 대신, 지도 위의 딱지와 금액도 같은 글꼴로 */
 .maplibregl-ctrl-attrib { font-size: 10px; }
 .maplibregl-cooperative-gesture-screen { font-family: inherit; font-size: 15px; font-weight: 600; background: rgba(14, 14, 16, 0.55); padding: 20px; text-align: center; }
 
