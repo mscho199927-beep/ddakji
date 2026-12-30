@@ -1,0 +1,41 @@
+# 공공 자료 원본(Release raw-…)으로 전국 가게와 금지 구역 묶음 파일을 굽고 Release data-{판}에 올린다.
+# 분기에 한 번, 공공 자료가 새로 나왔을 때 단추로 돌린다. 먼저 collect-data 로 원본을 모아 둔다.
+name: bake-data
+on:
+  workflow_dispatch:
+    inputs:
+      raw_tag:
+        description: "원본이 든 Release 이름"
+        default: "raw-20261230"
+      data_tag:
+        description: "묶음 파일의 판 (상가정보 기준일)"
+        default: "20260930"
+permissions:
+  contents: write
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATA_TAG: ${{ inputs.data_tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 원본 받기
+        run: gh release download "${{ inputs.raw_tag }}" -D raw -p "*.csv" -p shops.zip
+      - name: 굽기
+        run: |
+          npm run -s bake:shops -- raw/shops.zip | tee -a "$GITHUB_STEP_SUMMARY"
+          npm run -s bake:grid | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Release에 올리기
+        run: |
+          (cd "app/public/data/$DATA_TAG" && zip -q -0 ../../../../site.zip *)
+          (cd "raw/build/$DATA_TAG" && zip -q -0 ../../../build.zip *)
+          ls -l site.zip build.zip
+          gh release view "data-$DATA_TAG" >/dev/null 2>&1 || gh release create "data-$DATA_TAG" --title "data-$DATA_TAG" --notes "공공 자료를 구운 묶음 파일. site.zip 은 사이트에 싣고 build.zip 은 빌드 때만 쓴다. 원본: ${{ inputs.raw_tag }}"
+          gh release upload "data-$DATA_TAG" site.zip build.zip --clobber

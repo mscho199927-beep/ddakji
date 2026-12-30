@@ -1,0 +1,99 @@
+# 매주 GenRank.com의 새 측정을 받아 사이트를 다시 굽고 GitHub Pages에 올린다.
+#   - 한국 시간 월~토 새벽 4시 10분에 돈다. 일요일은 API 한도가 낮아 부르지 않는다.
+#   - 그 주의 질문을 다 받았으면 API를 한 번만 부르고 넘어간다. 한도가 모자라면 다음 날 이어서 받는다.
+#   - 코드를 고쳐 main에 올리면 받아 둔 자료로 다시 굽는다(API를 부르지 않는다).
+name: weekly
+on:
+  workflow_dispatch:
+    inputs:
+      fetch:
+        description: "GenRank.com 응답을 새로 받는다"
+        type: boolean
+        default: true
+  schedule:
+    - cron: "10 19 * * 0-5"
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "tools/**"
+      - "data/doors.json"
+      - "package.json"
+      - ".github/workflows/weekly.yml"
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: weekly
+  cancel-in-progress: false
+env:
+  DATA_TAG: ${{ vars.DATA_TAG || '20260930' }}
+  BASE_PATH: ${{ vars.BASE_PATH || '/ddakji' }}
+  SITE_URL: ${{ vars.SITE_URL || 'https://mscho199927-beep.github.io/ddakji' }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 묶음 파일 받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "data-$DATA_TAG" -p site.zip -p build.zip -D raw/dl || { echo "::error::Release data-$DATA_TAG 이 없다. bake-data 워크플로를 먼저 돌린다."; exit 1; }
+          mkdir -p "app/public/data/$DATA_TAG" "raw/build/$DATA_TAG"
+          unzip -q -o raw/dl/site.zip -d "app/public/data/$DATA_TAG"
+          unzip -q -o raw/dl/build.zip -d "raw/build/$DATA_TAG"
+      - name: GenRank.com 응답 받기
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.fetch)
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: npm run -s genrank:fetch | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 가게 위치 맞추기와 굽기
+        run: |
+          npm run -s genrank:match | tee -a "$GITHUB_STEP_SUMMARY"
+          npm run -s genrank:bake | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 주별 자료 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/genrank
+          git diff --cached --quiet || { git commit -q -m "주별 자료 $(ls data/genrank | sort | tail -1)"; git push -q; }
+      - name: 시험과 빌드
+        run: |
+          npm run -s fonts
+          npm test
+          npm run -s build
+          npm run -s check:site | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: app/out
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.d1.outputs.page_url || steps.d2.outputs.page_url || steps.d3.outputs.page_url }}
+    steps:
+      # 실패하면 1분 쉬고 다시 올린다. 세 번까지 한다. 다 실패해도 지난번에 올린 사이트가 그대로 남는다.
+      - id: d1
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.d1.outcome == 'failure'
+        run: sleep 60
+      - id: d2
+        if: steps.d1.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.d1.outcome == 'failure' && steps.d2.outcome == 'failure'
+        run: sleep 60
+      - id: d3
+        if: steps.d1.outcome == 'failure' && steps.d2.outcome == 'failure'
+        uses: actions/deploy-pages@v5
