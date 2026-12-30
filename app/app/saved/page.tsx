@@ -4,7 +4,7 @@ import SavedView from '@/components/SavedView';
 import { Icon, Logo, TabBar } from '@/components/ui';
 import { site } from '@/lib/data';
 
-export const metadata: Metadata = { title: '저장', description: '저장한 가게와 지역. 가입 없이 이 기기에만 저장됩니다.', alternates: { canonical: './saved/' } };
+export const metadata: Metadata = { title: '저장', description: '저장한 가게와 지역. 가입 없이 이 기기에만 저장됩니다.', alternates: { canonical: '/saved/' } };
 
 export default function Page() {
   return (

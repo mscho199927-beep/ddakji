@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!r) return {};
   const title = `${full(r)}에서 AI가 말한 가게 ${r.stores}곳, 그 앞의 과태료`;
   const description = `${full(r)} 맛집·카페 질문에 AI가 말한 가게 ${r.stores}곳 가운데 위치를 정한 ${r.placed}곳을 보니 ${r.near}곳은 건물 30m 안에 1분 단속 구역이 있습니다. 출처 GenRank.com, ${site().week} 측정.`;
-  return { title, description, alternates: { canonical: `./r/${r.slug}/` }, openGraph: { title, description } };
+  return { title, description, alternates: { canonical: `/r/${r.slug}/` }, openGraph: { title, description } };
 }
 
 export default async function Page({ params }: Props) {

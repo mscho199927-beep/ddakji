@@ -1,4 +1,5 @@
 // 첫 화면
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import HomeDoor from '@/components/HomeDoor';
 import { Icon, Logo, Notice, SourceLine, StoreRow, TabBar } from '@/components/ui';
@@ -6,6 +7,8 @@ import { site } from '@/lib/data';
 import { cPath, rPath, storePath } from '@/lib/links';
 import { md } from '@/lib/text';
 import { LEAF_NAME } from '@/lib/types';
+
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 const pc = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 

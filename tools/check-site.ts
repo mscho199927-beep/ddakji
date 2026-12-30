@@ -1,6 +1,7 @@
 // 빌드 결과물(app/out)을 올리기 전에 검사한다. 하나라도 어긋나면 실패해서 올라가지 않는다.
 //   파일 수와 크기가 예산 안인가 · 키 꼴의 글자가 없는가 · 페이지마다 출처 줄과 원본 링크가 있는가
 //   건물 기준인 가게 화면에 "문 앞"이라는 말이 없는가 · 묶음 파일과 색인이 다 있는가 · 폴더로 나온 조각 파일이 없는가
+//   정식 주소(canonical)가 그 페이지 자신의 주소인가
 // 쓰는 법: npm run check:site
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -53,12 +54,23 @@ const site = readJson<SiteData>(join(RAW, 'site', 'pages.json'));
 const html = (path: string) => { const p = join(OUT, path, 'index.html'); return existsSync(p) ? readFileSync(p, 'utf8') : ''; };
 const text = (h: string) => h.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
 let checked = 0, links = 0;
+const BASE_PATH = process.env.BASE_PATH || '';
+// 정식 주소(canonical)는 그 페이지 자신의 주소여야 한다. 주소가 겹쳐 적히는 실수를 잡는다.
+function canonical(h: string, path: string) {
+  const m = /<link rel="canonical" href="([^"]+)"/.exec(h);
+  if (!m) return fail(`정식 주소(canonical)가 없다: /${path}`);
+  const want = `${BASE_PATH}/${path ? path + '/' : ''}`;
+  let got = m[1];
+  try { got = decodeURIComponent(new URL(m[1]).pathname); } catch { /* 그대로 견준다 */ }
+  if (got !== want) fail(`정식 주소가 다르다: ${got} (바라는 값 ${want})`);
+}
 function source(path: string, min: number) {
   const h = html(path);
   if (!h) return fail(`페이지가 없다: ${path}`);
   const n = (h.match(/href="https:\/\/www\.genrank\.com\//g) ?? []).length;
   if (!/출처\s*<a[^>]*>GenRank\.com<\/a>/.test(h) || n < min) fail(`출처 줄이나 원본 링크가 모자라다(${n}개): ${path}`);
   if (!/\d{4}-\d{2}-\d{2}<\/time>\s*(<!-- -->)?\s*측정/.test(h)) fail(`측정일이 없다: ${path}`);
+  canonical(h, path);
   checked++; links += n;
   return h;
 }
@@ -70,7 +82,7 @@ for (const [slug, s] of Object.entries(site.stores)) {
   if (h && s.place && s.place.how !== 'door' && /(^|\s)문 앞(에|\s|$)/.test(text(h).replace(/문 앞을 아직/g, ''))) fail(`건물 기준인 가게인데 "문 앞"이라고 썼다: e/${slug}`);
   if (h && s.place?.big && !h.includes('큰 건물이에요')) fail(`큰 건물인데 문 자리 안내가 없다: e/${slug}`);
 }
-for (const p of ['method', 'search', 'pick', 'saved', 's', 'r']) if (!html(p)) fail(`페이지가 없다: ${p}`);
+for (const p of ['method', 'search', 'pick', 'saved', 's', 'r']) { const h = html(p); if (!h) fail(`페이지가 없다: ${p}`); else if (p !== 's') canonical(h, p); }
 for (const f of ['sitemap.xml', 'robots.txt', 'data/ai-index.json', 'data/aliases.json', `data/facts/${site.week}.json`]) if (!existsSync(join(OUT, f))) fail(`파일이 없다: ${f}`);
 
 console.log(`- 결과물: 파일 ${fmt(files)}개, ${mb(bytes)} (예산 ${fmt(MAX_FILES)}개, ${mb(MAX_BYTES)})`);

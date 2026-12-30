@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const has = q.stores.filter(s => (s.door ?? 0) > 0).length;
   const title = `“${q.text}”에 AI가 말한 가게 ${q.stores.length}곳, 그 앞의 과태료`;
   const description = `AI ${q.models.length}곳이 “${q.text}”에 답하며 말한 가게 ${q.stores.length}곳 가운데 ${has}곳은 건물 둘레에 주정차 금지 구역이 있습니다. 주차를 말한 답 ${q.park}편. 출처 GenRank.com, ${q.week} 측정.`;
-  return { title, description, alternates: { canonical: `./q/${encodeURIComponent(q.slug)}/` }, openGraph: { title, description } };
+  return { title, description, alternates: { canonical: `/q/${encodeURIComponent(q.slug)}/` }, openGraph: { title, description } };
 }
 
 export default async function Page({ params }: Props) {
