@@ -60,6 +60,9 @@ JOBS = [(std_data, '15012896', 'parking.csv'), (std_data, '15012891', 'schoolzon
 only = sys.argv[2].split(',') if len(sys.argv) > 2 else None
 for fn, a, name in JOBS:
     if only and name not in only: continue
-    try: fn(a, name)
-    except Exception as e: log.append('%s: 받지 못함 - %s' % (name, str(e)[:200]))
+    for attempt in (1, 2, 3):     # 연결이 끊기면 두 번 더 해 본다. 확인 문자를 요구하면 바로 멈춘다
+        try: fn(a, name); break
+        except Exception as e:
+            if attempt == 3 or '확인 문자' in str(e): log.append('%s: 받지 못함 - %s' % (name, str(e)[:200])); break
+            time.sleep(10 * attempt)
 print('\n'.join('- ' + l for l in log))
