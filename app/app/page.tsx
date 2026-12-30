@@ -17,7 +17,7 @@ export default function Home() {
       <p className="lead">가게 앞에 차를 대도 되는지 미리 알려 드려요.</p>
       <Link href="/search/" className="search" role="search"><Icon name="search" size={20} /><span>가게 이름 검색</span></Link>
 
-      <p className="label gap-l">AI가 많이 추천한 가게로 해 보기</p>
+      <p className="label gap-l">AI가 많이 추천한 가게로 해 보기 · 딱지는 가게 둘레의 과태료</p>
       <ul className="rows">{picks.map(s => <StoreRow key={s.slug} s={s} total={f.models.length} />)}</ul>
 
       <ul className="rows menu">

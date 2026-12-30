@@ -18,15 +18,16 @@ export default function Page() {
   return (
     <main className="page text">
       <div className="top"><Back /><Link href="/search/" aria-label="가게 찾기"><Icon name="search" /></Link></div>
-      <h1 className="h-big">안내</h1>
-      <p className="lead">딱지 값은 AI가 권한 가게 앞에 차를 세우면 과태료가 얼마인지, 대신 어디에 대면 되는지를 가기 전에 보여 줍니다.</p>
+      <h1 className="h-ask">딱지 값은 어떻게 계산하나요</h1>
+      <p className="lead">가게 이름을 넣으면 그 앞에 차를 대도 되는지, 과태료가 얼마인지, 대신 어디에 대면 되는지를 가기 전에 보여 줍니다.</p>
 
       <h2>지도 읽는 법</h2>
       <ul>
-        <li>빨간 자리는 주정차 금지 구역입니다. [입체]나 ‘세워 보기’를 누르면 과태료만큼 솟습니다. 1만 원에 2.4m입니다.</li>
-        <li>파란 차를 끌면 가장 가까운 길에 붙고, 선 자리의 값이 바로 바뀝니다. 길이나 말풍선을 눌러도 차가 그 자리로 갑니다. 화살표 키로는 3m씩 움직입니다.</li>
+        <li>길 위의 빨간 띠는 1분만 세워도 신고되는 자리입니다(버스정류소 10m, 횡단보도와 소방시설 5m). [입체]를 누르면 과태료만큼 솟습니다. 1만 원에 2.4m입니다. 가까운 길을 찾지 못한 구역은 원으로 그립니다.</li>
+        <li>지도를 누르면 파란 차가 그 자리까지 길을 따라 갑니다. 차를 끌면 길에 붙어 따라옵니다. 빨간 띠 위에 서면 차 위에 딱지가 붙습니다. 화살표 키로는 6m씩 움직입니다.</li>
         <li>초록 P는 공공 자료에 있는 주차장입니다. 2시간 요금을 적습니다.</li>
-        <li>지도를 가로로 끌면 돌아갑니다. 가게 둘레 150m만 보여 줍니다.</li>
+        <li>점선 원 안은 어린이 보호구역일 수 있는 곳입니다. 경계 자료가 없어서 시설에서 100m로 어림합니다.</li>
+        <li>지도를 가로로 끌면 돌아갑니다. 가게에서 사방 110m를 보여 줍니다.</li>
       </ul>
       <p style={{ display: 'flex', gap: 14, alignItems: 'center', marginTop: 16 }}><Ticket door={4} /><Ticket door={0} /><Ticket door={null} /><span>값 있음 · 가까운 금지 구역 없음 · 위치 확인 안 됨</span></p>
 
@@ -49,7 +50,7 @@ export default function Page() {
       <SourceLine week={d.week} />
 
       <h2 id="place">가게 위치를 정하는 방법</h2>
-      <p>GenRank.com의 자료에는 주소가 없습니다. 그래서 세 가지로 위치를 정합니다. 이번 주에는 AI가 말한 가게 {n(f.stores)}곳 가운데 {n(f.placed)}곳({Math.round((f.placed / f.stores) * 100)}%)의 위치를 정했습니다.</p>
+      <p>GenRank.com의 자료에는 주소가 없습니다. 그래서 세 가지로 위치를 정합니다. 이번 주에는 AI가 추천한 가게 {n(f.stores)}곳 가운데 {n(f.placed)}곳({Math.round((f.placed / f.stores) * 100)}%)의 위치를 정했습니다.</p>
       <ul>
         <li><b>답에 적힌 주소</b>: AI가 답에서 가게 이름 바로 뒤에 주소를 적었고, 그 주소가 상가정보에 있는 건물이면 그 건물의 좌표를 씁니다.</li>
         <li><b>상호</b>: 그 지역의 음식 업종 가게 가운데 상호가 같은 곳이 한 곳뿐이면 그 좌표를 씁니다. 지점 이름이 있으면 지점까지 맞을 때만 씁니다.</li>
