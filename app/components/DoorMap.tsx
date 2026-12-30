@@ -149,7 +149,7 @@ type State = {
   car?: Marker; tag?: Marker; body?: HTMLElement; tagKey: string;
   roads: Road[]; graph: Graph | null; sig: string; locked: boolean; bands: (Band | null)[]; lotDirs: number[]; lanes: (Strip[] | null)[];   // lanes: 노상 주차장의 길가 띠. 네모로 그리는 주차장은 null
   pos: LngLat | null; dir: number; rot: number; touched: boolean; moving: boolean; solid: boolean; onZone: number;
-  who: { on: boolean; u: number; blink: boolean; raf: number; wait?: ReturnType<typeof setTimeout>; beeps: ReturnType<typeof setTimeout>[]; bubble?: Marker };   // 차에서 내린 사람
+  who: { on: boolean; u: number; blink: boolean; raf: number; wait?: ReturnType<typeof setTimeout>; beeps: ReturnType<typeof setTimeout>[] };   // 차에서 내린 사람. beeps는 깜빡이를 켜고 끄는 타이머
   anim: number; dodge: number; len: number; k: number; homed: boolean;                          // homed: 사람이 지도를 옮기기 전. 지도 크기가 바뀌면 처음 범위를 다시 맞춘다
 };
 const blank = (): State => ({ ready: false, marks: [], tips: [], hoverKey: '', tagKey: '-', roads: [], graph: null, sig: '', locked: false, bands: [], lotDirs: [], lanes: [], pos: null, dir: 0, rot: 0, touched: false, moving: false, solid: false, onZone: -1, who: { on: false, u: 0, blink: false, raf: 0, beeps: [] }, anim: 0, dodge: 0, len: 34, k: CAR_LEN / 11.2, homed: true });
@@ -285,7 +285,7 @@ export default function DoorMap(props: Props) {
     const s = st.current;
     data('car', carSolid(s.pos, s.dir, s.k, s.who.on ? s.who.u : 0, s.who.blink)); data('pad', s.pos ? FC([poly(circle(s.pos, 8.5 * s.k, 36), {})]) : FC([]));
   }
-  // 과태료 구역이 아닌 자리에 2초쯤 서 있으면 사람이 내려 리모컨으로 문을 잠근다(깜빡이 두 번, "삐빅"). 다시 떠날 때는 얼른 올라탄다.
+  // 과태료 구역이 아닌 자리에 2초쯤 서 있으면 사람이 내려 리모컨으로 문을 잠근다(깜빡이가 두 번 켜진다). 다시 떠날 때는 얼른 올라탄다.
   function drawWho() {
     const s = st.current, w = s.who, at = whoAt(w.on ? w.u : 0);
     s.car?.getElement().classList.toggle('blink', w.blink);
@@ -295,7 +295,7 @@ export default function DoorMap(props: Props) {
   }
   function quietWho() {
     const w = st.current.who;
-    clearTimeout(w.wait); w.beeps.forEach(clearTimeout); w.beeps = []; cancelAnimationFrame(w.raf); w.bubble?.remove(); w.bubble = undefined; w.blink = false;
+    clearTimeout(w.wait); w.beeps.forEach(clearTimeout); w.beeps = []; cancelAnimationFrame(w.raf); w.blink = false;
   }
   function getOut() {
     const s = st.current, w = s.who; if (!s.pos || s.moving || !s.map || !s.ml || reduced()) return;
@@ -305,10 +305,7 @@ export default function DoorMap(props: Props) {
       w.u = Math.min(1, (t - t0) / 900); drawWho();
       if (w.u < 1) { w.raf = requestAnimationFrame(step); return; }
       const set = (on: boolean) => () => { w.blink = on; drawWho(); };
-      const at = whoAt(1), c = Math.cos(s.dir), sn = Math.sin(s.dir), here = offset(s.pos!, (at.x * c - at.y * sn) * s.k, (at.x * sn + at.y * c) * s.k);
-      const under = !s.tag?.getElement().classList.contains('down');                        // 차 위에 붙은 것을 가리지 않게, 그것이 위에 있으면 사람 아래에 띄운다
-      w.bubble = new s.ml!.Marker({ element: el('beep', '삐빅!'), anchor: under ? 'top' : 'bottom', offset: [0, under ? 8 : -Math.round(s.solid ? s.len * 0.42 : s.len * 0.14) - 4] }).setLngLat(here).addTo(s.map!);
-      w.beeps = [setTimeout(set(true), 60), setTimeout(set(false), 210), setTimeout(set(true), 360), setTimeout(set(false), 510), setTimeout(() => { w.bubble?.remove(); w.bubble = undefined; }, 1500)];
+      w.beeps = [setTimeout(set(true), 60), setTimeout(set(false), 210), setTimeout(set(true), 360), setTimeout(set(false), 510)];
     };
     w.raf = requestAnimationFrame(step);
   }
