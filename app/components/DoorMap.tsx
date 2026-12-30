@@ -286,6 +286,8 @@ export default function DoorMap(props: Props) {
         if (dead || !box.current) return;
         const map = new ml.Map({ container: box.current, style: style(center[1]), center, zoom: 17, interactive: !!free, attributionControl: { compact: true }, maxPitch: 60, fadeDuration: 0, canvasContextAttributes: { antialias: true }, localIdeographFontFamily: "'Pretendard Variable', 'Noto Sans KR', sans-serif" });
         s.map = map; s.ml = ml;
+        const credit = box.current.querySelector('.maplibregl-ctrl-attrib');                              // 지도 출처 표시는 접어 둔다. 단추를 누르면 펴진다
+        credit?.classList.remove('maplibregl-compact-show'); credit?.removeAttribute('open');
         if (!free) map.fitBounds([offset(center, -VIEW, -VIEW), offset(center, VIEW, VIEW)], { duration: 0 });
         const useRoads = (raw: Road[]) => {
           const sig = `${raw.length}:${raw.reduce((n, r) => n + r.pts.length, 0)}`;
@@ -317,8 +319,6 @@ export default function DoorMap(props: Props) {
             s.locked = true; setTimeout(() => { if (!dead) useRoads(lines); }, 0);
           }
           s.ready = true; clearTimeout(timer);
-          box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');   // 출처 표시는 접어 둔다. 단추를 누르면 펴진다
-          box.current?.querySelector('.maplibregl-ctrl-attrib')?.removeAttribute('open');
           if (!free) {
             const node = el('car', `<span class="car-ring"></span><span class="car-body">${CAR}</span>`); node.setAttribute('aria-hidden', 'true');
             s.body = node.querySelector('.car-body') as HTMLElement;
