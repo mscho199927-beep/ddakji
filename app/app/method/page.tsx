@@ -1,0 +1,107 @@
+// 안내: 지도 읽는 법, GenRank.com에서 받는 것, 금액 기준, 세는 방법, 공공 자료와 기준일, 한계, 틀린 판정 알리기
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Icon, Logo, SourceLine, TabBar, Ticket } from '@/components/ui';
+import { site } from '@/lib/data';
+import { FINES_AS_OF } from '@/lib/fines';
+
+export const metadata: Metadata = {
+  title: '안내: 판정 기준과 자료',
+  description: '딱지 값이 가게 앞의 과태료를 어떻게 정하는지, GenRank.com에서 무엇을 받는지, 어떤 공공 자료를 언제 기준으로 쓰는지, 무엇을 모르는지 적었습니다.',
+  alternates: { canonical: './method/' },
+};
+
+export default function Page() {
+  const d = site(), f = d.facts, s = d.sources;
+  const n = (v: number) => v.toLocaleString();
+  return (
+    <main className="page text">
+      <div className="top"><Logo /><Link href="/search/" aria-label="가게 찾기"><Icon name="search" /></Link></div>
+      <h1 className="h-big">안내</h1>
+      <p className="lead">딱지 값은 AI가 권한 가게 앞에 차를 세우면 과태료가 얼마인지, 대신 어디에 대면 되는지를 가기 전에 보여 줍니다.</p>
+
+      <h2>지도 읽는 법</h2>
+      <ul>
+        <li>빨간 자리는 주정차 금지 구역입니다. [입체]나 ‘세워 보기’를 누르면 과태료만큼 솟습니다. 1만 원에 2.4m입니다.</li>
+        <li>파란 차를 끌면 가장 가까운 길에 붙고, 선 자리의 값이 바로 바뀝니다. 길이나 말풍선을 눌러도 차가 그 자리로 갑니다. 화살표 키로는 3m씩 움직입니다.</li>
+        <li>초록 P는 공공 자료에 있는 주차장입니다. 2시간 요금을 적습니다.</li>
+        <li>지도를 가로로 끌면 돌아갑니다. 가게 둘레 150m만 보여 줍니다.</li>
+      </ul>
+      <p style={{ display: 'flex', gap: 14, alignItems: 'center', marginTop: 16 }}><Ticket door={4} /><Ticket door={0} /><Ticket door={null} /><span>값 있음 · 가까운 금지 구역 없음 · 위치 확인 안 됨</span></p>
+
+      <h2 id="genrank">GenRank.com에서 받는 것</h2>
+      <p>GenRank.com은 매주 AI {d.models.length}곳({d.models.map(m => m.name).join(', ')})에 같은 질문을 하고 답을 기록합니다. 딱지 값은 그 가운데 지역 {d.regions.length}곳의 {d.leaves.map(l => l.name).join('·')} 질문 {f.questions}개를 API로 받아, 화면에 쓰는 것만 추려 주마다 저장합니다.</p>
+      <table>
+        <tbody>
+          <tr><th>화면의 값</th><th>GenRank.com API 항목</th></tr>
+          <tr><td>가게 이름, 가게 원본 주소</td><td>responses[].entities[].name, .slug</td></tr>
+          <tr><td>AI {d.models.length}곳 중 n곳</td><td>그 가게가 entities[]에 든 responses[]의 수</td></tr>
+          <tr><td>AI 이름</td><td>models[].name</td></tr>
+          <tr><td>답에서 말한 순서</td><td>responses[].entities[].rank</td></tr>
+          <tr><td>가게를 말한 구절, 주차 구절</td><td>responses[].response_text에서 120자 안으로 뽑음</td></tr>
+          <tr><td>최근 4주 답 24편 중 m편</td><td>cells_4w.cells[]의 trials, mentions</td></tr>
+          <tr><td>질문 문장, 측정 주</td><td>question.text, week_start, responses[].measured_at</td></tr>
+          <tr><td>네이버 지도 링크</td><td>responses[].citations[] 가운데 제목이 가게 이름과 같은 것</td></tr>
+        </tbody>
+      </table>
+      <p>가게의 순서는 AI가 답에서 말한 순서이고 품질 순위가 아닙니다. ‘AI n곳’은 이번 주 답에서 센 값입니다.</p>
+      <SourceLine week={d.week} />
+
+      <h2 id="place">가게 위치를 정하는 방법</h2>
+      <p>GenRank.com의 자료에는 주소가 없습니다. 그래서 세 가지로 위치를 정합니다. 이번 주에는 AI가 말한 가게 {n(f.stores)}곳 가운데 {n(f.placed)}곳({Math.round((f.placed / f.stores) * 100)}%)의 위치를 정했습니다.</p>
+      <ul>
+        <li><b>답에 적힌 주소</b>: AI가 답에서 가게 이름 바로 뒤에 주소를 적었고, 그 주소가 상가정보에 있는 건물이면 그 건물의 좌표를 씁니다.</li>
+        <li><b>상호</b>: 그 지역의 음식 업종 가게 가운데 상호가 같은 곳이 한 곳뿐이면 그 좌표를 씁니다. 지점 이름이 있으면 지점까지 맞을 때만 씁니다.</li>
+        <li><b>사람이 고른 자리</b>: 후보가 여럿이면 고르게 하고, 고른 자리는 그 기기에만 기억합니다.</li>
+      </ul>
+      <p>추측해서 고르지 않습니다. 정하지 못한 가게는 ‘위치 확인 안 됨’이라고 적고 숫자에서 뺍니다. 좌표는 건물 기준이어서 “문 앞”이 아니라 “이 건물 둘레”라고 씁니다. 가게가 30곳 넘게 든 큰 건물은 문 자리를 찍어 달라고 먼저 안내합니다.</p>
+
+      <h2 id="fine">금액 기준</h2>
+      <table>
+        <tbody>
+          <tr><th>자리</th><th>판정에 쓰는 반경</th><th>승용차 / 승합차</th></tr>
+          <tr><td>버스정류소</td><td>정류소 점에서 10m</td><td>4만 / 5만 원</td></tr>
+          <tr><td>횡단보도</td><td>횡단보도 점에서 5m</td><td>4만 / 5만 원</td></tr>
+          <tr><td>소방시설</td><td>소방용수시설 점에서 5m</td><td>8만 / 9만 원</td></tr>
+          <tr><td>어린이 보호구역</td><td>시설 점에서 100m, ‘일 수 있음’</td><td>12만 / 13만 원 (8~20시)</td></tr>
+        </tbody>
+      </table>
+      <p>같은 자리에 2시간 넘게 세우면 1만 원이 더해집니다. 어린이 보호구역은 경계 자료가 없어서 ‘일 수 있음’으로만 말하고, 8~20시 밖에는 일반 금액으로 셉니다. 소방시설 8만 원은 안전표지가 있는 곳의 금액입니다. 금액은 도로교통법 시행령의 과태료 기준이고({FINES_AS_OF}부터 적용된 표), <a href="https://www.geumcheon.go.kr/portal/contents.do?key=235" target="_blank" rel="noopener">금천구청의 과태료 표</a>와 <a href="https://www.law.go.kr/LSW/flDownload.do?flSeq=94788209" target="_blank" rel="noopener">시행령 별표</a>에서 옮겼습니다. 교차로 모퉁이 5m 안과 인도 위도 금지지만 좌표 자료가 없어 지도에 그리지 못합니다.</p>
+
+      <h2 id="count">이번 주 숫자를 세는 방법</h2>
+      <ul>
+        <li><b>주차를 말한 답</b>: 답 원문에 ‘주차’, ‘발레’, ‘파킹’이 든 답. 이번 주 {n(f.answers)}편 가운데 {n(f.park)}편.</li>
+        <li><b>금지를 말한 답</b>: ‘주정차’, ‘과태료’, ‘단속’, ‘불법 주차’, ‘견인’이 든 답. 이번 주 {f.ban}편.</li>
+        <li><b>1분 단속 구역이 있는 가게</b>: 위치를 정한 가게 가운데, 건물 좌표에서 구역 점까지의 거리에서 반경을 뺀 값이 30m 이하인 버스정류소·횡단보도·소방시설이 있는 가게. 이번 주 {n(f.placed)}곳 가운데 {n(f.near)}곳.</li>
+        <li>분모는 언제나 위치를 정한 가게입니다. 소방시설 자료는 서울에만 있고 횡단보도 자료는 일부 시군구에만 있어서, 지역끼리 비율을 견주지 않습니다.</li>
+      </ul>
+
+      <h2 id="data">공공 자료와 기준일</h2>
+      <table>
+        <tbody>
+          <tr><th>자료</th><th>쓴 것</th><th>기준일</th></tr>
+          <tr><td><a href="https://www.data.go.kr/data/15083033/fileData.do" target="_blank" rel="noopener">소상공인시장진흥공단 상가(상권)정보</a></td><td>가게 {n(s.shops.stores)}곳의 이름, 업종, 좌표</td><td>{d.shopsAsOf}</td></tr>
+          <tr><td><a href="https://www.data.go.kr/data/15067528/fileData.do" target="_blank" rel="noopener">전국 버스정류장 위치정보</a></td><td>{n(s.bus.used)}곳 · 시군구 {s.covered.bus}곳</td><td>{s.bus.newest}</td></tr>
+          <tr><td><a href="https://www.data.go.kr/data/15028201/standard.do" target="_blank" rel="noopener">전국횡단보도표준데이터</a></td><td>{n(s.cross.used)}곳 · 시군구 {s.covered.cross}곳</td><td>{s.cross.oldest} ~ {s.cross.newest}</td></tr>
+          <tr><td><a href="https://data.seoul.go.kr/dataList/OA-21306/S/1/datasetView.do" target="_blank" rel="noopener">서울시 소방용수시설</a></td><td>{n(s.hydrant.used)}곳 · 서울 {s.covered.hydrant}개 구</td><td>{s.hydrant.newest}</td></tr>
+          <tr><td><a href="https://www.data.go.kr/data/15012891/standard.do" target="_blank" rel="noopener">전국어린이보호구역표준데이터</a></td><td>{n(s.school.used)}곳</td><td>{s.school.oldest} ~ {s.school.newest}</td></tr>
+          <tr><td><a href="https://www.data.go.kr/data/15012896/standard.do" target="_blank" rel="noopener">전국주차장정보표준데이터</a></td><td>{n(s.lot.used)}곳</td><td>{s.lot.oldest} ~ {s.lot.newest}</td></tr>
+        </tbody>
+      </table>
+      <p>자료가 없는 지역에서는 그 항목을 ‘이 지역은 자료 없음’이라고 적습니다. 값을 지어내지 않습니다. 기준일이 1년 넘은 자료에는 ‘오래된 자료’를 붙입니다. 지도는 <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>과 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자의 자료입니다.</p>
+
+      <h2 id="limit">모르는 것</h2>
+      <ul>
+        <li>상가정보에는 문을 닫았거나 옮긴 가게가 섞여 있습니다. 좌표는 건물 기준이라 문 자리와 수십 미터 다를 수 있습니다.</li>
+        <li>실시간 단속, 빈자리, 가게 건물의 주차장은 모릅니다. 노면의 황색 선과 표지가 이 화면보다 우선입니다.</li>
+        <li>이름이 같은 다른 가게로 잘못 맞춰질 수 있습니다. 답의 주소와 상호가 함께 있는 가게 219곳을 견줘 보니 95%가 50m 안에서 일치했습니다.</li>
+        <li>방문자의 검색어와 저장한 가게는 기기 밖으로 나가지 않습니다. 가입이 없습니다.</li>
+      </ul>
+
+      <h2 id="report">틀린 판정 알리기</h2>
+      <p>가게 위치나 금지 구역이 실제와 다르면 <a href="https://github.com/mscho199927-beep/ddakji/issues/new" target="_blank" rel="noopener">GitHub 이슈</a>로 알려 주세요. 가게 화면의 ‘가게 위치가 다른가요?’에서 문 자리를 직접 찍으면 그 기기에서는 바로 고쳐집니다.</p>
+      <p className="notice">딱지 값은 단속을 피하는 방법을 알려 주지 않습니다. 과태료는 기준 금액이고 실제 부과는 현장의 표지와 단속 기관의 판단을 따릅니다. 묶음 파일 {d.tag}판 · 측정 주 {d.week}.</p>
+      <TabBar at="/method/" />
+    </main>
+  );
+}
