@@ -75,10 +75,27 @@ for m in re.finditer(r'[^\n]{0,140}(?:downloadFile|nio_download|fileDown)[^\n]{0
     P('  |', re.sub(r'\s+', ' ', m.group(0)).strip()[:380])
 seqs = sorted(set(re.findall(r"downloadFile\(\s*'?(\d+)'?", html)), key=int) or [str(i) for i in range(1, 7)]
 P('파일 번호', seqs)
+# 내려받기 단추가 보내는 양식을 그대로 따른다: 함수가 채우는 칸과 양식에 숨겨 둔 칸
+i = html.find('function downloadFile')
+P('함수:', re.sub(r'\s+', ' ', html[i:i + 700]))
+m = re.search(r'<form[^>]*name=["\']frmFile["\'][\s\S]*?</form>', html)
+form = m.group(0) if m else ''
+P('양식:', re.sub(r'\s+', ' ', form)[:900])
+hidden = {}
+for t in re.findall(r'<input[^>]*>', form):
+    n = re.search(r'name=["\']([^"\']+)', t); v = re.search(r'value=["\']([^"\']*)', t)
+    if n: hidden[n.group(1)] = v.group(1) if v else ''
+P('숨긴 칸:', hidden)
+def grab(seq):
+    tries = [dict(hidden, seqNo=seq), dict(hidden, seq=seq), {'infId': INF, 'seqNo': seq, 'seq': '', 'infSeq': '1'}, {'infId': INF, 'seqNo': seq, 'seq': seq, 'infSeq': '3'}, {'infId': INF, 'seqNo': '', 'seq': seq, 'infSeq': '3'}, {'infId': INF, 'seqNo': '', 'seq': seq, 'infSeq': '2'}]
+    for d in tries:
+        r = fetch('https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do?&useCache=false', d)
+        b = r.read()
+        if not b.startswith(b'<html'): P('  통한 칸:', d); return r, b
+    return r, b
 for seq in seqs:
     try:
-        r = fetch('https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do?&useCache=false', {'infId': INF, 'seqNo': '', 'seq': seq, 'infSeq': '1'})
-        b = r.read(); disp = r.headers.get('Content-Disposition', '')
+        r, b = grab(seq); disp = r.headers.get('Content-Disposition', '')
         try: disp = urllib.parse.unquote(disp.encode('latin-1').decode('utf-8', 'replace'))
         except Exception: pass
         P('파일', seq, format(len(b), ','), '바이트', disp[:160], '앞머리', b[:8])
