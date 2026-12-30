@@ -8,8 +8,8 @@ export default function RegionSave({ slug, name, week }: { slug: string; name: s
   const [on, setOn] = useState(false);
   useEffect(() => { setOn(getRegions().some(r => r.slug === slug)); }, [slug]);
   return (
-    <button className="pill" aria-pressed={on} onClick={() => setOn(toggleRegion({ slug, name, seen: week }))}>
-      <Icon name={on ? 'check' : 'bookmark'} size={18} />{on ? '저장한 지역' : '이 지역 저장'}
+    <button aria-pressed={on} aria-label={on ? `${name} 저장 풀기` : `${name} 저장`} onClick={() => setOn(toggleRegion({ slug, name, seen: week }))}>
+      <Icon name={on ? 'check' : 'bookmark'} />
     </button>
   );
 }

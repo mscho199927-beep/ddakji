@@ -1,6 +1,6 @@
-// 여러 화면이 함께 쓰는 작은 조각들: 아이콘, 로고, 딱지 표식, 출처 줄, 가게 한 줄, 하단 탭.
+// 여러 화면이 함께 쓰는 작은 조각들: 아이콘, 로고, 딱지 표식, 출처 줄, 가게 한 줄.
 import Link from 'next/link';
-import { ZONE_NAME, type ZoneKind } from '@/lib/fines';
+import type { ZoneKind } from '@/lib/fines';
 import { GENRANK, genrankEntity, genrankQuestion, storePath } from '@/lib/links';
 import type { StoreLine } from '@/lib/site';
 import { ICONS, type IconName } from './icons';
@@ -61,41 +61,31 @@ export function SourceLine({ entity, question, week, note }: { entity?: string; 
 
 export const ZONE_ICON: Record<ZoneKind, IconName> = { bus: 'bus', cross: 'cross', hydrant: 'hydrant', school: 'school' };
 
-// 가게 한 줄. 줄 전체는 우리 가게 화면으로, 오른쪽의 "AI n곳"은 그 가게의 GenRank.com 페이지로 간다.
+// 가게 한 줄. 앞머리의 딱지가 그 가게 둘레의 값이다.
 export function StoreRow({ s, total = 6, sub }: { s: StoreLine; total?: number; sub?: string }) {
-  const why = s.door === null ? (s.cands ? '후보 가운데 고르기' : '위치 확인 안 됨') : s.door > 0 && s.kind ? `${s.pos === 'door' ? '문 앞' : '건물 둘레'} ${ZONE_NAME[s.kind]}` : '가까운 금지 구역 없음';
   return (
     <li className="row">
       <Link href={storePath(s)} className="row-main">
         <Ticket door={s.door} />
         <span className="row-text">
           <b>{s.name}</b>
-          <small>{[sub ?? s.where, why].filter(Boolean).join(' · ')}</small>
+          <small>{[sub ?? s.where, `AI ${total}곳 중 ${s.ai}곳 추천`].filter(Boolean).join(' · ')}</small>
         </span>
+        <Icon name="right" size={18} />
       </Link>
-      <a className="row-ai" href={genrankEntity(s.slug)} target="_blank" rel="noopener" aria-label={`AI ${total}곳 중 ${s.ai}곳이 말함. GenRank.com에서 보기`}>
-        AI {total}곳 중 <b>{s.ai}곳</b>
-      </a>
     </li>
   );
 }
 
-const TABS: { href: string; label: string; icon: IconName }[] = [
-  { href: '/', label: '홈', icon: 'home' },
-  { href: '/r/', label: '지역', icon: 'map' },
-  { href: '/saved/', label: '저장', icon: 'bookmark' },
-  { href: '/method/', label: '안내', icon: 'info' },
-];
-export function TabBar({ at }: { at: string }) {
+// 다른 화면으로 가는 한 줄
+export function Row({ href, title, sub }: { href: string; title: string; sub?: string }) {
   return (
-    <nav className="tabbar" aria-label="주 메뉴">
-      {TABS.map(t => (
-        <Link key={t.href} href={t.href} aria-current={t.href === at ? 'page' : undefined}>
-          <Icon name={t.icon} size={22} />
-          <span>{t.label}</span>
-        </Link>
-      ))}
-    </nav>
+    <li className="row">
+      <Link href={href} className="row-main">
+        <span className="row-text"><b>{title}</b>{sub && <small>{sub}</small>}</span>
+        <Icon name="right" size={18} />
+      </Link>
+    </li>
   );
 }
 

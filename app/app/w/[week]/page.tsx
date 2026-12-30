@@ -2,7 +2,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Icon, Notice, SourceLine, StoreRow, TabBar } from '@/components/ui';
+import { Back } from '@/components/Back';
+import { Icon, Notice, SourceLine, StoreRow } from '@/components/ui';
 import { site } from '@/lib/data';
 import { md } from '@/lib/text';
 import { LEAF_NAME } from '@/lib/types';
@@ -28,7 +29,7 @@ export default async function Page({ params }: Props) {
   const total = f.models.length;
   return (
     <main className="page">
-      <div className="top"><Link href="/" aria-label="첫 화면으로"><Icon name="back" /></Link><Link href="/search/" aria-label="가게 찾기"><Icon name="search" /></Link></div>
+      <div className="top"><Back /><Link href="/search/" aria-label="가게 찾기"><Icon name="search" /></Link></div>
       <p className="sub">측정 주 {week}{week === d.week ? ' · 이번 주' : ' · 지난 주 저장본'}</p>
       <h1 className="h-big">AI 답 {f.answers.toLocaleString()}편 가운데 주정차 금지를 말한 답은 {f.ban}편이에요</h1>
       <p className="lead">주차를 말한 답은 {f.park.toLocaleString()}편({pc(f.park, f.answers)}%)이에요. AI {total}곳({f.models.join(', ')})에 질문 {f.questions}개를 물었습니다.</p>
@@ -68,7 +69,6 @@ export default async function Page({ params }: Props) {
         <div className="pills">{d.weeks.filter(w => d.weekFacts[w]).map(w => <Link key={w} href={`/w/${w}/`} className="pill" aria-current={w === week ? 'true' : undefined}>{w}</Link>)}</div>
       </>)}
       <Notice>숫자는 GenRank.com이 그 주에 측정한 답을 딱지 값이 공공 자료와 맞춰 센 값입니다. 세는 방법은 <Link href="/method/#count">안내</Link>에 있습니다.</Notice>
-      <TabBar at="/" />
     </main>
   );
 }

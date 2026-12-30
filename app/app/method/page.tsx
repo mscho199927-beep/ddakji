@@ -1,7 +1,8 @@
 // 안내: 지도 읽는 법, GenRank.com에서 받는 것, 금액 기준, 세는 방법, 공공 자료와 기준일, 한계, 틀린 판정 알리기
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Icon, Logo, SourceLine, TabBar, Ticket } from '@/components/ui';
+import { Back } from '@/components/Back';
+import { Icon, SourceLine, Ticket } from '@/components/ui';
 import { site } from '@/lib/data';
 import { FINES_AS_OF } from '@/lib/fines';
 
@@ -16,7 +17,7 @@ export default function Page() {
   const n = (v: number) => v.toLocaleString();
   return (
     <main className="page text">
-      <div className="top"><Logo /><Link href="/search/" aria-label="가게 찾기"><Icon name="search" /></Link></div>
+      <div className="top"><Back /><Link href="/search/" aria-label="가게 찾기"><Icon name="search" /></Link></div>
       <h1 className="h-big">안내</h1>
       <p className="lead">딱지 값은 AI가 권한 가게 앞에 차를 세우면 과태료가 얼마인지, 대신 어디에 대면 되는지를 가기 전에 보여 줍니다.</p>
 
@@ -101,7 +102,6 @@ export default function Page() {
       <h2 id="report">틀린 판정 알리기</h2>
       <p>가게 위치나 금지 구역이 실제와 다르면 <a href="https://github.com/mscho199927-beep/ddakji/issues/new" target="_blank" rel="noopener">GitHub 이슈</a>로 알려 주세요. 가게 화면의 ‘가게 위치가 다른가요?’에서 문 자리를 직접 찍으면 그 기기에서는 바로 고쳐집니다.</p>
       <p className="notice">딱지 값은 단속을 피하는 방법을 알려 주지 않습니다. 과태료는 기준 금액이고 실제 부과는 현장의 표지와 단속 기관의 판단을 따릅니다. 묶음 파일 {d.tag}판 · 측정 주 {d.week}.</p>
-      <TabBar at="/method/" />
     </main>
   );
 }

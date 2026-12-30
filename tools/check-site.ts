@@ -61,7 +61,7 @@ function canonical(h: string, path: string) {
   if (!m) return fail(`정식 주소(canonical)가 없다: /${path}`);
   const want = `${BASE_PATH}/${path ? path + '/' : ''}`;
   let got = m[1];
-  try { got = decodeURIComponent(new URL(m[1]).pathname); } catch { /* 그대로 견준다 */ }
+  try { got = decodeURIComponent(new URL(m[1], 'http://local').pathname); } catch { /* 그대로 견준다 */ }      // 내 컴퓨터에서 빌드하면 주소가 '/e/…/' 꼴로만 적힌다
   if (got !== want) fail(`정식 주소가 다르다: ${got} (바라는 값 ${want})`);
 }
 function source(path: string, min: number) {

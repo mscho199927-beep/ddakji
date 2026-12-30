@@ -1,39 +1,51 @@
-// 지역 목록
+// AI 추천 가게 고르기 1: 어느 지역인가
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Icon, Logo, SourceLine, TabBar } from '@/components/ui';
+import { Back } from '@/components/Back';
+import { Icon, Row, SourceLine } from '@/components/ui';
 import { site } from '@/lib/data';
 import { rPath } from '@/lib/links';
+import { shortSido } from '@/lib/regions';
 
 export const metadata: Metadata = {
-  title: '지역으로 찾기',
-  description: 'AI가 맛집과 카페를 권한 지역 75곳. 지역마다 AI가 말한 가게 앞의 주정차 금지 구역과 과태료를 봅니다. 출처 GenRank.com.',
+  title: '어느 지역으로 가세요?',
+  description: 'AI가 맛집과 카페를 추천한 지역 75곳. 지역을 고르면 AI가 추천한 가게와 그 앞에 차를 대도 되는지를 봅니다. 출처 GenRank.com.',
   alternates: { canonical: '/r/' },
 };
 
 export default function Page() {
   const d = site();
-  const groups = new Map<string, typeof d.regions>();
+  // 시도마다 한 묶음. 광역시는 시 전체를 묻는 질문과 구별 질문이 함께 있다
+  const groups = new Map<string, { whole?: (typeof d.regions)[number]; parts: typeof d.regions }>();
   for (const r of d.regions) {
-    const g = r.parent ?? (r.level === 'sido' ? '광역시·특별자치시·도' : '그 밖');
-    groups.set(g, [...(groups.get(g) ?? []), r]);
+    const key = shortSido(r.parent ?? r.name), g = groups.get(key) ?? { parts: [] };
+    if (r.parent) g.parts.push(r); else g.whole = r;
+    groups.set(key, g);
   }
-  const order = [...groups.keys()].sort((a, b) => (a === '서울특별시' ? -1 : b === '서울특별시' ? 1 : a === '광역시·특별자치시·도' ? -1 : b === '광역시·특별자치시·도' ? 1 : a.localeCompare(b, 'ko')));
+  const first = ['서울', '경기'];
+  const order = [...groups.keys()].sort((a, b) => (first.includes(a) ? first.indexOf(a) : 9) - (first.includes(b) ? first.indexOf(b) : 9) || a.localeCompare(b, 'ko'));
+  const count = (n: number) => `AI 추천 가게 ${n.toLocaleString()}곳`;
   return (
     <main className="page">
-      <div className="top"><Logo /><Link href="/search/" aria-label="가게 찾기"><Icon name="search" /></Link></div>
-      <h1 className="h-big">지역으로 찾기</h1>
-      <p className="lead">AI에게 맛집과 카페를 물은 지역 {d.regions.length}곳이에요. 숫자는 AI가 말한 가게 수입니다.</p>
-      <SourceLine week={d.week} />
-      {order.map(g => (
-        <section key={g}>
-          <h2 className="h-sec">{g}</h2>
-          <div className="grid2">
-            {groups.get(g)!.map(r => <Link key={r.slug} href={rPath(r.slug)} className="pill"><span>{r.name}</span><span className="dim">{r.stores}</span></Link>)}
-          </div>
-        </section>
-      ))}
-      <TabBar at="/r/" />
+      <div className="top"><Back /><Link href="/search/" aria-label="가게 찾기"><Icon name="search" /></Link></div>
+      <h1 className="h-ask">어느 지역으로 가세요?</h1>
+      <p className="lead">AI가 추천한 가게를 지역별로 모았어요.</p>
+      <div className="folds gap-l">
+        {order.map(k => {
+          const g = groups.get(k)!;
+          if (!g.parts.length && g.whole) return <ul className="rows solo" key={k}><Row href={rPath(g.whole.slug)} title={k} sub={count(g.whole.stores)} /></ul>;
+          return (
+            <details className="fold" key={k}>
+              <summary className="fold-head"><span><b>{k}</b><small>{g.parts.length + (g.whole ? 1 : 0)}곳</small></span><Icon name="down" size={20} /></summary>
+              <ul className="rows">
+                {g.whole && <Row href={rPath(g.whole.slug)} title={`${k} 전체`} sub={count(g.whole.stores)} />}
+                {g.parts.map(r => <Row key={r.slug} href={rPath(r.slug)} title={r.name} sub={count(r.stores)} />)}
+              </ul>
+            </details>
+          );
+        })}
+      </div>
+      <SourceLine week={d.week} note="GenRank.com이 질문을 측정하는 지역입니다" />
     </main>
   );
 }

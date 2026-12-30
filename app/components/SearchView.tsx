@@ -1,38 +1,42 @@
 'use client';
-// 가게 찾기. 위 묶음은 AI가 권한 가게, 아래 묶음은 전국 가게(상가정보)다.
+// 가게 찾기. 묻는 것은 하나(가게 이름)이고, 답은 목록 하나다. AI가 추천한 가게가 위에, 그 밖의 전국 가게가 아래에 온다.
+// 치는 동안 화면이 흔들리지 않게, 입력이 멈춘 뒤에 목록을 한 번만 바꾸고 그사이에는 앞의 목록을 흐리게 둔다.
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { shopPath } from '@/lib/links';
-import { addRecentRegion, getRecentRegions } from '@/lib/local';
+import { addRecentRegion, getRecentRegions, getRecents, type SavedStore } from '@/lib/local';
 import { findRegion, loadBase, searchAi, searchInRegion, searchPrefix, withoutAi, type Base, type ShopHit } from '@/lib/search';
 import type { StoreLine } from '@/lib/site';
-import { Icon, Notice, StoreRow } from './ui';
+import { Back } from './Back';
+import { Icon, Notice, StoreRow, Ticket } from './ui';
 
 type Region = { codes: number[]; name: string };
+type Result = { q: string; ai: StoreLine[]; shops: ShopHit[]; state: 'ok' | 'many' | 'fail'; where?: string; askSido?: string };
+const EXAMPLES = ['성심당', '스타벅스 수원역'];
 
 export default function SearchView() {
   const [base, setBase] = useState<Base | null>(null);
   const [fail, setFail] = useState(false);
   const [q, setQ] = useState('');
   const [region, setRegion] = useState<Region | null>(null);
-  const [picking, setPicking] = useState(false);
-  const [sido, setSido] = useState('');
   const [others, setOthers] = useState(false);
-  const [shops, setShops] = useState<{ hits: ShopHit[]; state: 'idle' | 'loading' | 'ok' | 'many' | 'fail'; where?: string; askSido?: string }>({ hits: [], state: 'idle' });
-  const [recent, setRecent] = useState<{ code: number; name: string }[]>([]);
+  const [res, setRes] = useState<Result | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sheet, setSheet] = useState<{ sido: string | null } | null>(null);
+  const [recents, setRecents] = useState<SavedStore[]>([]);
+  const [recentRegions, setRecentRegions] = useState<{ code: number; name: string }[]>([]);
   const seq = useRef(0);
 
   const load = () => { setFail(false); loadBase().then(setBase).catch(() => setFail(true)); };
-  useEffect(() => { load(); setRecent(getRecentRegions()); const p = new URLSearchParams(location.search).get('q'); if (p) setQ(p); }, []);
-
-  const ai: StoreLine[] = useMemo(() => (base && q.trim() ? searchAi(base, q.trim()) : []), [base, q]);
+  useEffect(() => { load(); setRecents(getRecents()); setRecentRegions(getRecentRegions()); const p = new URLSearchParams(location.search).get('q'); if (p) setQ(p); }, []);
+  useEffect(() => { document.body.style.overflow = sheet ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [sheet]);
 
   useEffect(() => {
-    const text = q.trim();
-    if (!base || text.length < 2) { setShops({ hits: [], state: 'idle' }); return; }
-    const mine = ++seq.current;
+    const text = q.trim(), mine = ++seq.current;
+    if (!base || text.length < 2) { setRes(null); setBusy(false); return; }
+    setBusy(true);
     const timer = setTimeout(async () => {
-      setShops(s => ({ ...s, state: 'loading' }));
+      const ai = searchAi(base, text);
       try {
         const found = region ? { codes: region.codes, rest: text.split(/\s+/), sido: undefined } : findRegion(base, text);
         let hits: ShopHit[] = [], many = false, where: string | undefined;
@@ -46,77 +50,96 @@ export default function SearchView() {
           many = p.tooMany && !hits.length;
         }
         if (mine !== seq.current) return;
-        setShops({ hits: withoutAi(base, hits, ai), state: many ? 'many' : 'ok', where, askSido: found.sido });
-      } catch { if (mine === seq.current) setShops({ hits: [], state: 'fail' }); }
-    }, 220);
+        setRes({ q: text, ai, shops: withoutAi(base, hits, ai), state: many ? 'many' : 'ok', where, askSido: found.sido });
+      } catch { if (mine === seq.current) setRes({ q: text, ai, shops: [], state: 'fail' }); }
+      if (mine === seq.current) setBusy(false);
+    }, 240);
     return () => clearTimeout(timer);
   }, [base, q, region, others]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const choose = (code: number) => { if (!base) return; const name = base.sggName.get(code) ?? ''; setRegion({ codes: [code], name }); addRecentRegion({ code, name }); setRecent(getRecentRegions()); setPicking(false); };
+  const choose = (code: number) => { if (!base) return; const name = base.sggName.get(code) ?? ''; setRegion({ codes: [code], name }); addRecentRegion({ code, name }); setRecentRegions(getRecentRegions()); setSheet(null); };
   const sggOf = (name: string) => base?.regions.sido.find(s => s.name === name)?.sgg ?? [];
+  const typed = q.trim().length >= 2;
+  const total = res ? res.ai.length + res.shops.length : 0;
+  const caption = fail ? '가게 목록을 불러오지 못했어요' : !base ? '가게 목록을 준비하는 중이에요' : !typed ? '가게 이름을 두 글자 이상 쳐 주세요'
+    : !res ? '찾는 중이에요' : res.state === 'fail' ? '가게 목록을 불러오지 못했어요' : res.state === 'many' && !total ? '가게가 너무 많아요. 지역을 골라 주세요'
+    : res.askSido && !region ? `${res.askSido}의 어느 구인지 고르면 더 잘 찾아요` : total ? `가게 ${total}곳${res.shops.length >= 60 ? ' 넘게' : ''}${res.where ? ` · ${res.where}` : ''}` : '찾은 가게가 없어요';
 
   return (
-    <main className="page">
-      <div className="top"><Link href="/" aria-label="첫 화면으로"><Icon name="back" /></Link><span /></div>
-      <h1 className="sr">가게 찾기</h1>
-      <label className="search" style={{ marginTop: 0 }}>
+    <main className="page page-search">
+      <div className="top"><Back /><span /></div>
+      <h1 className="h-ask">어느 가게에 가세요?</h1>
+      <label className="search">
         <Icon name="search" size={20} />
-        <input autoFocus type="search" enterKeyHint="search" placeholder="가게 이름 검색" value={q} onChange={e => setQ(e.target.value)} aria-label="가게 이름" />
-        {q && <button onClick={() => setQ('')} aria-label="지우기" style={{ minWidth: 44, minHeight: 44, marginRight: -12 }}><Icon name="close" size={18} /></button>}
+        <input autoFocus type="search" enterKeyHint="search" placeholder="가게 이름" value={q} onChange={e => setQ(e.target.value)} aria-label="가게 이름" />
+        {q && <button onClick={() => setQ('')} aria-label="지우기" className="clear"><Icon name="close" size={18} /></button>}
       </label>
-
-      <div className="pills pills-scroll gap" role="group" aria-label="지역">
-        {region && <button className="pill on" onClick={() => setRegion(null)}>{region.name} <Icon name="close" size={14} /></button>}
-        {recent.filter(r => !region?.codes.includes(r.code)).map(r => <button key={r.code} className="pill" onClick={() => choose(r.code)}>{r.name}</button>)}
-        <button className="pill" onClick={() => setPicking(p => !p)} aria-expanded={picking}>지역 고르기 <Icon name="down" size={14} /></button>
+      <div className="hint-line">
+        <p aria-live="polite">{caption}</p>
+        {typed && base && (region
+          ? <button onClick={() => setRegion(null)}>{region.name} <Icon name="close" size={14} /></button>
+          : <button onClick={() => setSheet({ sido: res?.askSido ?? null })}>지역 고르기</button>)}
       </div>
-      {(picking || shops.askSido) && base && (
-        <div className="box">
-          <b>{shops.askSido && !picking ? `${shops.askSido}의 어느 구인가요?` : '지역을 골라 주세요'}</b>
-          <p className="pills gap">
-            <select className="pill" value={shops.askSido && !sido ? shops.askSido : sido} onChange={e => setSido(e.target.value)} aria-label="시도">
-              <option value="">시도</option>{base.regions.sido.map(s => <option key={s.name} value={s.name}>{s.name}</option>)}
-            </select>
-            <select className="pill" value="" onChange={e => e.target.value && choose(+e.target.value)} aria-label="시군구">
-              <option value="">시군구</option>{sggOf(shops.askSido && !sido ? shops.askSido : sido).map(g => <option key={g.code} value={g.code}>{g.name}</option>)}
-            </select>
-          </p>
+
+      <div className={`results${busy && res ? ' busy' : ''}`}>
+        {fail && <button className="pill" onClick={load}>다시 불러오기</button>}
+        {!typed && !fail && (recents.length > 0 ? (<>
+          <p className="label">최근 본 가게</p>
+          <ul className="rows">
+            {recents.map(r => (
+              <li className="row" key={r.key}><Link className="row-main" href={r.path}><Ticket door={r.door ?? null} /><span className="row-text"><b>{r.name}</b><small>{r.where}</small></span><Icon name="right" size={18} /></Link></li>
+            ))}
+          </ul>
+        </>) : (<>
+          <p className="label">이렇게 찾아보세요</p>
+          <p className="pills">{EXAMPLES.map(t => <button key={t} className="pill" onClick={() => setQ(t)}>{t}</button>)}</p>
+        </>))}
+
+        {typed && res && (<>
+          <ul className="rows">
+            {res.ai.map(s => <StoreRow key={s.slug} s={s} total={base?.index.models ?? 6} />)}
+            {res.shops.map(h => (
+              <li className="row" key={`${h.name}${h.lng}${h.lat}`}>
+                <Link className="row-main" href={shopPath(h.name, h.lng, h.lat, h.sgg) + `&c=${encodeURIComponent(h.cat)}&d=${encodeURIComponent(h.dong)}${h.big ? '&b=1' : ''}`}>
+                  <span className="row-text"><b>{h.name}</b><small>{[h.cat, `${h.where} ${h.dong}`].filter(Boolean).join(' · ')}</small></span>
+                  <Icon name="right" size={18} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {res.state !== 'fail' && !total && (
+            <div className="state">
+              <p className="h-read">‘{res.q}’ 가게를 찾지 못했어요</p>
+              <p className="sub">이름의 앞부분으로 찾아요. 지역을 고르면 이름 일부로도 찾을 수 있어요.</p>
+              <ul className="rows gap">
+                <li className="row"><button className="row-main" onClick={() => setSheet({ sido: null })}><span className="row-text"><b>지역을 골라서 찾기</b></span><Icon name="right" size={18} /></button></li>
+                <li className="row"><Link className="row-main" href={`/pick/?n=${encodeURIComponent(res.q)}`}><span className="row-text"><b>지도에서 자리 직접 고르기</b></span><Icon name="right" size={18} /></Link></li>
+              </ul>
+            </div>
+          )}
+          {res.state === 'fail' && <button className="pill" onClick={() => setQ(v => v + ' ')}>다시 불러오기</button>}
+          {region && res.state === 'ok' && !others && <button className="more" onClick={() => setOthers(true)}><span>음식점 말고 다른 업종도 찾기</span><Icon name="right" size={18} /></button>}
+          {res.shops.length > 0 && <Notice>가게 위치는 상가정보 {base?.regions.asOf.slice(0, 4)}년 {Number(base?.regions.asOf.slice(5, 7))}월 기준이에요. 검색어는 이 기기 밖으로 나가지 않습니다.</Notice>}
+        </>)}
+      </div>
+
+      {sheet && base && (
+        <div className="sheet" role="dialog" aria-modal="true" aria-label="지역 고르기">
+          <div className="sheet-in">
+            <div className="top">
+              <button onClick={() => setSheet(sheet.sido ? { sido: null } : null)} aria-label="뒤로"><Icon name="back" /></button>
+              <button onClick={() => setSheet(null)} aria-label="닫기"><Icon name="close" /></button>
+            </div>
+            <h2 className="h-ask">{sheet.sido ? `${sheet.sido}의 어디인가요?` : '어느 지역인가요?'}</h2>
+            {!sheet.sido && recentRegions.length > 0 && <p className="pills gap">{recentRegions.map(r => <button key={r.code} className="pill" onClick={() => choose(r.code)}>{r.name}</button>)}</p>}
+            <ul className="rows gap">
+              {!sheet.sido
+                ? base.regions.sido.map(s => <li className="row" key={s.name}><button className="row-main" onClick={() => setSheet({ sido: s.name })}><span className="row-text"><b>{s.name}</b></span><Icon name="right" size={18} /></button></li>)
+                : sggOf(sheet.sido).map(g => <li className="row" key={g.code}><button className="row-main" onClick={() => choose(g.code)}><span className="row-text"><b>{g.name}</b></span></button></li>)}
+            </ul>
+          </div>
         </div>
       )}
-
-      {fail && <section className="state"><h2 className="h-read">가게 목록을 불러오지 못했어요</h2><button className="pill gap" onClick={load}>다시 불러오기</button></section>}
-      {!q.trim() && !fail && <section className="state"><p className="sub">가게 이름을 두 글자 이상 쳐 보세요. “스타벅스 수원역”처럼 지점까지 치거나, 지역을 고르면 이름 일부로도 찾아요.</p></section>}
-
-      {ai.length > 0 && (<>
-        <h2 className="h-sec">AI가 권한 가게 <span className="dim">{ai.length}곳</span></h2>
-        <ul className="rows">{ai.map(s => <StoreRow key={s.slug} s={s} total={base?.index.models ?? 6} />)}</ul>
-      </>)}
-
-      {q.trim().length >= 2 && (<>
-        <h2 className="h-sec">전국 가게 {shops.state === 'ok' && <span className="dim">{shops.hits.length}{shops.hits.length >= 60 ? '곳 넘게' : '곳'}{shops.where ? ` · ${shops.where}` : ''}</span>}</h2>
-        {shops.state === 'loading' && <p className="sub">찾는 중이에요</p>}
-        {shops.state === 'fail' && <div className="state"><p><b>가게 목록을 불러오지 못했어요.</b></p><button className="pill gap" onClick={() => setQ(v => v + ' ')}>다시 불러오기</button></div>}
-        {shops.state === 'many' && <div className="state"><p><b>가게가 너무 많아요. 지역을 골라 주세요.</b></p><button className="pill gap" onClick={() => setPicking(true)}>지역 고르기</button></div>}
-        {shops.state === 'ok' && shops.hits.length === 0 && (
-          <div className="state">
-            <p><b>이 이름으로 시작하는 가게를 찾지 못했어요.</b></p>
-            <p className="sub">이름을 줄여 보거나, 지역을 골라 이름 일부로 찾아보세요. 자료에 없는 가게는 지도에서 자리를 직접 고를 수 있어요.</p>
-            <p className="pills gap"><button className="pill" onClick={() => setPicking(true)}>지역 고르기</button><Link className="pill" href={`/pick/?n=${encodeURIComponent(q.trim())}`}>지도에서 직접 고르기</Link></p>
-          </div>
-        )}
-        <ul className="rows">
-          {shops.hits.map(h => (
-            <li className="row" key={`${h.name}${h.lng}${h.lat}`}>
-              <Link className="row-main" href={shopPath(h.name, h.lng, h.lat, h.sgg) + `&c=${encodeURIComponent(h.cat)}&d=${encodeURIComponent(h.dong)}${h.big ? '&b=1' : ''}`}>
-                <span className="row-text"><b>{h.name}</b><small>{[h.cat, `${h.where} ${h.dong}`].filter(Boolean).join(' · ')}</small></span>
-              </Link>
-              <Icon name="right" size={18} />
-            </li>
-          ))}
-        </ul>
-        {region && shops.state === 'ok' && !others && <button className="more" style={{ width: '100%' }} onClick={() => setOthers(true)}><span>음식점 말고 다른 업종도 찾기</span><Icon name="right" size={18} /></button>}
-        {shops.state === 'ok' && shops.hits.length > 0 && <Notice>상가정보 {base?.regions.asOf.slice(0, 4)}년 {Number(base?.regions.asOf.slice(5, 7))}월 기준 · 문을 닫았거나 옮긴 가게가 섞여 있을 수 있어요. 검색어는 이 기기 밖으로 나가지 않습니다.</Notice>}
-      </>)}
     </main>
   );
 }

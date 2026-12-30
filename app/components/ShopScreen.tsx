@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { loadAiStore, loadShop } from '@/lib/storeData';
 import StoreView, { type StoreData } from './StoreView';
-import { Icon } from './ui';
+import { Back } from './Back';
 
 export default function ShopScreen() {
   const [data, setData] = useState<StoreData | null | undefined>(undefined);
@@ -20,7 +20,7 @@ export default function ShopScreen() {
   if (data) return <StoreView data={data} />;
   return (
     <main className="page">
-      <div className="top"><Link href="/" aria-label="첫 화면으로"><Icon name="back" /></Link><span /></div>
+      <div className="top"><Back /><span /></div>
       <section className="state">
         {data === undefined ? <h1 className="h-read">가게를 불러오는 중이에요</h1> : (<>
           <h1 className="h-read">가게를 찾지 못했어요</h1>

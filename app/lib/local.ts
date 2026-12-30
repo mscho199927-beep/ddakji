@@ -32,8 +32,9 @@ export function toggleRegion(r: SavedRegion) {
   return !had;
 }
 
-export const getLast = () => read<SavedStore | null>('last', null);
-export const setLast = (s: SavedStore) => write('last', s);
+// 최근에 본 가게. 가게 찾기 화면의 첫머리에 보여 준다.
+export const getRecents = () => read<SavedStore[]>('recents', []);
+export function addRecent(s: SavedStore) { write('recents', [s, ...getRecents().filter(x => x.key !== s.key)].slice(0, 6)); }
 
 // 가게마다 내가 찍은 문 자리, 여러 후보 가운데 내가 고른 자리
 export const getPin = (key: string) => read<Record<string, LngLat>>('pins', {})[key];
