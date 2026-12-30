@@ -73,7 +73,9 @@ def seoul_page(arg, name):       # 서울 열린데이터광장: 자료 화면�
 
 JOBS = [(std_data, '15012896', 'parking.csv'), (std_data, '15012891', 'schoolzone.csv'), (std_data, '15028201', 'crosswalk.csv'),
         (file_data, '15067528', 'busstop.csv'), (seoul, '6', 'seoul_hydrant.csv'), (file_data, '15083033', 'shops.zip'),
-        (seoul_page, 'OA-15537|\\.zip$', 'seoul_lanes.zip')]      # 서울시 차선 관련 정보: 길가의 황색선(주차 금지, 주정차 금지)
+        (seoul_page, 'OA-15537|\\.zip$', 'seoul_lanes.zip'),      # 서울시 차선 관련 정보: 길가의 황색선(주차 금지, 주정차 금지)
+        # 지자체가 지정한 주정차 금지 구간(길을 따라 그은 선)
+        (file_data, '15108939', 'gimpo_nopark.zip'), (file_data, '15120818', 'gwangju_nopark.zip'), (file_data, '15129910', 'gwacheon_traffic.zip')]
 only = sys.argv[2].split(',') if len(sys.argv) > 2 else None
 for fn, a, name in JOBS:
     if only and name not in only: continue

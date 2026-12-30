@@ -264,6 +264,7 @@ details.fold > .rows .row:last-child { border-bottom: 0; }
 .tag-chip b { font-size: 13.5px; }
 .tag-chip.is-ok i { background: #e7f6ee; color: #087f47; }
 .tag-chip.is-info i { background: #fff1c9; color: #7a5200; }
+.tag-chip i u.bar { display: block; width: 16px; height: 3.4px; border-radius: 2px; background: #d99a00; }
 .tag-chip i u.dash { display: block; width: 16px; height: 3px; background: repeating-linear-gradient(90deg, #d99a00 0 5px, transparent 5px 8px); }
 @keyframes pop { from { transform: translateY(6px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes stick { from { transform: rotate(-16deg) scale(1.35); opacity: 0.2; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }

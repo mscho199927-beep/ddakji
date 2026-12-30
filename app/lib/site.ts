@@ -9,7 +9,7 @@ export type StoreLine = {
   slug: string; name: string; ai: number; m4: number;
   door: number | null;                 // 문 앞 값(만 원). 0은 가까운 금지 구역 없음, null은 위치 모름
   kind: ZoneKind | null; page: boolean; where: string; pos: Pos | null; cands: boolean; park: boolean;
-  curb?: CurbKind;                     // 1분 단속 구역은 없지만 가게 옆 길가(15m 안)에 황색선이 있다. 1은 점선(주차 금지), 2는 실선(주정차 금지)
+  curb?: CurbKind;                     // 1분 단속 구역은 없지만 가게 옆 길가(15m 안)에 황색선이 있다. 1은 점선(주차 금지), 2는 실선(주정차 금지), 3은 주정차 금지 구간(25m 안)
 };
 
 export type StorePage = {
@@ -18,7 +18,7 @@ export type StorePage = {
   ai: number; total: number; m4: number; t4: number; from4: string; week: string;
   qs: { slug: string; text: string; leaf: string; by: { model: string; rank: number; say: string }[]; park: string[] }[];
   naver?: string;
-  door: { amount: number | null; kind: ZoneKind | null; gap?: number; school?: boolean; curb?: CurbKind };   // curb: 가게 옆 길가의 황색선(1분 단속 구역이 있어도 적어 둔다)
+  door: { amount: number | null; kind: ZoneKind | null; gap?: number; school?: boolean; curb?: CurbKind; when?: string };   // curb: 가게 옆 길가의 황색선이나 금지 구간(1분 단속 구역이 있어도 적어 둔다). when: 금지 구간의 금지 시간
   cover: Cover[string];
   zones: Zone[];                        // 지도에 그릴 구역 (150m 안)
   lots: (Lot & { d: number })[];        // 가까운 주차장 (600m 안, 다섯 곳까지)

@@ -1,6 +1,6 @@
 // 길 위의 계산: 가장 가까운 길, 길을 따라가는 경로, 금지 구역 띠
 import { describe, expect, it } from 'vitest';
-import { along, bandFor, buildGraph, curbOffset, curbStrips, cut, distToLine, link, nearestOnRoads, offsetLine, onBand, pathLength, ribbon, route, smooth, stripWidth, widthOf, type Road, type XY } from '@/lib/roads';
+import { along, bandFor, buildGraph, curbOffset, curbStrips, cut, distToLine, link, nearestOnRoads, offsetLine, onBand, pathLength, ribbon, route, smooth, snapToCurbs, stripWidth, widthOf, type Road, type XY } from '@/lib/roads';
 
 const road = (cls: string, ...pts: XY[]): Road => ({ pts, cls });
 // 동서로 난 큰길(y=0)과, 가운데(x=50)에서 북쪽으로 올라가는 골목. 큰길에는 그 자리에 꼭짓점이 없다.
@@ -129,5 +129,19 @@ describe('금지 구역 띠', () => {
     expect(offsetLine([[0, 0], [10, 0]], 2)).toEqual([[0, 2], [10, 2]]);
     expect(cut([[0, 0], [10, 0], [10, 10]], 4, 14)).toEqual([[4, 0], [10, 0], [10, 4]]);
     expect(distToLine([5, 3], [[0, 0], [10, 0]])).toBeCloseTo(3);
+  });
+  it('길 가운데를 따라 그은 금지 구간을 양쪽 길가에 붙인다', () => {
+    const road: Road[] = [{ pts: [[0, 0], [100, 0]], cls: 'minor' }, { pts: [[50, 0], [50, 80]], cls: 'minor' }];     // 동서 골목과, 거기서 북쪽으로 뻗은 골목
+    const got = snapToCurbs(road, [[10, 2], [90, 3]]);                             // 동서 골목을 따라 2~3m 어긋나게 그은 선
+    expect(got).toHaveLength(2);
+    expect(got.map(l => Math.round(l[0][1] * 100) / 100).sort((p, q) => p - q)).toEqual([-(7.5 / 2 - 0.2), 7.5 / 2 - 0.2]);
+    for (const l of got) { expect(l[0][0]).toBeCloseTo(10, 0); expect(l[l.length - 1][0]).toBeCloseTo(90, 0); }
+    expect(got.every(l => l.every(q => Math.abs(q[0] - 50) > 3 || Math.abs(q[1]) < 4))).toBe(true);     // 가로지르는 골목에는 붙지 않는다
+  });
+  it('금지 구간이 길에서 멀면 붙이지 않고, 가운데가 나뉜 큰길은 바깥쪽 길가에만 붙인다', () => {
+    expect(snapToCurbs([{ pts: [[0, 0], [100, 0]], cls: 'minor' }], [[10, 20], [90, 20]])).toHaveLength(0);
+    const half = snapToCurbs([{ pts: [[0, 0], [100, 0]], cls: 'primary', one: 1 }], [[10, 1], [90, 1]]);
+    expect(half).toHaveLength(1);
+    expect(half[0][0][1]).toBeCloseTo(-(20 * 0.6 / 2 - 0.2));                       // 달리는 방향의 오른쪽
   });
 });

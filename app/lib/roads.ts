@@ -330,3 +330,46 @@ export function curbStrips(roads: Road[], z: XY, half: number, reach = 40): Stri
 export function onBand(b: Band, p: XY, tol = 0.9) {
   return b.strips.some(s => distToLine(p, s.line) <= s.half + tol);
 }
+
+// 길을 따라 대략 그은 선(주정차 금지 구간)을 가까운 길의 양쪽 길가에 붙인다. 자료의 선은 길 가운데를 따라가서, 그대로 그리면 길 한복판에 놓인다.
+// 선 위의 점을 step 미터마다 찍어, reach 안에서 나란히 가는 길마다 그 점을 길 가운데에 내린다. 길마다 이어서 내려앉은 구간을 양쪽 길가로 옮긴다.
+// 가운데가 나뉜 큰길은 바깥쪽 길가에만 붙인다.
+export function snapToCurbs(roads: Road[], line: XY[], reach = 12, step = 6): XY[][] {
+  const L = pathLength(line);
+  if (L < 1 || !roads.length) return [];
+  const hits = new Map<number, { i: number; s: number }[]>();     // 길 번호 -> 찍은 점의 차례와 그 점이 내려앉은 자리(길의 처음부터 잰 미터)
+  const n = Math.max(1, Math.ceil(L / step));
+  for (let i = 0; i <= n; i++) {
+    const at = along(line, (L * i) / n), ux = Math.cos(at.dir), uy = Math.sin(at.dir), p = at.p;
+    for (let r = 0; r < roads.length; r++) {
+      const b = boxOf(roads[r]);
+      if (Math.hypot(Math.max(b[0] - p[0], 0, p[0] - b[2]), Math.max(b[1] - p[1], 0, p[1] - b[3])) > reach) continue;
+      const pts = roads[r].pts;
+      let best = Infinity, s = 0, run = 0, par = 0;
+      for (let k = 1; k < pts.length; k++) {
+        const len = dist(pts[k - 1], pts[k]), m = project(p, pts[k - 1], pts[k]);
+        if (m.d < best) { best = m.d; s = run + len * m.t; par = len ? Math.abs(((pts[k][0] - pts[k - 1][0]) * ux + (pts[k][1] - pts[k - 1][1]) * uy) / len) : 0; }
+        run += len;
+      }
+      if (best > reach || par < 0.8) continue;                     // 멀거나, 나란하지 않은 길(가로지르는 길)
+      const list = hits.get(r);
+      if (list) list.push({ i, s }); else hits.set(r, [{ i, s }]);
+    }
+  }
+  const out: XY[][] = [];
+  for (const [r, list] of hits) {
+    const road = roads[r], off = widthOf(road) / 2 - 0.2, only = curbSide(road);
+    let from = 0;
+    for (let k = 1; k <= list.length; k++) {
+      if (k < list.length && list[k].i === list[k - 1].i + 1) continue;
+      const part = list.slice(from, k); from = k;
+      if (part.length < 2) continue;
+      const s0 = Math.min(...part.map(h => h.s)), s1 = Math.max(...part.map(h => h.s));
+      if (s1 - s0 < 3) continue;
+      const mid = cut(road.pts, s0, s1);
+      if (mid.length < 2) continue;
+      for (const sgn of only ? [only] : [1, -1]) out.push(offsetLine(mid, sgn * off));
+    }
+  }
+  return out;
+}

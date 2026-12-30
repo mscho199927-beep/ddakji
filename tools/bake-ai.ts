@@ -6,13 +6,13 @@
 // 쓰는 법: npm run genrank:bake [-- --week 2026-12-27]
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { lineCellsAround, nearLine, unpackCell, LINE_NEAR, type CurbLine, type LineCell, type LinesMeta } from '../app/lib/curb';
+import { lineCellsAround, nearCurb, unpackCell, ZONE_NEAR, type CurbLine, type LineCell, type LinesMeta } from '../app/lib/curb';
 import { ONE_MINUTE, amount, type ZoneKind } from '../app/lib/fines';
 import { cellsAround, meters, type LngLat } from '../app/lib/geo';
 import { LOT_RADIUS, MAP_RADIUS, doorOf, hitsAt, lotsNear, unpack } from '../app/lib/judge';
 import { shortSido } from '../app/lib/regions';
 import type { Facts, QPage, RegionPage, SiteData, StoreLine, StorePage } from '../app/lib/site';
-import { F_ADDR, F_BIG, F_CANDS, F_DASH, F_DOOR, F_PAGE, F_SCHOOL, F_SOLID, KINDS, LEAF_NAME, type AiIndex, type AiRow, type Cover, type GridCell, type Places, type Regions, type WeekMeta, type WeekQ } from '../app/lib/types';
+import { F_ADDR, F_BIG, F_CANDS, F_DASH, F_DOOR, F_PAGE, F_SCHOOL, F_SOLID, F_ZONE, KINDS, LEAF_NAME, type AiIndex, type AiRow, type Cover, type GridCell, type Places, type Regions, type WeekMeta, type WeekQ } from '../app/lib/types';
 import { BAKED_SITE, PackReader, RAW, SITE_DATA, WEEKS, arg, fmt, readJson, writeJson } from './lib';
 
 const MAX_STATIC = +(process.env.MAX_STATIC || 4000);          // 정적 페이지를 만들 가게 수의 위 한계 (설계서 6.6)
@@ -31,7 +31,7 @@ const sggLabel = new Map(regions.sido.flatMap(s => s.sgg.map(g => [g.code, `${sh
 const linePack = existsSync(join(BAKED_SITE, 'lines.idx.json')) ? new PackReader(join(BAKED_SITE, 'lines')) : null;
 const lineCache = new Map<string, CurbLine[]>();
 const linesOf = (k: string) => { let v = lineCache.get(k); if (!v) lineCache.set(k, v = unpackCell(k, linePack?.get<LineCell>(k))); return v; };
-const curbAt = (p: LngLat) => (linePack ? nearLine(p, lineCellsAround(p, LINE_NEAR).flatMap(linesOf)) : 0);
+const curbAt = (p: LngLat) => (linePack ? nearCurb(p, lineCellsAround(p, ZONE_NEAR).flatMap(linesOf)) : null);
 const cellCache = new Map<string, GridCell | undefined>();
 const cell = (k: string) => { if (!cellCache.has(k)) cellCache.set(k, grid.get<GridCell>(k)); return cellCache.get(k); };
 const around = (p: LngLat, r: number) => unpack(cellsAround(p, r).map(cell));
@@ -70,7 +70,7 @@ for (const q of qs) {
 
 // ---- 문 앞 판정 ----
 let placed = 0, near = 0, linedOnly = 0;
-const lined = { 1: 0, 2: 0 };                            // 가게 옆 길가에 황색 점선, 실선이 있는 가게 수
+const lined = { 1: 0, 2: 0, 3: 0 };                      // 가게 옆 길가에 황색 점선, 실선이 있는 가게 수, 금지 구간에 닿은 가게 수
 const nearByKind: Record<string, number> = {};
 for (const st of stores.values()) {
   const mine = [...leavesOf.get(st.slug)!];
@@ -88,7 +88,7 @@ for (const st of stores.values()) {
   st.lots = lotsNear(here, lots).map(l => ({ p: l.p, n: l.n, pub: l.pub, fee: l.fee, hours: l.hours, street: l.street, slots: l.slots, d: Math.round(l.d) }));
   st.door = d.hit ? { amount: amount(d.hit.k), kind: d.hit.k, gap: Math.round(d.hit.gap), school: !!d.school && d.hit.k !== 'school' } : { amount: 0, kind: null, school: false };
   const curb = curbAt(here);
-  if (curb) { st.door.curb = curb; lined[curb]++; if (!d.sure) linedOnly++; }
+  if (curb) { st.door.curb = curb.k; if (curb.when) st.door.when = curb.when; lined[curb.k]++; if (!d.sure) linedOnly++; }
   if (d.sure) { near++; for (const l of mine) byLeaf[l].near++; nearByKind[d.sure.k] = (nearByKind[d.sure.k] ?? 0) + 1; }
 }
 
@@ -102,7 +102,7 @@ ordered.slice(0, MAX_STATIC).forEach(st => { st.page = true; });
 const curbOf = (st: Store) => (st.door.amount === 0 ? st.door.curb : undefined);
 const line = (st: Store): StoreLine => ({ slug: st.slug, name: st.name, ai: st.ai, m4: st.m4, door: st.door.amount, kind: st.door.kind, page: st.page, where: st.where, pos: st.place ? (st.place.how === 'door' ? 'door' : 'building') : null, cands: !!st.cands?.length, park: st.qs.some(x => x.park.length > 0), ...(curbOf(st) ? { curb: curbOf(st) } : {}) });
 const regionIdx = new Map(meta.regions.map((r, i) => [r.slug, i]));
-const flags = (st: Store) => (st.page ? F_PAGE : 0) | (st.place?.big ? F_BIG : 0) | (st.place?.how === 'door' ? F_DOOR : 0) | (st.door.school ? F_SCHOOL : 0) | (st.place?.how === 'addr' ? F_ADDR : 0) | (st.cands?.length ? F_CANDS : 0) | (st.door.curb === 2 ? F_SOLID : st.door.curb === 1 ? F_DASH : 0);
+const flags = (st: Store) => (st.page ? F_PAGE : 0) | (st.place?.big ? F_BIG : 0) | (st.place?.how === 'door' ? F_DOOR : 0) | (st.door.school ? F_SCHOOL : 0) | (st.place?.how === 'addr' ? F_ADDR : 0) | (st.cands?.length ? F_CANDS : 0) | (st.door.curb === 2 ? F_SOLID : st.door.curb === 1 ? F_DASH : st.door.curb === 3 ? F_ZONE : 0);
 const index: AiIndex = {
   week, models: meta.models.length,
   regions: meta.regions.map(r => [r.slug, r.name]),
@@ -181,7 +181,7 @@ writeJson(join(RAW, 'site', 'pages.json'), site);
 const pc = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : '-');
 console.log(`- 측정 주 ${week}: 질문 ${qs.length}개, 답 ${fmt(answers)}편. 주차를 말한 답 ${park}편 (${pc(park, answers)}), 금지·과태료·단속을 말한 답 ${ban}편`);
 console.log(`- AI가 권한 가게 ${fmt(all.length)}곳. 위치를 정한 곳 ${fmt(placed)}곳 (${pc(placed, all.length)}). 그 가운데 30m 안에 1분 구역이 있는 곳 ${fmt(near)}곳 (${pc(near, placed)}): ${JSON.stringify(nearByKind)}`);
-if (linePack) console.log(`- 가게 옆 길가(${LINE_NEAR}m 안)에 황색 실선이 있는 가게 ${fmt(lined[2])}곳, 점선만 있는 가게 ${fmt(lined[1])}곳. 그 가운데 1분 구역은 없는 가게 ${fmt(linedOnly)}곳`);
+if (linePack) console.log(`- 가게 옆 길가에 황색 실선이 있는 가게 ${fmt(lined[2])}곳, 점선만 있는 가게 ${fmt(lined[1])}곳, 주정차 금지 구간에 닿은 가게 ${fmt(lined[3])}곳. 그 가운데 1분 구역은 없는 가게 ${fmt(linedOnly)}곳`);
 console.log(`- 서울: ${fmt(facts.seoul.placed)}곳 가운데 ${fmt(facts.seoul.near)}곳 (${pc(facts.seoul.near, facts.seoul.placed)}). AI가 주차를 말한 가게 ${facts.parkSaid.stores}곳 가운데 위치를 정한 ${facts.parkSaid.placed}곳, 그중 1분 구역이 있는 곳 ${facts.parkSaid.near}곳`);
 console.log(`- AI 넷 이상이 말한 가게 ${facts.manyCount.ai4}곳, 다섯 이상 ${facts.manyCount.ai5}곳, 한 곳만 말한 가게 ${fmt(facts.manyCount.one)}곳. 최근 4주 가운데 이번 주에만 나온 가게 ${fmt(fresh.length)}곳`);
 console.log(`- 정적 페이지 ${fmt(Object.keys(site.stores).length)}쪽, 질문 ${qs.length}쪽, 지역 ${regionPages.length}쪽. 첫 화면 가게: ${site.featured}`);

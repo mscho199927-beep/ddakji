@@ -63,7 +63,7 @@ export type Places = Record<string, { place?: Place; cands?: Cand[] }>;   // 가
 
 // ---- 사이트에 싣는 AI 가게 목록 (ai-index.json) ----
 export const KINDS: (ZoneKind | null)[] = [null, 'bus', 'cross', 'hydrant', 'school'];
-export const F_PAGE = 1, F_BIG = 2, F_DOOR = 4, F_SCHOOL = 8, F_ADDR = 16, F_CANDS = 32, F_DASH = 64, F_SOLID = 128;   // F_DASH, F_SOLID: 가게 옆 길가의 황색 점선, 실선
+export const F_PAGE = 1, F_BIG = 2, F_DOOR = 4, F_SCHOOL = 8, F_ADDR = 16, F_CANDS = 32, F_DASH = 64, F_SOLID = 128, F_ZONE = 256;   // F_DASH, F_SOLID: 가게 옆 길가의 황색 점선, 실선. F_ZONE: 가게 옆 길이 주정차 금지 구간
 // [slug, 이름, 지역 차례, 업종 차례, 이번 주 AI 수, 4주 답 수, 문 앞 값(만 원. 0은 없음, null은 위치 모름), 구역 종류 차례, 경도, 위도, 표시]
 export type AiRow = [slug: string, name: string, r: number, l: number, ai: number, m4: number, door: number | null, kind: number, lng: number | null, lat: number | null, flags: number];
 export type AiIndex = {

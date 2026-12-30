@@ -61,12 +61,17 @@ export function readDbf(b: Buffer) {
     fields.push({ name: raw.subarray(0, end < 0 ? 11 : end).toString('latin1'), at, len });
     at += len;
   }
-  const col = (name: string) => {
+  // 한글이 든 칸은 encoding을 준다('euc-kr'). 빈 자리를 0으로 채운 파일도 있어서 0도 떼어 낸다.
+  const col = (name: string, encoding?: string) => {
     const f = fields.find(x => x.name === name);
     if (!f) throw new Error(`DBF에 ${name} 칸이 없다. 있는 칸: ${fields.map(x => x.name).join(', ')}`);
-    return (i: number) => b.toString('latin1', headLen + i * recLen + f.at, headLen + i * recLen + f.at + f.len).trim();
+    const dec = encoding ? new TextDecoder(encoding) : null;
+    return (i: number) => {
+      const from = headLen + i * recLen + f.at, raw = b.subarray(from, from + f.len);
+      return (dec ? dec.decode(raw) : raw.toString('latin1')).replace(/\0/g, '').trim();
+    };
   };
-  return { count, fields: fields.map(f => f.name), col };
+  return { count, fields: fields.map(f => f.name), has: (name: string) => fields.some(x => x.name === name), col };
 }
 
 // ---- SHP: 선(3)과 Z값이 있는 선(13)의 점들을 줄마다 돌려준다. 여러 조각으로 된 선은 조각마다 따로 ----

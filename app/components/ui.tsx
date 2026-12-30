@@ -40,7 +40,7 @@ export function Ticket({ door, small, maybe, curb }: { door: number | null; smal
   const line = door === 0 && curb ? lineAmount() : 0;
   const kind = door === null ? 'ask' : door > 0 ? (maybe ? 'maybe' : 'has') : line ? 'has' : 'none';
   const label = door === null ? '?' : door > 0 ? `${door}만` : line ? `${line}만` : '없음';
-  const say = door === null ? '위치 확인 안 됨' : door > 0 ? (maybe ? `근처에 어린이 보호구역. 구역 안이면 과태료 ${door}만 원` : `예상 과태료 ${door}만 원`) : line && curb ? `가게 옆 길가에 ${LINE_NAME[curb]}(${LINE_RULE[curb]}). 과태료 ${line}만 원` : '가까운 금지 구역 없음';
+  const say = door === null ? '위치 확인 안 됨' : door > 0 ? (maybe ? `근처에 어린이 보호구역. 구역 안이면 과태료 ${door}만 원` : `예상 과태료 ${door}만 원`) : line && curb === 3 ? `가게 옆 길이 주정차 금지 구간. 과태료 ${line}만 원` : line && curb ? `가게 옆 길가에 ${LINE_NAME[curb]}(${LINE_RULE[curb]}). 과태료 ${line}만 원` : '가까운 금지 구역 없음';
   return (
     <span className={`ticket ticket-${kind}${small ? ' ticket-small' : ''}`} role="img" aria-label={say}>
       <svg width="56" height="42" viewBox="0 0 56 42" aria-hidden="true">

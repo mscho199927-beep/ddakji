@@ -1,5 +1,5 @@
-# 길가의 황색선 자료(서울시 차선 관련 정보)를 받아 원본 Release 에 더한다.
-# collect-data 는 모든 원본을 새로 받아 새 Release 를 만든다. 이것은 황색선 파일 하나만 받아 이미 있는 원본 Release 에 올린다.
+# 길가의 황색선 자료(서울시 차선 관련 정보)와 지자체의 주정차 금지 구간 자료(김포시, 경기 광주시, 과천시)를 받아 원본 Release 에 더한다.
+# collect-data 는 모든 원본을 새로 받아 새 Release 를 만든다. 이것은 이 파일들만 받아 이미 있는 원본 Release 에 올린다.
 # 끝나면 bake-data 가 이어서 묶음 파일을 다시 굽는다.
 name: collect-lines
 on:
@@ -26,9 +26,15 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-      - run: python3 tools/collect.py raw seoul_lanes.zip | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: python3 tools/collect.py raw seoul_lanes.zip,gimpo_nopark.zip,gwangju_nopark.zip,gwacheon_traffic.zip | tee -a "$GITHUB_STEP_SUMMARY"
       - run: |
           cd raw
-          [ -f seoul_lanes.zip ] || { echo "::error::seoul_lanes.zip 을 받지 못했다"; exit 1; }
-          echo "- seoul_lanes.zip: $(unzip -l seoul_lanes.zip | tail -1), sha256 $(sha256sum seoul_lanes.zip | cut -d' ' -f1)" >> "$GITHUB_STEP_SUMMARY"
-          gh release upload "$RAW_TAG" seoul_lanes.zip --clobber
+          got=0
+          for f in seoul_lanes.zip gimpo_nopark.zip gwangju_nopark.zip gwacheon_traffic.zip; do
+            # 받지 못했거나 zip 이 아닌 것(포털의 안내 화면)은 올리지 않는다. 지난번에 올린 파일이 그대로 남는다
+            if [ -f "$f" ] && [ "$(head -c 2 "$f")" = "PK" ]; then
+              echo "- $f: $(unzip -l "$f" | tail -1), sha256 $(sha256sum "$f" | cut -d' ' -f1)" >> "$GITHUB_STEP_SUMMARY"
+              gh release upload "$RAW_TAG" "$f" --clobber; got=$((got + 1))
+            else echo "- $f: 받지 못함" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+          [ "$got" -gt 0 ] || { echo "::error::받은 파일이 하나도 없다"; exit 1; }

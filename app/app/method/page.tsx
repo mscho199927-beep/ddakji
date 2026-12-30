@@ -15,6 +15,8 @@ export const metadata: Metadata = {
 export default function Page() {
   const d = site(), f = d.facts, s = d.sources, L = d.lines;
   const n = (v: number) => v.toLocaleString();
+  const ym = (d: string) => (d ? `${d.slice(0, 4)}년 ${+d.slice(5, 7)}월` : '');
+  const drawn = L?.sources.filter(x => x.kind === 'line') ?? [], zoned = L?.sources.filter(x => x.kind === 'zone') ?? [];   // 길가의 선이 그대로 든 자료, 금지 구간 자료
   return (
     <main className="page text">
       <div className="top"><Back /><Link href="/search/" aria-label="가게 찾기"><Icon name="search" /></Link></div>
@@ -24,7 +26,8 @@ export default function Page() {
       <h2>지도 읽는 법</h2>
       <ul>
         <li><b>빨간 띠</b>는 1분만 세워도 신고되는 길가입니다. 시설이 있는 쪽 길가에 그립니다(버스정류소 앞뒤 10m, 소방시설 앞뒤 5m). 횡단보도는 길을 가로지르는 줄무늬입니다. [입체]를 누르면 과태료만큼 솟습니다(1만 원에 2.4m).</li>
-        <li><b>노란 선</b>은 길가의 황색선입니다. 이어진 선은 황색 실선(주정차 금지), 끊어진 선은 황색 점선(주차 금지, 5분 안에 떠나는 정차는 가능)입니다. 자료에 적힌 자리 그대로 그립니다. {L ? `지금은 ${L.sources.map(x => x.name).join(', ')}에만 있고 ${L.asOf.slice(0, 4)}년 ${+L.asOf.slice(5, 7)}월 기준입니다.` : '자료가 있는 지역에만 그립니다.'}</li>
+        <li><b>노란 선</b>은 길가의 황색선입니다. 이어진 선은 황색 실선(주정차 금지), 끊어진 선은 황색 점선(주차 금지, 5분 안에 떠나는 정차는 가능)입니다. 자료에 적힌 자리 그대로 그립니다. {drawn.length ? `지금은 ${drawn.map(x => x.name).join(', ')}에만 있고 ${ym(drawn[0].asOf)} 기준입니다.` : '자료가 있는 지역에만 그립니다.'}</li>
+        {zoned.length > 0 && <li>{zoned.map(x => x.name).join(', ')}는 시가 지정한 <b>주정차 금지 구간</b>을 노란 선으로 그립니다. 이 자료는 길 가운데를 따라 그은 선이라, 12m 안에서 나란히 가는 길의 양쪽 길가에 붙여 그립니다. 금지 시간이 자료에 있으면 차 위의 안내에 함께 적습니다.</li>}
         <li>지도를 누르면 <b>파란 차</b>가 길을 따라 가서 그쪽 길가에 섭니다. 선 뒤에 그 자리의 값이 차 위에 붙습니다. 딱지(1분 단속 구역이나 황색 실선의 과태료), 황색 점선 안내, 주차장 요금, ‘과태료 구역 아님’ 가운데 하나입니다. 차를 끌어도 되고 화살표 키로 6m씩 옮겨도 됩니다.</li>
         <li>‘과태료 구역 아님’ 아래의 글은 지역마다 다릅니다. 황색선 자료가 있는 곳에서는 ‘이 길가엔 황색선도 없어요’, 자료가 없는 곳에서는 ‘황색 실선인지는 확인하세요’라고 적습니다.</li>
         <li>금액은 선 차 가까이에 있는 구역에만 적습니다. 마우스를 올려도 보입니다.</li>
@@ -73,6 +76,7 @@ export default function Page() {
           <tr><td>어린이 보호구역</td><td>시설 점에서 100m, ‘근처’로만 표시</td><td>12만 / 13만 원 (8~20시)</td></tr>
           <tr><td>황색 실선 길가</td><td>차를 세운 길가에 나란히 놓인 선</td><td>4만 / 5만 원</td></tr>
           <tr><td>황색 점선 길가</td><td>위와 같음. 5분 넘는 주차일 때</td><td>4만 / 5만 원</td></tr>
+          <tr><td>주정차 금지 구간</td><td>구간이 붙은 길의 길가</td><td>4만 / 5만 원</td></tr>
         </tbody>
       </table>
       <p>같은 자리에 2시간 넘게 세우면 1만 원이 더해집니다. 황색 실선은 표지판에 허용 시간이 적혀 있으면 그 시간에는 세울 수 있습니다. 서울시 자료에는 황색 복선(언제나 금지)이 실선과 따로 나뉘어 있지 않아 모두 실선으로 적습니다. 어린이 보호구역은 경계 자료가 없어서 ‘근처’라고만 말하고(구역 안이면 그 금액), 8~20시 밖에는 일반 금액으로 셉니다. 소방시설 8만 원은 안전표지가 있는 곳의 금액입니다. 금액은 도로교통법 시행령의 과태료 기준이고({FINES_AS_OF}부터 적용된 표), <a href="https://www.geumcheon.go.kr/portal/contents.do?key=235" target="_blank" rel="noopener">금천구청의 과태료 표</a>와 <a href="https://www.law.go.kr/LSW/flDownload.do?flSeq=94788209" target="_blank" rel="noopener">시행령 별표</a>에서 옮겼습니다. 교차로 모퉁이 5m 안과 인도 위도 금지지만 좌표 자료가 없어 지도에 그리지 못합니다.</p>
@@ -82,7 +86,7 @@ export default function Page() {
         <li><b>AI가 주차를 말한 횟수</b>: AI의 대답 원문에 ‘주차’, ‘발레’, ‘파킹’이 든 것. 이번 주 {n(f.answers)}번 가운데 {n(f.park)}번.</li>
         <li><b>주차 금지 구역을 알려 준 횟수</b>: ‘주정차’, ‘과태료’, ‘단속’, ‘불법 주차’, ‘견인’이 든 것. 이번 주 {f.ban}번.</li>
         <li><b>과태료 자리가 있는 가게</b>: 위치를 확인한 가게 가운데, 건물 좌표에서 구역 점까지의 거리에서 반경을 뺀 값이 30m 이하인 버스정류소·횡단보도·소방시설이 있는 가게. 이번 주 {n(f.placed)}곳 가운데 {n(f.near)}곳.</li>
-        <li>황색선은 리포트의 숫자에 넣지 않습니다. 서울에만 자료가 있어 지역마다 기준이 달라지기 때문입니다. 목록의 딱지와 가게 화면의 한 줄 답에는, 1분 단속 구역이 없는 가게에 한해 가게에서 15m 안에 황색선이 있으면 그 과태료(4만 원)를 적습니다.</li>
+        <li>황색선은 리포트의 숫자에 넣지 않습니다. 서울에만 자료가 있어 지역마다 기준이 달라지기 때문입니다. 목록의 딱지와 가게 화면의 한 줄 답에는, 1분 단속 구역이 없는 가게에 한해 가게에서 15m 안에 황색선이 있거나 25m 안에 주정차 금지 구간이 있으면 그 과태료(4만 원)를 적습니다.</li>
         <li>분모는 언제나 위치를 확인한 가게입니다. 소방시설 자료는 서울에만 있고 횡단보도 자료는 일부 시군구에만 있어서 전국 숫자는 실제보다 적게 잡힙니다. 그래서 지역끼리 비율을 견주지 않고, 소방시설 자료까지 든 서울의 숫자만 따로 적습니다.</li>
       </ul>
 
@@ -96,7 +100,7 @@ export default function Page() {
           <tr><td><a href="https://data.seoul.go.kr/dataList/OA-21306/S/1/datasetView.do" target="_blank" rel="noopener">서울시 소방용수시설</a></td><td>{n(s.hydrant.used)}곳 · 서울 {s.covered.hydrant}개 구</td><td>{s.hydrant.newest}</td></tr>
           <tr><td><a href="https://www.data.go.kr/data/15012891/standard.do" target="_blank" rel="noopener">전국어린이보호구역표준데이터</a></td><td>{n(s.school.used)}곳</td><td>{s.school.oldest} ~ {s.school.newest}</td></tr>
           <tr><td><a href="https://www.data.go.kr/data/15012896/standard.do" target="_blank" rel="noopener">전국주차장정보표준데이터</a></td><td>{n(s.lot.used)}곳</td><td>{s.lot.oldest} ~ {s.lot.newest}</td></tr>
-          {L && <tr><td><a href="https://data.seoul.go.kr/dataList/OA-15537/S/1/datasetView.do" target="_blank" rel="noopener">서울시 차선 관련 정보</a></td><td>길가의 황색선 {n(L.lines)}개({n(L.km)}km). 실선 {n(L.stop)}개, 점선 {n(L.park)}개 · 서울</td><td>{L.asOf}</td></tr>}
+          {L?.sources.map(x => <tr key={x.name}><td><a href={x.link} target="_blank" rel="noopener">{x.title}</a></td><td>{x.kind === 'line' ? `길가의 황색선 ${n(x.lines)}개(실선 ${n(L.stop)}, 점선 ${n(L.park)})` : `주정차 금지 구간의 선 ${n(x.lines)}개`} · {x.name}</td><td>{x.asOf}</td></tr>)}
         </tbody>
       </table>
       <p>자료가 없는 지역에서는 그 항목을 ‘이 지역은 자료 없음’이라고 적습니다. 값을 지어내지 않습니다. 기준일이 1년 넘은 자료에는 ‘오래된 자료’를 붙입니다. 지도는 <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>과 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자의 자료입니다.</p>
@@ -105,7 +109,7 @@ export default function Page() {
       <ul>
         <li>상가정보에는 문을 닫았거나 옮긴 가게가 섞여 있습니다. 좌표는 건물 기준이라 문 자리와 수십 미터 다를 수 있습니다.</li>
         <li>실시간 단속, 빈자리, 가게 건물의 주차장은 모릅니다. 노면 표시와 표지판이 이 화면보다 우선입니다.</li>
-        <li>황색선 자료는 서울에만 있고 {L ? `${L.asOf.slice(0, 4)}년 ${+L.asOf.slice(5, 7)}월` : '몇 해 전'} 기준입니다. 그 뒤에 새로 그었거나 지운 선은 빠져 있습니다. 그 밖의 지역에서는 길가가 황색 실선인지 현장에서 확인해야 합니다.</li>
+        <li>황색선 자료는 서울에만 있고 {drawn.length ? ym(drawn[0].asOf) : '몇 해 전'} 기준입니다. 그 뒤에 새로 그었거나 지운 선은 빠져 있습니다. {zoned.length > 0 && `${zoned.map(x => x.name).join(', ')}는 금지 구간만 알고, 구간 밖 길가의 황색선은 모릅니다. `}그 밖의 지역에서는 길가가 황색 실선인지 현장에서 확인해야 합니다.</li>
         <li>지도의 길은 폭을 길의 종류로 어림해 그립니다. 그래서 노란 선이 그린 길의 가장자리와 조금 어긋나 보일 수 있습니다. 차가 선 자리의 값은 그 길가에서 6.5m 안에 나란히 놓인 선으로 정합니다. 한 줄 답은 가게에서 15m 안의 선으로 정해서, 차가 선 길가와 다른 쪽 길가의 선을 말할 수도 있습니다.</li>
         <li>이름이 같은 다른 가게로 잘못 맞춰질 수 있습니다. AI가 알려 준 주소와 상호가 함께 있는 가게 219곳을 견줘 보니 95%가 50m 안에서 일치했습니다.</li>
         <li>방문자의 검색어와 저장한 가게는 기기 밖으로 나가지 않습니다. 가입이 없습니다.</li>

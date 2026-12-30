@@ -44,7 +44,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: 원본 받기
-        run: gh release download "$RAW_TAG" -D raw -p "*.csv" -p shops.zip -p seoul_lanes.zip
+        run: gh release download "$RAW_TAG" -D raw -p "*.csv" -p shops.zip -p seoul_lanes.zip -p "*_nopark.zip" -p gwacheon_traffic.zip
       - name: 굽기
         run: |
           npm run -s bake:shops -- raw/shops.zip | tee -a "$GITHUB_STEP_SUMMARY"

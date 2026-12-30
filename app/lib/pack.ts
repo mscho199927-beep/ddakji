@@ -52,12 +52,12 @@ export async function gridAround(p: LngLat, radius: number) {
 }
 
 // 점 둘레의 황색선. 자료가 없는 지역이면 빈 목록이 온다. 묶음 파일을 받지 못해도 빈 목록으로 넘어간다(지도는 그대로 쓸 수 있다).
-export async function linesAround(p: LngLat, radius: number): Promise<{ lines: CurbLine[]; asOf: string }> {
+export async function linesAround(p: LngLat, radius: number): Promise<{ lines: CurbLine[]; asOf: string; src: string[] }> {
   try {
     const keys = lineCellsAround(p, radius);
     const cells = await Promise.all(keys.map(k => chunk<LineCell>('lines', k)));
     const lines = keys.flatMap((k, i) => unpackCell(k, cells[i])).filter(l => l.pts.some(q => meters(p, q) <= radius + LINE_PIECE));
     const asOf = cells.reduce((a, c) => (c?.asOf && (!a || c.asOf < a) ? c.asOf : a), '');
-    return { lines, asOf };
-  } catch { return { lines: [], asOf: '' }; }
+    return { lines, asOf, src: [...new Set(cells.flatMap(c => c?.src ?? []))] };
+  } catch { return { lines: [], asOf: '', src: [] }; }
 }
