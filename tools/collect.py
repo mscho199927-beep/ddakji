@@ -55,8 +55,25 @@ def seoul(seq, name):             # 서울 열린데이터광장의 파일 내�
     n, sec = save(urllib.request.urlopen(req, timeout=600), name)
     log.append('%s: 서울시 소방용수시설(파일 %s), %s바이트, %d초' % (name, seq, format(n, ','), sec))
 
+def seoul_page(arg, name):       # 서울 열린데이터광장: 자료 화면의 파일 목록에서 이름으로 골라 받는다. arg는 '자료 번호|파일 이름 무늬'
+    inf, want = arg.split('|')
+    page = 'https://data.seoul.go.kr/dataList/%s/S/1/datasetView.do' % inf
+    html = urllib.request.urlopen(urllib.request.Request(page, headers={'User-Agent': UA}), timeout=120).read().decode('utf-8', 'replace')
+    files = re.findall(r'<span title="([^"]+)" onclick="javascript:downloadFile\(\'(\d+)\'\)', html)
+    form = re.search(r'<form[^>]*name=["\']frmFile["\'][\s\S]*?</form>', html)
+    hidden = {}
+    for t in re.findall(r'<input[^>]*>', form.group(0) if form else ''):
+        k = re.search(r'name=["\']([^"\']+)', t); v = re.search(r'value=["\']([^"\']*)', t)
+        if k: hidden[k.group(1)] = v.group(1) if v else ''
+    title, seq = next((t, q) for t, q in files if re.search(want, t))
+    req = urllib.request.Request('https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do?&useCache=false', data=urllib.parse.urlencode(dict(hidden, seq=seq)).encode(), headers={'User-Agent': UA, 'Referer': page})
+    n, sec = save(urllib.request.urlopen(req, timeout=900), name)
+    if open(os.path.join(out, name), 'rb').read(2) != b'PK': raise RuntimeError('zip 파일이 아니다')
+    log.append('%s: 서울시 %s (%s), %s바이트, %d초' % (name, inf, title, format(n, ','), sec))
+
 JOBS = [(std_data, '15012896', 'parking.csv'), (std_data, '15012891', 'schoolzone.csv'), (std_data, '15028201', 'crosswalk.csv'),
-        (file_data, '15067528', 'busstop.csv'), (seoul, '6', 'seoul_hydrant.csv'), (file_data, '15083033', 'shops.zip')]
+        (file_data, '15067528', 'busstop.csv'), (seoul, '6', 'seoul_hydrant.csv'), (file_data, '15083033', 'shops.zip'),
+        (seoul_page, 'OA-15537|\\.zip$', 'seoul_lanes.zip')]      # 서울시 차선 관련 정보: 길가의 황색선(주차 금지, 주정차 금지)
 only = sys.argv[2].split(',') if len(sys.argv) > 2 else None
 for fn, a, name in JOBS:
     if only and name not in only: continue

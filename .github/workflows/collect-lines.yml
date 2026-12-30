@@ -1,0 +1,34 @@
+# 길가의 황색선 자료(서울시 차선 관련 정보)를 받아 원본 Release 에 더한다.
+# collect-data 는 모든 원본을 새로 받아 새 Release 를 만든다. 이것은 황색선 파일 하나만 받아 이미 있는 원본 Release 에 올린다.
+# 끝나면 bake-data 가 이어서 묶음 파일을 다시 굽는다.
+name: collect-lines
+on:
+  workflow_dispatch:
+    inputs:
+      raw_tag:
+        description: "원본을 둔 Release 이름"
+        default: "raw-20261230"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/collect-lines.yml"
+permissions:
+  contents: write
+defaults:
+  run:
+    shell: bash
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RAW_TAG: ${{ inputs.raw_tag || 'raw-20261230' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/collect.py raw seoul_lanes.zip | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: |
+          cd raw
+          [ -f seoul_lanes.zip ] || { echo "::error::seoul_lanes.zip 을 받지 못했다"; exit 1; }
+          echo "- seoul_lanes.zip: $(unzip -l seoul_lanes.zip | tail -1), sha256 $(sha256sum seoul_lanes.zip | cut -d' ' -f1)" >> "$GITHUB_STEP_SUMMARY"
+          gh release upload "$RAW_TAG" seoul_lanes.zip --clobber
