@@ -9,7 +9,7 @@ export const MAP_RADIUS = 150;   // 지도에 보여 주는 범위
 export const LOT_RADIUS = 600;   // 주차장을 찾는 범위
 
 export type Zone = { k: ZoneKind; p: LngLat; n?: string };
-export type Lot = { p: LngLat; n: string; pub: 0 | 1; fee: number | null; hours: string };
+export type Lot = { p: LngLat; n: string; pub: 0 | 1; fee: number | null; hours: string; street?: 0 | 1; slots?: number };   // street: 길가에 줄지어 대는 노상 주차장. 자료에는 점 하나만 있다
 export type Hit = { k: ZoneKind; gap: number; p: LngLat; n?: string };
 
 export function unpack(cells: (GridCell | undefined)[]) {
@@ -20,7 +20,7 @@ export function unpack(cells: (GridCell | undefined)[]) {
     for (const [lng, lat] of c.cross) zones.push({ k: 'cross', p: [lng, lat] });
     for (const [lng, lat] of c.hydrant) zones.push({ k: 'hydrant', p: [lng, lat] });
     for (const [lng, lat, n] of c.school) zones.push({ k: 'school', p: [lng, lat], n });
-    for (const [lng, lat, n, pub, fee, hours] of c.lot) lots.push({ p: [lng, lat], n, pub, fee, hours });
+    for (const [lng, lat, n, pub, fee, hours, street, slots] of c.lot) lots.push({ p: [lng, lat], n, pub, fee, hours, street: street ?? 0, slots: slots ?? 0 });
     for (const [k, v] of Object.entries(c.asOf)) if (!asOf[k] || v < asOf[k]) asOf[k] = v;
   }
   return { zones, lots, asOf };

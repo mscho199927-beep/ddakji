@@ -178,7 +178,7 @@ export default function StoreView({ data }: { data: StoreData }) {
             {(pinning || !moved) && <p className="map-hint">{pinning ? '가게 문 자리를 눌러 주세요' : '지도를 누르면 차가 그리로 가요'}</p>}
           </>)}
         </div>
-        <p className="legend"><span><i className="dot z" />빨간 띠는 1분만 세워도 신고되는 길가</span><span><i className="dot p" />초록 네모는 주차장</span>{zones.some(z => z.k === 'school') && <span><i className="dot s" />점선 안은 어린이 보호구역 근처</span>}</p>
+        <p className="legend"><span><i className="dot z" />빨간 띠는 1분만 세워도 신고되는 길가</span><span><i className="dot p" />초록은 주차장</span>{zones.some(z => z.k === 'school') && <span><i className="dot s" />점선 안은 어린이 보호구역 근처</span>}</p>
         <p className="sr" aria-live="polite">{carSay}</p>
 
         {data.big && !pin && <button className="nudge" onClick={startPin}><span><b>가게가 많은 큰 건물이에요</b><small>문 자리를 찍으면 더 정확해져요</small></span><Icon name="right" size={18} /></button>}
@@ -187,7 +187,7 @@ export default function StoreView({ data }: { data: StoreData }) {
           <p className="label">대신 여기에 대세요</p>
           {best ? (<>
             <h2 className="h-read">{lotName(best.n)}</h2>
-            <p className="sub">걸어서 {walkMin(best.d)}분 · {feeText(best.fee)} · {best.pub ? '공영' : '민영'}</p>
+            <p className="sub">걸어서 {walkMin(best.d)}분 · {feeText(best.fee)} · {best.pub ? '공영' : '민영'}{best.street ? ' · 길가에 대는 노상 주차장' : ''}</p>
             {!mapFail && <button className="pill gap" onClick={() => showLot(best)}><Icon name="car" size={18} />차를 여기로 보내 보기</button>}
           </>) : loading ? <p className="sub">주차장을 찾는 중이에요</p> : (<>
             <h2 className="h-read">가까운 주차장 자료가 없어요</h2>
@@ -242,7 +242,7 @@ export default function StoreView({ data }: { data: StoreData }) {
               {lots.map(l => (
                 <li key={`${l.n}${l.d}`}>
                   <span className="ic"><Icon name="parking" size={20} /></span>
-                  <span><b>{lotName(l.n)}</b><small>{l.pub ? '공영' : '민영'} · {feeText(l.fee)} · 걸어서 {walkMin(l.d)}분{l.hours && l.hours !== '~' ? ` · 평일 ${l.hours}` : ''}</small></span>
+                  <span><b>{lotName(l.n)}</b><small>{l.pub ? '공영' : '민영'}{l.street ? ' 노상' : ''} · {feeText(l.fee)} · 걸어서 {walkMin(l.d)}분{l.hours && l.hours !== '~' ? ` · 평일 ${l.hours}` : ''}</small></span>
                   <a className="end" href={kakaoRoute(lotName(l.n), l.p[0], l.p[1])} target="_blank" rel="noopener">길찾기</a>
                 </li>
               ))}

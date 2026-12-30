@@ -78,7 +78,7 @@ for (const st of stores.values()) {
   st.cover = cover[p.sgg] ?? {};
   st.asOf = asOf;
   st.zones = hitsAt(here, zones, MAP_RADIUS).map(h => ({ k: h.k, p: h.p, n: h.n }));
-  st.lots = lotsNear(here, lots).map(l => ({ p: l.p, n: l.n, pub: l.pub, fee: l.fee, hours: l.hours, d: Math.round(l.d) }));
+  st.lots = lotsNear(here, lots).map(l => ({ p: l.p, n: l.n, pub: l.pub, fee: l.fee, hours: l.hours, street: l.street, slots: l.slots, d: Math.round(l.d) }));
   st.door = d.hit ? { amount: amount(d.hit.k), kind: d.hit.k, gap: Math.round(d.hit.gap), school: !!d.school && d.hit.k !== 'school' } : { amount: 0, kind: null, school: false };
   if (d.sure) { near++; for (const l of mine) byLeaf[l].near++; nearByKind[d.sure.k] = (nearByKind[d.sure.k] ?? 0) + 1; }
 }

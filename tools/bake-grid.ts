@@ -75,7 +75,8 @@ load('lot', 'parking.csv', 'utf-8', '데이터기준일자', (r, h, lng, lat) =>
     if (fee !== null && fee > 100000) fee = null;
     if (fee !== null) fee = Math.round(fee);
   }
-  return [lng, lat, r[h['주차장명']], r[h['주차장구분']] === '공영' ? 1 : 0, fee, `${r[h['평일운영시작시각']]}~${r[h['평일운영종료시각']]}`];
+  const slots = Math.max(0, Math.round(num(r[h['주차구획수']]) ?? 0));
+  return [lng, lat, r[h['주차장명']], r[h['주차장구분']] === '공영' ? 1 : 0, fee, `${r[h['평일운영시작시각']]}~${r[h['평일운영종료시각']]}`, r[h['주차장유형']] === '노상' ? 1 : 0, slots];
 });
 
 const pack = new PackWriter();

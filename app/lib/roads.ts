@@ -1,12 +1,17 @@
 // 길 위에서 하는 계산: 가장 가까운 길, 길을 따라가는 경로, 금지 구역을 길 따라 그리는 띠.
 // 좌표는 모두 가게를 원점으로 한 미터다(x는 동쪽, y는 북쪽).
 export type XY = [number, number];
-export type Road = { pts: XY[]; cls: string; lift?: boolean };          // lift: 다리나 굴. 겹쳐 보여도 다른 길과 만나지 않는다
+export type Road = { pts: XY[]; cls: string; lift?: boolean; one?: 1 | -1 };   // lift: 다리나 굴. 겹쳐 보여도 다른 길과 만나지 않는다. one: 일방통행(1은 점의 차례대로, -1은 거꾸로)
 export type OnRoad = { p: XY; road: number; seg: number; t: number; d: number };   // seg번째 꼭짓점으로 끝나는 선분 위, t는 0~1
 
 // 길의 폭(m). 지도에 그리는 폭과 띠의 폭이 함께 쓴다.
 export const ROAD_WIDTH: Record<string, number> = { motorway: 24, trunk: 22, primary: 20, secondary: 15, tertiary: 11, minor: 7.5, service: 5, track: 4 };
-export const widthOf = (cls: string) => ROAD_WIDTH[cls] ?? 7.5;
+// 큰길의 일방통행 줄은 가운데가 나뉜 길의 한쪽 차로다. 폭은 그 길의 0.6배로 보고, 차는 달리는 방향의 오른쪽(바깥쪽) 길가에만 세운다.
+export const SPLIT = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'];
+export const SPLIT_WIDTH = 0.6;
+export const isHalf = (r: Road) => !!r.one && SPLIT.includes(r.cls);
+export const widthOf = (r: Road) => (ROAD_WIDTH[r.cls] ?? 7.5) * (isHalf(r) ? SPLIT_WIDTH : 1);
+export const curbSide = (r: Road): 1 | -1 | 0 => (isHalf(r) ? (r.one === 1 ? -1 : 1) : 0);   // 세울 수 있는 쪽. +1은 점 차례의 왼쪽, 0은 양쪽
 
 const dist = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const lerp = (a: XY, b: XY, t: number): XY => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -246,7 +251,7 @@ export const curbOffset = (W: number) => W / 2 - stripWidth(W) / 2;     // 길�
 export type Strip = { line: XY[]; half: number; poly: XY[] };           // line은 띠의 가운데 줄, half는 폭의 절반
 export type Band = { strips: Strip[]; mid: XY; road: number; bars: XY[][] };   // mid는 말풍선을 붙일 자리, bars는 횡단보도 줄무늬
 // 구역의 점 z에서 가장 가까운 길에 띠를 만든다. r은 법이 정한 거리.
-// whole(횡단보도)이면 길 전체를 앞뒤 r만큼 덮는다.
+// whole(횡단보도)이면 길 전체를 앞뒤 r만큼 덮는다. 띠가 하나도 없는 결과(strips가 빈 것)는 길가에 그릴 것이 없다는 뜻이다.
 // 아니면(정류소, 소방시설) 시설이 있는 쪽 길가에 붙이고, 길이 좁아 건너편 길가도 r 안에 들면 건너편에도 그만큼 붙인다.
 export function bandFor(roads: Road[], z: XY, r: number, whole: boolean, reach = 25): Band | null {
   const o = nearestOnRoads(roads, z, reach);
@@ -265,7 +270,7 @@ export function bandFor(roads: Road[], z: XY, r: number, whole: boolean, reach =
     return [...walk(o.seg - 1, -1).reverse(), o.p, ...walk(o.seg, 1)];
   };
   const ok = (line: XY[]) => line.length >= 2 && pathLength(line) >= 1;
-  const W = widthOf(roads[o.road].cls), a = pts[o.seg - 1], b = pts[o.seg];
+  const W = widthOf(roads[o.road]), a = pts[o.seg - 1], b = pts[o.seg];
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len;   // 길의 왼쪽을 보는 방향
   if (whole) {
     const line = piece(r);
@@ -275,10 +280,12 @@ export function bandFor(roads: Road[], z: XY, r: number, whole: boolean, reach =
     return { strips: [{ line, half: W / 2, poly: ribbon(line, W / 2) }], mid: o.p, road: o.road, bars };
   }
   const f = (z[0] - o.p[0]) * nx + (z[1] - o.p[1]) * ny, side = f < 0 ? -1 : 1;                                // 시설이 길의 왼쪽이면 +1
+  const only = curbSide(roads[o.road]);
+  if (only && side !== only) return { strips: [], mid: o.p, road: o.road, bars: [] };                         // 가운데 분리대 쪽에 있는 시설. 길가에는 띠가 없다
   const w = stripWidth(W), lat = curbOffset(W), far = Math.min(Math.abs(f), W / 2 + 1);                       // 길 밖 멀리 찍힌 점은 길가에 있는 것으로 본다
   const halfLen = (d: number) => Math.sqrt(Math.max(0, r * r - Math.max(0, d - 1) ** 2));                     // 시설에서 옆으로 d 떨어진 줄에서 금지인 길이의 절반. 차의 폭 절반(1m)만큼은 봐준다
   const strips: Strip[] = [];
-  for (const [sgn, d] of [[side, Math.abs(far - lat)], [-side, far + lat]]) {
+  for (const [sgn, d] of only ? [[side, Math.abs(far - lat)]] : [[side, Math.abs(far - lat)], [-side, far + lat]]) {
     const h = halfLen(d);
     if (h < 1.5) continue;
     const mid = piece(h);
@@ -286,6 +293,19 @@ export function bandFor(roads: Road[], z: XY, r: number, whole: boolean, reach =
   }
   if (!strips.length) return null;
   return { strips, mid: [o.p[0] + nx * side * lat, o.p[1] + ny * side * lat], road: o.road, bars: [] };
+}
+// 점 z에서 가장 가까운 길의 양쪽 길가(가운데가 나뉜 큰길이면 바깥쪽만)를 따라 앞뒤 half만큼의 띠. 노상 주차장을 그릴 때 쓴다.
+export function curbStrips(roads: Road[], z: XY, half: number, reach = 40): Strip[] {
+  const o = nearestOnRoads(roads, z, reach);
+  if (!o) return [];
+  const road = roads[o.road], total = pathLength(road.pts);
+  let at = 0;
+  for (let i = 1; i < o.seg; i++) at += dist(road.pts[i - 1], road.pts[i]);
+  at += dist(road.pts[o.seg - 1], o.p);
+  const mid = cut(road.pts, Math.max(0, at - half), Math.min(total, at + half));
+  if (mid.length < 2 || pathLength(mid) < 4) return [];
+  const W = widthOf(road), w = stripWidth(W), lat = curbOffset(W), only = curbSide(road);
+  return (only ? [only] : [1, -1]).map(sgn => ({ line: offsetLine(mid, sgn * lat), half: w / 2, poly: ribbon(mid, w / 2, sgn * lat) }));
 }
 // 그 자리에 세운 차가 띠에 걸리는가
 export function onBand(b: Band, p: XY, tol = 0.9) {

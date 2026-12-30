@@ -18,7 +18,7 @@ export type GridCell = {
   cross: [lng: number, lat: number][];
   hydrant: [lng: number, lat: number][];
   school: [lng: number, lat: number, name: string][];
-  lot: [lng: number, lat: number, name: string, pub: 0 | 1, fee2h: number | null, hours: string][];
+  lot: [lng: number, lat: number, name: string, pub: 0 | 1, fee2h: number | null, hours: string, street?: 0 | 1, slots?: number][];   // street: 노상(길가) 주차장, slots: 주차 구획 수
 };
 
 // regions.json
