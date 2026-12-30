@@ -36,7 +36,7 @@ export default async function Page({ params }: Props) {
       <ul className="rows gap-l">
         {qs.map(q => <Row key={q.slug} href={qPath(q.slug)} title={q.region.name} sub={`추천 가게 ${q.stores.length}곳`} />)}
       </ul>
-      <SourceLine week={d.week} note={`질문 ${f.questions}개의 답 ${f.answers.toLocaleString()}편 가운데 ${f.park}편이 주차를 말했고, 주정차 금지를 말한 답은 ${f.ban}편이에요`} />
+      <SourceLine week={d.week} note={`질문 ${f.questions}개에 AI가 추천한 ${f.answers.toLocaleString()}번 가운데 ${f.park}번은 주차를 말했고, 주차 금지 구역을 알려 준 것은 ${f.ban}번이에요`} />
       <Notice>업종은 GenRank.com이 지역 질문을 나눈 묶음입니다. <a href={`https://www.genrank.com/ko-kr/c/${key}`} target="_blank" rel="noopener">GenRank.com에서 이 업종 보기</a></Notice>
     </main>
   );

@@ -153,7 +153,7 @@ export default function DoorMap(props: Props) {
     zones.forEach((z, i) => {
       if (!ONE_MINUTE.includes(z.k)) return;
       const b = st.current.bands[i];
-      const on = b ? onBand(b, q) : !st.current.roads.length && meters(p, z.p) <= RADIUS[z.k];          // 길을 하나도 못 받았을 때만 원으로 본다
+      const on = b ? onBand(b, q) : st.current.locked && !st.current.roads.length && meters(p, z.p) <= RADIUS[z.k];   // 길을 하나도 못 받았을 때만 원으로 본다
       if (on && (best < 0 || amount(z.k, cond) > amount(zones[best].k, cond))) best = i;
     });
     if (best >= 0) return { zone: zones[best].k, lot: null, i: best };
@@ -222,7 +222,7 @@ export default function DoorMap(props: Props) {
     const s = st.current; clearTips();
     if (!s.map || !s.ml || !s.pos || now.current.free) return;
     const { zones, lots } = now.current, here = s.pos, picked: LngLat[] = [];
-    const near = zones.map((z, i) => ({ z, i })).filter(o => ONE_MINUTE.includes(o.z.k) && o.i !== h.i && (s.roads.length ? !!s.bands[o.i]?.strips.length : true)).map(o => ({ ...o, at: zoneAt(o.i) })).map(o => ({ ...o, d: meters(here, o.at) })).filter(o => o.d <= TIP_NEAR).sort((a, b) => a.d - b.d);
+    const near = zones.map((z, i) => ({ z, i })).filter(o => ONE_MINUTE.includes(o.z.k) && o.i !== h.i && (s.roads.length ? !!s.bands[o.i]?.strips.length : s.locked)).map(o => ({ ...o, at: zoneAt(o.i) })).map(o => ({ ...o, d: meters(here, o.at) })).filter(o => o.d <= TIP_NEAR).sort((a, b) => a.d - b.d);
     for (const o of near) {
       if (picked.length >= 2) break;
       if (picked.some(p => meters(p, o.at) < 16)) continue;
@@ -364,7 +364,7 @@ export default function DoorMap(props: Props) {
     zones.forEach((z, i) => {
       if (!ONE_MINUTE.includes(z.k)) { school.push(poly(circle(z.p, RADIUS[z.k], 48), {})); return; }
       const b = s.bands[i], h = amount(z.k, cond) * M_PER_10K;
-      if (!b) { if (!s.roads.length) sure.push(poly(circle(z.p, RADIUS[z.k], 32), { i, h, o: 0.55 })); return; }   // 길가에 닿지 않는 시설(길 한가운데, 건물 안)은 그리지 않는다. 길을 하나도 못 받았을 때만 원으로 그린다
+      if (!b) { if (s.locked && !s.roads.length) sure.push(poly(circle(z.p, RADIUS[z.k], 32), { i, h, o: 0.55 })); return; }   // 길가에 닿지 않는 시설(길 한가운데, 건물 안)은 그리지 않는다. 길을 하나도 못 받았을 때만 원으로 그린다
       for (const strip of b.strips) sure.push(poly(strip.poly.map(ll), { i, h, o: z.k === 'cross' ? 0.5 : 0.92 }));
       for (const bar of b.bars) bars.push(poly(bar.map(ll), {}));
     });
@@ -519,7 +519,7 @@ export default function DoorMap(props: Props) {
             for (const part of parts) { const pts = part.map(c => toXY(center, c as LngLat)); if (pts.some(([x, y]) => Math.abs(x) < REACH && Math.abs(y) < REACH)) raw.push({ pts, cls, lift: f.properties?.brunnel === 'bridge' || f.properties?.brunnel === 'tunnel', one: f.properties?.oneway === 1 ? 1 : f.properties?.oneway === -1 ? -1 : undefined }); }
           }
           useRoads(raw);
-          if (map.areTilesLoaded()) { s.locked = true; if (!s.pos) parkAtShop(); }              // 길을 하나도 못 받았으면 가게 자리에 세워 둔다
+          if (map.areTilesLoaded()) { s.locked = true; if (!s.roads.length) drawZones(); if (!s.pos) parkAtShop(); }   // 길을 하나도 못 받았으면 구역을 원으로 그리고 차는 가게 자리에 세워 둔다
         });
         map.on('rotate', spin);
         map.on('move', dodge);

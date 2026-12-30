@@ -295,9 +295,15 @@ export function bandFor(roads: Road[], z: XY, r: number, whole: boolean, reach =
   return { strips, mid: [o.p[0] + nx * side * lat, o.p[1] + ny * side * lat], road: o.road, bars: [] };
 }
 // 점 z에서 가장 가까운 길의 양쪽 길가(가운데가 나뉜 큰길이면 바깥쪽만)를 따라 앞뒤 half만큼의 띠. 노상 주차장을 그릴 때 쓴다.
+// 자료의 점은 길모퉁이에 찍힌 것이 많다. 그래서 25m 안에 길이 여럿이면 가장 넓은 길을 고른다(노상 주차장은 큰길 쪽에 있다).
 export function curbStrips(roads: Road[], z: XY, half: number, reach = 40): Strip[] {
-  const o = nearestOnRoads(roads, z, reach);
+  let o = nearestOnRoads(roads, z, reach);
   if (!o) return [];
+  for (let r = 0; r < roads.length; r++) {
+    if (widthOf(roads[r]) <= widthOf(roads[o.road])) continue;
+    const n = nearestOnRoads([roads[r]], z, 25);
+    if (n) o = { ...n, road: r };
+  }
   const road = roads[o.road], total = pathLength(road.pts);
   let at = 0;
   for (let i = 1; i < o.seg; i++) at += dist(road.pts[i - 1], road.pts[i]);

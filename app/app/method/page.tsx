@@ -23,36 +23,39 @@ export default function Page() {
 
       <h2>지도 읽는 법</h2>
       <ul>
-        <li>길 위의 빨간 띠는 1분만 세워도 신고되는 자리입니다(버스정류소 10m, 횡단보도와 소방시설 5m). [입체]를 누르면 과태료만큼 솟습니다. 1만 원에 2.4m입니다. 가까운 길을 찾지 못한 구역은 원으로 그립니다.</li>
-        <li>지도를 누르면 파란 차가 그 자리까지 길을 따라 갑니다. 차를 끌면 길에 붙어 따라옵니다. 빨간 띠 위에 서면 차 위에 딱지가 붙습니다. 화살표 키로는 6m씩 움직입니다.</li>
-        <li>초록 P는 공공 자료에 있는 주차장입니다. 2시간 요금을 적습니다.</li>
-        <li>점선 원 안은 어린이 보호구역일 수 있는 곳입니다. 경계 자료가 없어서 시설에서 100m로 어림합니다.</li>
-        <li>지도를 가로로 끌면 돌아갑니다. 가게에서 사방 110m를 보여 줍니다.</li>
+        <li><b>빨간 띠</b>는 1분만 세워도 신고되는 길가입니다. 시설이 있는 쪽 길가에 그립니다(버스정류소 앞뒤 10m, 소방시설 앞뒤 5m). 횡단보도는 길을 가로지르는 줄무늬입니다. [입체]를 누르면 과태료만큼 솟습니다(1만 원에 2.4m).</li>
+        <li>지도를 누르면 <b>파란 차</b>가 길을 따라 가서 그쪽 길가에 섭니다. 선 뒤에 그 자리의 값이 차 위에 붙습니다. 딱지(과태료), ‘과태료 구역 아님’, 주차장 요금 가운데 하나입니다. 차를 끌어도 되고 화살표 키로 6m씩 옮겨도 됩니다.</li>
+        <li>금액은 선 차 가까이에 있는 구역에만 적습니다. 마우스를 올려도 보입니다.</li>
+        <li><b>초록 네모</b>는 주차장, <b>길가의 초록 띠</b>는 길가에 줄지어 대는 노상 주차장입니다. 공공 자료에 점 하나와 구획 수만 있어서 크기와 길이는 어림한 것입니다.</li>
+        <li><b>점선 원</b> 안은 어린이 보호구역 근처입니다. 구역의 경계 자료가 없어서 시설에서 100m를 그립니다.</li>
+        <li>+, − 단추나 마우스 휠, 두 손가락으로 지도를 키우고 줄입니다. 처음에는 가게에서 사방 70m를 보여 줍니다. 가게에서 150m 밖은 금지 구역을 살펴보지 않은 곳이라 흐리게 덮습니다.</li>
+        <li>길 한가운데나 건물 안에 있어 길가에 닿지 않는 시설은 지도에 그리지 않고 ‘주변 금지 구역’ 목록에만 적습니다.</li>
       </ul>
-      <p style={{ display: 'flex', gap: 14, alignItems: 'center', marginTop: 16 }}><Ticket door={4} /><Ticket door={0} /><Ticket door={null} /><span>값 있음 · 가까운 금지 구역 없음 · 위치 확인 안 됨</span></p>
+      <p style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', marginTop: 16 }}><Ticket door={4} /><Ticket door={12} maybe /><Ticket door={0} /><Ticket door={null} /></p>
+      <p className="small">과태료 자리 있음 · 근처에 어린이 보호구역(구역 안이면 그 금액) · 가까운 금지 구역 없음 · 위치 확인 안 됨</p>
 
       <h2 id="genrank">GenRank.com에서 받는 것</h2>
-      <p>GenRank.com은 매주 AI {d.models.length}곳({d.models.map(m => m.name).join(', ')})에 같은 질문을 하고 답을 기록합니다. 딱지 값은 그 가운데 지역 {d.regions.length}곳의 {d.leaves.map(l => l.name).join('·')} 질문 {f.questions}개를 API로 받아, 화면에 쓰는 것만 추려 주마다 저장합니다.</p>
+      <p>GenRank.com은 매주 AI {d.models.length}곳({d.models.map(m => m.name).join(', ')})에 같은 질문을 하고 대답을 기록합니다. 딱지 값은 그 가운데 지역 {d.regions.length}곳의 {d.leaves.map(l => l.name).join('·')} 질문 {f.questions}개를 API로 받아, 화면에 쓰는 것만 추려 주마다 저장합니다.</p>
       <table>
         <tbody>
           <tr><th>화면의 값</th><th>GenRank.com API 항목</th></tr>
           <tr><td>가게 이름, 가게 원본 주소</td><td>responses[].entities[].name, .slug</td></tr>
           <tr><td>AI {d.models.length}곳 중 n곳</td><td>그 가게가 entities[]에 든 responses[]의 수</td></tr>
           <tr><td>AI 이름</td><td>models[].name</td></tr>
-          <tr><td>답에서 말한 순서</td><td>responses[].entities[].rank</td></tr>
+          <tr><td>AI가 말한 순서</td><td>responses[].entities[].rank</td></tr>
           <tr><td>가게를 말한 구절, 주차 구절</td><td>responses[].response_text에서 120자 안으로 뽑음</td></tr>
-          <tr><td>최근 4주 답 24편 중 m편</td><td>cells_4w.cells[]의 trials, mentions</td></tr>
+          <tr><td>최근 4주 동안 추천한 횟수</td><td>cells_4w.cells[]의 trials, mentions</td></tr>
           <tr><td>질문 문장, 측정 주</td><td>question.text, week_start, responses[].measured_at</td></tr>
           <tr><td>네이버 지도 링크</td><td>responses[].citations[] 가운데 제목이 가게 이름과 같은 것</td></tr>
         </tbody>
       </table>
-      <p>가게의 순서는 AI가 답에서 말한 순서이고 품질 순위가 아닙니다. ‘AI n곳’은 이번 주 답에서 센 값입니다.</p>
+      <p>가게의 순서는 AI가 말한 순서이고 품질 순위가 아닙니다. ‘AI n곳’은 이번 주 대답에서 센 값입니다.</p>
       <SourceLine week={d.week} />
 
       <h2 id="place">가게 위치를 정하는 방법</h2>
       <p>GenRank.com의 자료에는 주소가 없습니다. 그래서 세 가지로 위치를 정합니다. 이번 주에는 AI가 추천한 가게 {n(f.stores)}곳 가운데 {n(f.placed)}곳({Math.round((f.placed / f.stores) * 100)}%)의 위치를 정했습니다.</p>
       <ul>
-        <li><b>답에 적힌 주소</b>: AI가 답에서 가게 이름 바로 뒤에 주소를 적었고, 그 주소가 상가정보에 있는 건물이면 그 건물의 좌표를 씁니다.</li>
+        <li><b>AI가 알려 준 주소</b>: AI가 가게 이름 바로 뒤에 주소를 적었고, 그 주소가 상가정보에 있는 건물이면 그 건물의 좌표를 씁니다.</li>
         <li><b>상호</b>: 그 지역의 음식 업종 가게 가운데 상호가 같은 곳이 한 곳뿐이면 그 좌표를 씁니다. 지점 이름이 있으면 지점까지 맞을 때만 씁니다.</li>
         <li><b>사람이 고른 자리</b>: 후보가 여럿이면 고르게 하고, 고른 자리는 그 기기에만 기억합니다.</li>
       </ul>
@@ -65,17 +68,17 @@ export default function Page() {
           <tr><td>버스정류소</td><td>정류소 점에서 10m</td><td>4만 / 5만 원</td></tr>
           <tr><td>횡단보도</td><td>횡단보도 점에서 5m</td><td>4만 / 5만 원</td></tr>
           <tr><td>소방시설</td><td>소방용수시설 점에서 5m</td><td>8만 / 9만 원</td></tr>
-          <tr><td>어린이 보호구역</td><td>시설 점에서 100m, ‘일 수 있음’</td><td>12만 / 13만 원 (8~20시)</td></tr>
+          <tr><td>어린이 보호구역</td><td>시설 점에서 100m, ‘근처’로만 표시</td><td>12만 / 13만 원 (8~20시)</td></tr>
         </tbody>
       </table>
-      <p>같은 자리에 2시간 넘게 세우면 1만 원이 더해집니다. 어린이 보호구역은 경계 자료가 없어서 ‘일 수 있음’으로만 말하고, 8~20시 밖에는 일반 금액으로 셉니다. 소방시설 8만 원은 안전표지가 있는 곳의 금액입니다. 금액은 도로교통법 시행령의 과태료 기준이고({FINES_AS_OF}부터 적용된 표), <a href="https://www.geumcheon.go.kr/portal/contents.do?key=235" target="_blank" rel="noopener">금천구청의 과태료 표</a>와 <a href="https://www.law.go.kr/LSW/flDownload.do?flSeq=94788209" target="_blank" rel="noopener">시행령 별표</a>에서 옮겼습니다. 교차로 모퉁이 5m 안과 인도 위도 금지지만 좌표 자료가 없어 지도에 그리지 못합니다.</p>
+      <p>같은 자리에 2시간 넘게 세우면 1만 원이 더해집니다. 어린이 보호구역은 경계 자료가 없어서 ‘근처’라고만 말하고(구역 안이면 그 금액), 8~20시 밖에는 일반 금액으로 셉니다. 소방시설 8만 원은 안전표지가 있는 곳의 금액입니다. 금액은 도로교통법 시행령의 과태료 기준이고({FINES_AS_OF}부터 적용된 표), <a href="https://www.geumcheon.go.kr/portal/contents.do?key=235" target="_blank" rel="noopener">금천구청의 과태료 표</a>와 <a href="https://www.law.go.kr/LSW/flDownload.do?flSeq=94788209" target="_blank" rel="noopener">시행령 별표</a>에서 옮겼습니다. 교차로 모퉁이 5m 안과 인도 위도 금지지만 좌표 자료가 없어 지도에 그리지 못합니다.</p>
 
-      <h2 id="count">이번 주 숫자를 세는 방법</h2>
+      <h2 id="count">리포트의 숫자를 세는 방법</h2>
       <ul>
-        <li><b>주차를 말한 답</b>: 답 원문에 ‘주차’, ‘발레’, ‘파킹’이 든 답. 이번 주 {n(f.answers)}편 가운데 {n(f.park)}편.</li>
-        <li><b>금지를 말한 답</b>: ‘주정차’, ‘과태료’, ‘단속’, ‘불법 주차’, ‘견인’이 든 답. 이번 주 {f.ban}편.</li>
-        <li><b>1분 단속 구역이 있는 가게</b>: 위치를 정한 가게 가운데, 건물 좌표에서 구역 점까지의 거리에서 반경을 뺀 값이 30m 이하인 버스정류소·횡단보도·소방시설이 있는 가게. 이번 주 {n(f.placed)}곳 가운데 {n(f.near)}곳.</li>
-        <li>분모는 언제나 위치를 정한 가게입니다. 소방시설 자료는 서울에만 있고 횡단보도 자료는 일부 시군구에만 있어서, 지역끼리 비율을 견주지 않습니다.</li>
+        <li><b>AI가 주차를 말한 횟수</b>: AI의 대답 원문에 ‘주차’, ‘발레’, ‘파킹’이 든 것. 이번 주 {n(f.answers)}번 가운데 {n(f.park)}번.</li>
+        <li><b>주차 금지 구역을 알려 준 횟수</b>: ‘주정차’, ‘과태료’, ‘단속’, ‘불법 주차’, ‘견인’이 든 것. 이번 주 {f.ban}번.</li>
+        <li><b>과태료 자리가 있는 가게</b>: 위치를 확인한 가게 가운데, 건물 좌표에서 구역 점까지의 거리에서 반경을 뺀 값이 30m 이하인 버스정류소·횡단보도·소방시설이 있는 가게. 이번 주 {n(f.placed)}곳 가운데 {n(f.near)}곳.</li>
+        <li>분모는 언제나 위치를 확인한 가게입니다. 소방시설 자료는 서울에만 있고 횡단보도 자료는 일부 시군구에만 있어서 전국 숫자는 실제보다 적게 잡힙니다. 그래서 지역끼리 비율을 견주지 않고, 소방시설 자료까지 든 서울의 숫자만 따로 적습니다.</li>
       </ul>
 
       <h2 id="data">공공 자료와 기준일</h2>
@@ -96,7 +99,7 @@ export default function Page() {
       <ul>
         <li>상가정보에는 문을 닫았거나 옮긴 가게가 섞여 있습니다. 좌표는 건물 기준이라 문 자리와 수십 미터 다를 수 있습니다.</li>
         <li>실시간 단속, 빈자리, 가게 건물의 주차장은 모릅니다. 노면의 황색 선과 표지가 이 화면보다 우선입니다.</li>
-        <li>이름이 같은 다른 가게로 잘못 맞춰질 수 있습니다. 답의 주소와 상호가 함께 있는 가게 219곳을 견줘 보니 95%가 50m 안에서 일치했습니다.</li>
+        <li>이름이 같은 다른 가게로 잘못 맞춰질 수 있습니다. AI가 알려 준 주소와 상호가 함께 있는 가게 219곳을 견줘 보니 95%가 50m 안에서 일치했습니다.</li>
         <li>방문자의 검색어와 저장한 가게는 기기 밖으로 나가지 않습니다. 가입이 없습니다.</li>
       </ul>
 

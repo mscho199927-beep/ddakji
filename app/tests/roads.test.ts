@@ -119,7 +119,9 @@ describe('금지 구역 띠', () => {
     expect(lane).toHaveLength(2);
     expect(pathLength(lane[0].line)).toBeCloseTo(40);
     expect(lane.map(s => Math.round(s.line[0][1] * 10) / 10).sort((p, q) => p - q)).toEqual([-curbOffset(20), curbOffset(20)]);
-    expect(curbStrips(tee, [5, 60], 20)).toHaveLength(0);                       // 가까운 길이 없다
+    expect(curbStrips(tee, [5, 60], 20)).toHaveLength(0);
+    const corner = curbStrips(tee, [52, 12], 20);                                // 골목에 더 가깝지만 큰길도 25m 안이다
+    expect(corner[0].half).toBeCloseTo(1.2); expect(Math.abs(corner[0].line[0][1])).toBeCloseTo(curbOffset(20));                       // 가까운 길이 없다
     expect(curbStrips([{ pts: [[0, 0], [100, 0]], cls: 'primary', one: 1 }], [30, 1], 20)).toHaveLength(1);
   });
   it('띠는 닫힌 다각형이다', () => { const r = ribbon([[0, 0], [10, 0]], 2); expect(r[0]).toEqual(r[r.length - 1]); expect(area(r)).toBeCloseTo(40); });

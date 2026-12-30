@@ -104,6 +104,35 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .ticket-none b { font-size: 13px; color: var(--sub); }
 .ticket-ask path { fill: #fff; stroke: #9ca1aa; stroke-width: 1.6; stroke-dasharray: 4 3; }
 .ticket-ask b { font-size: 17px; color: var(--dim); }
+.ticket-maybe path { fill: #fffbe6; stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 4 3; }
+
+/* 첫 화면: 내 주변 AI 추천 가게 */
+.near { margin-top: 36px; }
+.near-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.near-head .label { margin: 0; }
+.near-head button { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--sub); }
+.near-ask { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; margin-top: 8px; border-radius: 16px; background: var(--fill); font-size: 16px; font-weight: 700; }
+.near-note { margin-top: 10px; }
+.near .rows { margin-top: 4px; }
+
+/* 리포트 화면: 큰 숫자와 막대 */
+.report-sec { padding: 32px 0 4px; margin-top: 32px; border-top: 1px solid var(--line); }
+.report-sec h2 { font-size: 22px; font-weight: 800; line-height: 1.35; }
+.report-sec p { color: var(--sub); font-size: 15px; margin-top: 10px; }
+.report-sec .big { font-size: 44px; font-weight: 800; line-height: 1.1; color: var(--ink); margin-top: 14px; font-variant-numeric: tabular-nums; }
+.tally { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+.tally span { width: 52px; height: 39px; transform: rotate(-4deg); }
+.tally.many span { width: 29px; height: 22px; }
+.tally svg { display: block; width: 100%; height: 100%; }
+.tally path { fill: var(--fill); stroke: #c4c8cf; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.tally .on path { fill: var(--ticket); stroke: var(--ink); }
+.bars { margin-top: 18px; display: grid; gap: 14px; }
+.bars li { display: grid; grid-template-columns: 28px 84px 1fr auto; align-items: center; gap: 8px; font-size: 14px; }
+.bars .ic { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 14px; background: var(--zone); color: #fff; }
+.bars .bar { height: 10px; border-radius: 5px; background: var(--fill); overflow: hidden; }
+.bars .bar i { display: block; height: 100%; border-radius: 5px; background: var(--zone); }
+.bars b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.report-cta { margin-top: 36px; }
 
 /* 답 화면 */
 .answer { padding-bottom: 4px; }

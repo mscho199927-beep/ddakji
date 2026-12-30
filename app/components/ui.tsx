@@ -33,10 +33,11 @@ export function Logo() {
 }
 
 // 가게 목록 앞머리의 딱지. 값이 있으면 노랑에 "4만", 없으면 회색에 "없음", 위치를 모르면 점선에 "?"
-export function Ticket({ door, small }: { door: number | null; small?: boolean }) {
-  const kind = door === null ? 'ask' : door > 0 ? 'has' : 'none';
+// maybe: 근처에 어린이 보호구역이 있을 뿐 가게 앞이 구역 안인지는 모르는 가게. 점선 테두리로 구별한다.
+export function Ticket({ door, small, maybe }: { door: number | null; small?: boolean; maybe?: boolean }) {
+  const kind = door === null ? 'ask' : door > 0 ? (maybe ? 'maybe' : 'has') : 'none';
   const label = door === null ? '?' : door > 0 ? `${door}만` : '없음';
-  const say = door === null ? '위치 확인 안 됨' : door > 0 ? `예상 과태료 ${door}만 원` : '가까운 금지 구역 없음';
+  const say = door === null ? '위치 확인 안 됨' : door > 0 ? (maybe ? `근처에 어린이 보호구역. 구역 안이면 과태료 ${door}만 원` : `예상 과태료 ${door}만 원`) : '가까운 금지 구역 없음';
   return (
     <span className={`ticket ticket-${kind}${small ? ' ticket-small' : ''}`} role="img" aria-label={say}>
       <svg width="56" height="42" viewBox="0 0 56 42" aria-hidden="true">
@@ -66,7 +67,7 @@ export function StoreRow({ s, total = 6, sub }: { s: StoreLine; total?: number; 
   return (
     <li className="row">
       <Link href={storePath(s)} className="row-main">
-        <Ticket door={s.door} />
+        <Ticket door={s.door} maybe={s.kind === 'school'} />
         <span className="row-text">
           <b>{s.name}</b>
           <small>{[sub ?? s.where, `AI ${total}곳 중 ${s.ai}곳 추천`].filter(Boolean).join(' · ')}</small>

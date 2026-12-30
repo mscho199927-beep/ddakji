@@ -44,5 +44,9 @@ export function setPin(key: string, p: LngLat | null) {
   write('pins', all);
 }
 
+// 내 주변 가게를 고를 때 쓴 위치. 100m쯤으로 뭉뚱그린 값을 이 기기에만 둔다.
+export const getNear = () => read<{ p: LngLat; at: number } | null>('near', null);
+export const setNear = (p: LngLat) => write('near', { p, at: Date.now() });
+
 export const getRecentRegions = () => read<{ code: number; name: string }[]>('recent', []);
 export function addRecentRegion(r: { code: number; name: string }) { write('recent', [r, ...getRecentRegions().filter(x => x.code !== r.code)].slice(0, 5)); }
