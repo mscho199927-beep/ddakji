@@ -5,7 +5,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DEFAULT_COND, ZONE_NAME, ZONE_WHY, amount, condText, type Cond, type ZoneKind } from '@/lib/fines';
+import { DEFAULT_COND, ZONE_NAME, ZONE_RULE, ZONE_WHY, amount, condText, type Cond, type ZoneKind } from '@/lib/fines';
 import { meters, walkMin, type LngLat } from '@/lib/geo';
 import { LOT_RADIUS, MAP_RADIUS, NEAR, doorOf, hitsAt, lotName, lotsNear, type Lot, type Zone } from '@/lib/judge';
 import { absolute, calendar, kakaoMap, kakaoRoute, qPath } from '@/lib/links';
@@ -107,7 +107,7 @@ export default function StoreView({ data }: { data: StoreData }) {
   const why = !center || loading ? ''
     : !doorHit ? `${missing.length ? `${missing.map(k => ZONE_NAME[k]).join(', ')} 자료는 이 지역에 없어요. ` : ''}자료에 없는 금지 구역도 있으니 표지와 노면 표시를 확인하세요.`
     : doorHit.k === 'school' ? `맞다면 과태료 ${fine}만 원이에요. 노면 표시를 확인하세요.`
-    : `${ZONE_WHY[doorHit.k]}은 1분만 세워도 신고 대상이에요.`;
+    : ZONE_RULE[doorHit.k];
   const short = doorHit ? `${where} ${ZONE_NAME[doorHit.k]}${doorHit.k === 'school' ? '일 수 있는 곳' : ' 구역'}, 과태료 ${fine}만 원` : center ? '가까운 금지 구역 없음' : '위치 확인 안 됨';
 
   const changeCond = (c: Cond) => { setCondState(c); saveCond(c); };

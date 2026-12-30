@@ -27,6 +27,7 @@ type Props = {
 const M_PER_10K = 2.4;                    // 솟는 높이: 1만 원에 2.4m
 const VIEW = 110;                         // 처음 보이는 범위: 가게에서 사방 110m
 const REACH = 330;                        // 차가 다닐 길을 꺼내 두는 범위
+const BAND_REACH: Record<string, number> = { bus: 45, cross: 30, hydrant: 30 };   // 구역의 점에서 이만큼 안에 있는 길에 띠를 그린다. 정류소 자료는 길에서 꽤 떨어진 점이 많다
 const LABEL_W = 36, LABEL_H = 18;         // 말풍선 하나가 차지하는 크기(m). 지도 폭 375px에 220m가 들어갈 때의 값
 const DRIVE = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track']);   // 차가 다니는 길. 걷는 길과 철길은 뺀다
 const C = { land: '#ECEEF1', road: '#FFFFFF', edge: '#D9DCE1', roof: '#FBFCFD', wall: '#D3D7DD', water: '#D8E3EE', green: '#E1EAE2', zone: '#F23F3A', lot: '#06B85C', car: '#2F6BFF', text: '#6B7078' };
@@ -218,7 +219,7 @@ export default function DoorMap(props: Props) {
   // 금지 구역을 띠로 바꾼다. 가까운 길이 없으면 원으로 둔다.
   function makeBands() {
     const s = st.current, { zones } = now.current;
-    s.bands = zones.map(z => (ONE_MINUTE.includes(z.k) && s.roads.length ? bandFor(s.roads, xy(z.p), RADIUS[z.k], z.k === 'cross') : null));
+    s.bands = zones.map(z => (ONE_MINUTE.includes(z.k) && s.roads.length ? bandFor(s.roads, xy(z.p), RADIUS[z.k], z.k === 'cross', BAND_REACH[z.k]) : null));
   }
   function drawZones() {
     const s = st.current, map = s.map; if (!map || !s.ready) return;

@@ -34,6 +34,14 @@ export const ZONE_WHY: Record<ZoneKind, string> = {
   school: '어린이 보호구역일 수 있는 곳',
 };
 
+// 한 문장으로 쓴 규칙. 답 화면의 설명 줄에 쓴다.
+export const ZONE_RULE: Record<ZoneKind, string> = {
+  bus: '버스정류소 10m 안은 1분만 세워도 신고 대상이에요.',
+  cross: '횡단보도 위와 그 앞뒤는 1분만 세워도 신고 대상이에요.',
+  hydrant: '소방시설 5m 안은 1분만 세워도 신고 대상이에요.',
+  school: '어린이 보호구역은 낮 시간에 과태료가 세 배예요.',
+};
+
 export function condText(c: Cond): string {
   return `${c.vehicle === 'car' ? '승용차' : '승합차'} · ${c.time === 'day' ? '8~20시' : '20~8시'} · ${c.stay === 'short' ? '2시간 안' : '2시간 넘게'} 기준`;
 }
