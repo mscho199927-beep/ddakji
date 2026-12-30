@@ -9,7 +9,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef } from 'react';
 import { ONE_MINUTE, RADIUS, ZONE_NAME, amount, type Cond, type ZoneKind } from '@/lib/fines';
 import { circle, fromXY, meters, offset, toXY, type LngLat } from '@/lib/geo';
-import { MAP_RADIUS, type Zone } from '@/lib/judge';
+import type { Zone } from '@/lib/judge';
 import { ROAD_WIDTH, SPLIT, SPLIT_WIDTH, along, bandFor, buildGraph, curbOffset, curbSide, curbStrips, cut, distToLine, link, nearestOnRoads, onBand, pathLength, route, smooth, widthOf, type Band, type Graph, type Road, type Strip, type XY } from '@/lib/roads';
 import { ICONS } from './icons';
 
@@ -23,13 +23,14 @@ type Props = {
   api?: (a: MapApi | null) => void;                                         // 바깥에서 차를 보낼 때 쓴다(주차장으로 보내기)
   pin?: LngLat | null; pinning?: boolean; onPin?: (p: LngLat) => void;     // 문 자리 찍기
   free?: boolean; onMove?: (p: LngLat) => void;                             // 지도에서 직접 고르기: 한 손가락으로 끌어 옮긴다
+  range?: number;                                                           // 지도를 옮겨 볼 수 있는 범위(m). 이 안의 금지 구역과 주차장을 모두 받아 그린다
   onReady?: () => void; onFail?: () => void;
 };
 
 const M_PER_10K = 2.4;                    // 솟는 높이: 1만 원에 2.4m
 const VIEW = 70;                          // 처음 보이는 범위: 가게에서 사방 70m
-const ROAM = 190;                         // 지도를 옮기고 줄여 볼 수 있는 범위. 금지 구역을 살펴본 범위(150m)보다 조금 넓다
-const REACH = 330;                        // 차가 다닐 길을 꺼내 두는 범위
+const ROAM = 450;                         // 지도를 옮기고 줄여 볼 수 있는 범위(m). 바깥에서 range로 더 넓게 줄 수 있다
+const ROAD_MARGIN = 60;                   // 차가 다닐 길은 그 범위보다 이만큼 더 넓게 꺼내 둔다
 const BAND_REACH: Record<string, number> = { bus: 45, cross: 30, hydrant: 30 };   // 구역의 점에서 이만큼 안에 있는 길에 띠를 그린다. 정류소 자료는 길에서 꽤 떨어진 점이 많다
 const CAR_LEN = 12.5;                     // 지도에 그리는 차의 길이(m). 실제의 2.5배쯤이고 지도를 키우면 함께 커진다
 // 주차장 네모의 한 변의 절반(m). 자료에 넓이가 없어 구획 수로 어림한다(한 구획에 25㎡). 구획 수를 모르면 9m.
@@ -147,12 +148,13 @@ type Spot = { at: LngLat; dir: number | null; lot: MapLot | null; on: XY | null 
 type State = {
   map?: MlMap; ml?: typeof import('maplibre-gl'); ready: boolean; marks: Marker[]; tips: Marker[]; hover?: Marker; hoverKey: string;
   car?: Marker; tag?: Marker; body?: HTMLElement; tagKey: string;
-  roads: Road[]; graph: Graph | null; sig: string; locked: boolean; bands: (Band | null)[]; lotDirs: number[]; lanes: (Strip[] | null)[];   // lanes: 노상 주차장의 길가 띠. 네모로 그리는 주차장은 null
+  roads: Road[]; raw: Map<string, Road>; graph: Graph | null; locked: boolean;                           // raw: 지금까지 받은 타일에서 꺼낸 길. 지도를 옮기면 더해진다
+  bands: (Band | null)[]; lotDirs: number[]; lanes: (Strip[] | null)[];   // lanes: 노상 주차장의 길가 띠. 네모로 그리는 주차장은 null
   pos: LngLat | null; dir: number; rot: number; touched: boolean; moving: boolean; solid: boolean; onZone: number;
   who: { on: boolean; u: number; blink: boolean; raf: number; wait?: ReturnType<typeof setTimeout>; beeps: ReturnType<typeof setTimeout>[] };   // 차에서 내린 사람. beeps는 깜빡이를 켜고 끄는 타이머
   anim: number; dodge: number; len: number; k: number; homed: boolean;                          // homed: 사람이 지도를 옮기기 전. 지도 크기가 바뀌면 처음 범위를 다시 맞춘다
 };
-const blank = (): State => ({ ready: false, marks: [], tips: [], hoverKey: '', tagKey: '-', roads: [], graph: null, sig: '', locked: false, bands: [], lotDirs: [], lanes: [], pos: null, dir: 0, rot: 0, touched: false, moving: false, solid: false, onZone: -1, who: { on: false, u: 0, blink: false, raf: 0, beeps: [] }, anim: 0, dodge: 0, len: 34, k: CAR_LEN / 11.2, homed: true });
+const blank = (): State => ({ ready: false, marks: [], tips: [], hoverKey: '', tagKey: '-', roads: [], raw: new Map(), graph: null, locked: false, bands: [], lotDirs: [], lanes: [], pos: null, dir: 0, rot: 0, touched: false, moving: false, solid: false, onZone: -1, who: { on: false, u: 0, blink: false, raf: 0, beeps: [] }, anim: 0, dodge: 0, len: 34, k: CAR_LEN / 11.2, homed: true });
 
 export default function DoorMap(props: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -185,12 +187,12 @@ export default function DoorMap(props: Props) {
     const key = !h ? '' : h.zone ? `${h.zone}${a}` : h.lot ? `lot${h.lot.n}` : 'ok';
     if (key === s.tagKey) return;
     s.tagKey = key;
-    const chip = (cls: string, icon: string, small: string, big: string) => `<div class="tag tag-chip ${cls}"><i>${icon}</i><span><small>${small}</small><b>${big}</b></span></div>`;
+    const chip = (cls: string, icon: string, small: string, big: string, under = false) => `<div class="tag tag-chip ${cls}"><i>${icon}</i><span>${under ? `<b>${big}</b><small>${small}</small>` : `<small>${small}</small><b>${big}</b>`}</span></div>`;
     const inner = !h ? ''
       : h.zone === 'school' ? chip('is-info', svg('school', 16), '어린이 보호구역 근처', `구역 안이면 ${a}만 원`)
       : h.zone ? `<div class="tag"><svg viewBox="0 0 56 42"><path d="${TICKET}" vector-effect="non-scaling-stroke"/></svg><small>${ZONE_NAME[h.zone]}</small><b>${a}만 원</b></div>`
       : h.lot ? chip('is-lot', 'P', '주차장', feeShort(h.lot.fee))
-      : chip('is-ok', svg('check', 16), '공공 자료 기준', '과태료 구역 아님');
+      : chip('is-ok', svg('check', 16), '황색 실선인지는 확인하세요', '과태료 구역 아님', true);          // 황색선 자료는 아직 없어서 현장에서 보라고 알린다
     node.innerHTML = inner ? `<div class="hold">${inner}</div>` : '';
   }
   // 차 위에 붙는 것이 가게 표식을 가리면 차 아래에 붙인다. 그래도 가린 말풍선은 숨겨 둔다. 다음 그림을 그리기 직전에 한 번만 잰다.
@@ -447,10 +449,10 @@ export default function DoorMap(props: Props) {
     if (pin) add(el('mk mk-pin', ''), pin, 'center', [0, 0]);
     dodge();
   }
-  // 지도를 옮기고 줄일 수 있는 범위. 가장 가까운 주차장까지는 볼 수 있게 한다.
+  // 지도를 옮기고 줄일 수 있는 범위. 이 범위 안의 금지 구역과 주차장은 모두 그린다.
   function roam() {
     const s = st.current, map = s.map; if (!map || now.current.free) return;
-    const { center, lots } = now.current, R = Math.max(ROAM, lots[0] ? meters(center, lots[0].p) * 1.5 + 120 : 0);
+    const { center, range } = now.current, R = range ?? ROAM;
     map.setMaxBounds([offset(center, -R, -R), offset(center, R, R)]);
   }
   // 차가 화면 안에 있으면 차를 가운데 두고 키우고 줄인다
@@ -513,21 +515,23 @@ export default function DoorMap(props: Props) {
           const sp = s.roads.length ? spot(center, false) : { at: center, dir: null };
           place(sp.at, sp.dir ?? 0); s.car?.getElement().classList.remove('wait'); settle(false);
         };
-        const useRoads = (raw: Road[]) => {
-          const sig = `${raw.length}:${raw.reduce((n, r) => n + r.pts.length, 0)}`;
-          if (!raw.length || sig === s.sig) return;
-          s.sig = sig; s.roads = link(raw); s.graph = buildGraph(s.roads);
+        // 받은 타일에서 꺼낸 길을 모아 둔다. 지도를 옮겨 새 타일이 오면 길이 더해지고, 띠와 경로를 다시 만든다.
+        const useRoads = (found: Road[]) => {
+          let grew = false;
+          for (const r of found) {
+            const a = r.pts[0], b = r.pts[r.pts.length - 1], key = `${r.cls}:${r.pts.length}:${a[0].toFixed(1)},${a[1].toFixed(1)}:${b[0].toFixed(1)},${b[1].toFixed(1)}`;
+            if (!s.raw.has(key)) { s.raw.set(key, r); grew = true; }
+          }
+          if (!grew) return;
+          s.roads = link([...s.raw.values()]); s.graph = buildGraph(s.roads);
           plan(); drawZones();
-          if (!s.touched) parkAtShop(); else if (s.pos && !s.moving) settle(false);
+          if (!s.touched || !s.pos) parkAtShop(); else if (!s.moving) settle(false);
         };
         map.on('load', () => {
           if (dead) return;
           const none = FC([]) as never;
           for (const id of ['zones', 'bars', 'school', 'lots', 'bays', 'lanes', 'lotp', 'car', 'pad', 'nav', 'walk']) map.addSource(id, { type: 'geojson', data: none });
           // 금지 구역은 건물 위에 그린다. 그린 길이 실제보다 넓어 건물과 겹치는 자리에서도 띠가 가려지지 않는다.
-          // 살펴본 범위(가게에서 150m) 밖은 흐리게 덮는다. 그 밖의 금지 구역은 그리지 않았기 때문이다.
-          const far = 5000, outer: LngLat[] = [offset(center, -far, -far), offset(center, far, -far), offset(center, far, far), offset(center, -far, far), offset(center, -far, -far)];
-          map.addSource('beyond', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [outer, circle(center, MAP_RADIUS + 12, 72)] }, properties: {} } as never });
           map.addLayer({ id: 'lane-fill', type: 'fill', source: 'lanes', paint: { 'fill-color': C.lotFill, 'fill-outline-color': C.lot } }, 'bldg-3d');   // 노상 주차장: 길가의 초록 띠. 금지 구역이 그 위에 온다
           map.addLayer({ id: 'bars', type: 'fill', source: 'bars', paint: { 'fill-color': '#CDD2D9' } }, 'bldg-3d');
           map.addLayer({ id: 'school-line', type: 'line', source: 'school', paint: { 'line-color': C.zone, 'line-opacity': 0.5, 'line-width': 1.2, 'line-dasharray': [2, 3] } }, 'bldg-3d');
@@ -537,7 +541,6 @@ export default function DoorMap(props: Props) {
           map.addLayer({ id: 'nav-line', type: 'line', source: 'nav', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': C.car, 'line-opacity': 0.55, 'line-width': 4 } }, 'bldg');
           map.addLayer({ id: 'nav-end', type: 'circle', source: 'nav', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': '#FFFFFF', 'circle-radius': 6, 'circle-stroke-color': C.car, 'circle-stroke-width': 2.5 } }, 'bldg');
           map.addLayer({ id: 'car-pad', type: 'fill', source: 'pad', layout: { visibility: 'none' }, paint: { 'fill-color': C.car, 'fill-opacity': 0.16, 'fill-outline-color': C.car } }, 'bldg');
-          if (!free) map.addLayer({ id: 'beyond', type: 'fill', source: 'beyond', paint: { 'fill-color': C.land, 'fill-opacity': 0.6 } }, 'bldg-3d');
           // 주차장은 건물 위에 그린다. 건물 안에 있는 주차장도 네모가 온전히 보인다.
           map.addLayer({ id: 'lot-fill', type: 'fill', source: 'lots', paint: { 'fill-color': C.lotFill, 'fill-opacity': 0.94 } }, 'road-name');
           map.addLayer({ id: 'lot-bays', type: 'line', source: 'bays', minzoom: 16, layout: { 'line-cap': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 1.3 } }, 'road-name');
@@ -559,7 +562,7 @@ export default function DoorMap(props: Props) {
             s.car = new ml.Marker({ element: node, anchor: 'center' }).setLngLat(center).addTo(map);
             s.tag = new ml.Marker({ element: el('tagbox', ''), anchor: 'center' }).setLngLat(center).addTo(map);
             dragCar(node, map);
-            now.current.api?.({ driveTo: p => { s.touched = true; drive(p); } });
+            now.current.api?.({ driveTo: p => { if (!s.pos) return; s.touched = true; drive(p); } });
           }
           plan(); drawZones(); drawMarks(); show3d(now.current.tilt);
           if (now.current.tilt) map.jumpTo({ pitch: 50, bearing: -28 });
@@ -567,8 +570,8 @@ export default function DoorMap(props: Props) {
         });
         // 타일을 다 받으면 차가 다닐 수 있는 길을 꺼내 둔다
         map.on('idle', () => {
-          if (dead || free || s.locked || !s.ready) return;
-          const raw: Road[] = [];
+          if (dead || free || demo || !s.ready) return;
+          const raw: Road[] = [], REACH = (now.current.range ?? ROAM) + ROAD_MARGIN;
           for (const f of map.querySourceFeatures('ofm', { sourceLayer: 'transportation' })) {
             const cls = String(f.properties?.class);
             if (!DRIVE.has(cls)) continue;
@@ -576,7 +579,7 @@ export default function DoorMap(props: Props) {
             for (const part of parts) { const pts = part.map(c => toXY(center, c as LngLat)); if (pts.some(([x, y]) => Math.abs(x) < REACH && Math.abs(y) < REACH)) raw.push({ pts, cls, lift: f.properties?.brunnel === 'bridge' || f.properties?.brunnel === 'tunnel', one: f.properties?.oneway === 1 ? 1 : f.properties?.oneway === -1 ? -1 : undefined }); }
           }
           useRoads(raw);
-          if (map.areTilesLoaded()) { s.locked = true; if (!s.roads.length) drawZones(); if (!s.pos) parkAtShop(); }   // 길을 하나도 못 받았으면 구역을 원으로 그리고 차는 가게 자리에 세워 둔다
+          if (map.areTilesLoaded() && !s.locked) { s.locked = true; if (!s.roads.length) drawZones(); if (!s.pos) parkAtShop(); }   // 길을 하나도 못 받았으면 구역을 원으로 그리고 차는 가게 자리에 세워 둔다
         });
         map.on('rotate', spin);
         map.on('move', dodge);
@@ -585,7 +588,7 @@ export default function DoorMap(props: Props) {
         map.on('click', e => {
           const p: LngLat = [e.lngLat.lng, e.lngLat.lat];
           if (now.current.pinning) now.current.onPin?.(p);
-          else if (!free) { s.touched = true; drive(p); }
+          else if (!free && s.ready && s.pos) { s.touched = true; drive(p); }                    // 차가 놓이기 전에 누른 것은 넘긴다
         });
         // 차를 끄는 동안에는 지도가 따라 움직이지 않게 한다
         const onCarNode = (e: { originalEvent: Event; preventDefault: () => void }) => { if (s.car?.getElement().contains(e.originalEvent.target as Node)) e.preventDefault(); };

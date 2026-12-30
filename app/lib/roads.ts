@@ -30,9 +30,22 @@ function project(p: XY, a: XY, b: XY): { q: XY; t: number; d: number } {
   return { q, t, d: dist(p, q) };
 }
 
+// 길마다 둘레 상자를 한 번 만들어 두고, 상자가 이미 찾은 것보다 먼 길은 건너뛴다. 구역이 수백 곳일 때 빨라진다.
+const boxes = new WeakMap<Road, [number, number, number, number]>();
+function boxOf(road: Road) {
+  let b = boxes.get(road);
+  if (!b) {
+    b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, y] of road.pts) { if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; }
+    boxes.set(road, b);
+  }
+  return b;
+}
 export function nearestOnRoads(roads: Road[], p: XY, maxD = Infinity): OnRoad | null {
   let best: OnRoad | null = null;
   for (let r = 0; r < roads.length; r++) {
+    const b = boxOf(roads[r]), far = Math.hypot(Math.max(b[0] - p[0], 0, p[0] - b[2]), Math.max(b[1] - p[1], 0, p[1] - b[3]));
+    if (far > maxD || (best && far > best.d)) continue;
     const pts = roads[r].pts;
     for (let i = 1; i < pts.length; i++) {
       const n = project(p, pts[i - 1], pts[i]);

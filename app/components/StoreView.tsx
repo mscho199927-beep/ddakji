@@ -51,6 +51,7 @@ export default function StoreView({ data }: { data: StoreData }) {
   const [day, setDay] = useState('');
   const [stale, setStale] = useState(false);
   const [grid, setGrid] = useState<{ at: LngLat; zones: Zone[]; lots: (Lot & { d: number })[]; asOf: Record<string, string> } | null>(null);
+  const [wide, setWide] = useState<{ at: LngLat; zones: Zone[]; lots: (Lot & { d: number })[] } | null>(null);   // 지도에 그릴 것: 옮겨 볼 수 있는 범위 전체의 금지 구역과 주차장
   const api = useRef<MapApi | null>(null);
   const mapBox = useRef<HTMLDivElement>(null);
   const wantLot = useRef(false);
@@ -87,6 +88,19 @@ export default function StoreView({ data }: { data: StoreData }) {
   const asOf = fromProps ? data.asOf : grid?.asOf ?? {};
   const cover: Cover[string] | null = fromProps ? data.cover : grid ? Object.fromEntries(Object.keys(grid.asOf).map(k => [k, 1])) : null;
   const loading = !!center && !fromProps && !grid;
+  // 지도는 가게 둘레 150m보다 넓게 옮겨 볼 수 있다. 그 범위(가장 가까운 주차장까지는 들어가게, 450~750m)의 금지 구역과 주차장을 묶음 파일에서 받아 지도에 모두 그린다.
+  const range = Math.min(750, Math.max(450, (lots[0]?.d ?? 0) + 150));
+  useEffect(() => {
+    if (!center) { setWide(null); return; }
+    let dead = false;
+    gridAround(center, range).then(g => {
+      if (dead) return;
+      setWide({ at: center, zones: hitsAt(center, g.zones, range).map(h => ({ k: h.k, p: h.p, n: h.n })), lots: lotsNear(center, g.lots, range, 60).map(l => ({ ...l, d: Math.round(l.d) })) });
+    }).catch(() => undefined);
+    return () => { dead = true; };
+  }, [center?.[0], center?.[1], range]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const here = !!wide && !!center && wide.at[0] === center[0] && wide.at[1] === center[1];
+  const mapZones = here ? wide!.zones : zones, mapLots = here && wide!.lots.length >= lots.length ? wide!.lots : lots;
 
   const door = useMemo(() => (center ? doorOf(center, zones) : null), [center, zones]);
   const doorHit = door?.hit ?? null;
@@ -168,7 +182,7 @@ export default function StoreView({ data }: { data: StoreData }) {
           {mapFail ? (
             <div className="map-fail"><p><b>지도를 불러오지 못했어요.</b><br />금지 구역과 주차장은 아래에서 볼 수 있어요.</p><button className="pill" onClick={() => { setMapFail(false); setMapKey(k => k + 1); }}>다시 불러오기</button></div>
           ) : (<>
-            <DoorMap key={mapKey} center={center} name={data.name} zones={zones} lots={lots} cond={cond} tilt={tilt} sensor={sensor} onCar={onCar} api={a => { api.current = a; }}
+            <DoorMap key={mapKey} center={center} name={data.name} zones={mapZones} lots={mapLots} range={range} cond={cond} tilt={tilt} sensor={sensor} onCar={onCar} api={a => { api.current = a; }}
               onReady={() => { if (wantLot.current && lots[0]) { wantLot.current = false; api.current?.driveTo(lots[0].p); } }} pin={pin} pinning={pinning} onPin={pinHere} onFail={() => setMapFail(true)} />
             <div className="map-ui l"><div className="seg" role="group" aria-label="지도 보기">
               <button aria-pressed={!tilt} onClick={() => { setSensor(false); setTilt(false); }}>평면</button>
