@@ -1,6 +1,7 @@
 // 여섯 폭(320, 360, 390, 430, 768, 1280px)에서 네 화면을 실제로 열어 재고, 하나라도 어긋나면 실패한다.
 //   가로 넘침 0px · 단추와 누르는 줄 44px 이상 · 입력 글자 16px 이상 · 가장 작은 글자 12px 이상 · 글자와 바탕의 대비 4.5:1 이상 · 화면 오류 0개
-//   첫 화면에서는 위에서 몇 px에 무엇이 오는지도 재고, 딱지 뒤집기, 시간 바꾸기, 지도 실패 안내가 되는지 눌러 본다.
+//   첫 화면에서는 위에서 몇 px에 무엇이 오는지도 재고, 딱지 넘기기, 시간 바꾸기, 지도 실패 안내가 되는지 눌러 본다.
+//   휴대폰의 움직임 센서 값을 흉내 내어 넣고, 내려칠 때만 딱지가 넘어가는지도 본다. 실제 휴대폰을 친 것은 아니다.
 // 쓰는 법: npm run check:phone [-- --write]       (빌드한 뒤에 돌린다. --write 를 붙이면 docs/phone.md 를 새로 쓴다)
 //          npm run check:phone -- --map          (지도까지 뜨는 곳에서: 차가 달려와 서고 딱지가 붙는지도 본다)
 // 브라우저는 컴퓨터에 깔린 크롬을 쓴다. 다른 자리에 있으면 CHROME=/크롬/실행/파일 로 알려 준다.
@@ -62,16 +63,18 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
 // 첫 화면 390x844: 위에서부터 무엇이 몇 px에 오는가
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage();
 await page.goto(SITE + '/', { waitUntil: 'load' }); await page.waitForTimeout(1200);
-const layout = await page.evaluate(() => [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['GenRank.com 원본 링크', '.tdy-src'], ['[주차장 길찾기]', '.tdy-do .btn'], ['[약속에 담기] [보내기]', '.tdy-do .act'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
+const layout = await page.evaluate(() => [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['GenRank.com 원본 링크', '.tdy-src'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['다시 알려 준다는 말', '.tdy-next'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
   .map(([name, q]) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), s = getComputedStyle(el); return { name, top: Math.round(r.top + scrollY), h: Math.round(r.height), w: Math.round(r.width), font: `${parseFloat(s.fontSize)}px ${s.fontWeight}` }; }));
-const foot = layout.find(o => o.name === '[주차장 길찾기]');
+const foot = layout.find(o => o.name === '[딱지 보내기]');
 if (foot.top + foot.h > 844) bad.push(`첫 화면 390px: 할 일 단추가 첫 화면 밖에 있다 (${foot.top + foot.h}px)`);
 
 // 눌러 보기
 const tried = [], check = (what, ok) => { tried.push([what, ok]); if (!ok) bad.push(`첫 화면: ${what}이 안 된다`); };
 const text = q => page.locator(q).first().innerText();
-await page.locator('.tk-front .tk-turn').click(); await page.waitForTimeout(700);
-check('딱지를 눌러 뒤집기', await page.locator('.tk.back').count() === 1 && await page.locator('.tk-back[aria-hidden="false"]').count() === 1);
+const go = () => page.locator('.tdy-do .btn:visible').innerText();
+const before = await go(); await page.locator('.tk-front .tk-turn').click(); await page.waitForTimeout(900);
+check('딱지를 눌러 넘기기', await page.locator('.tk.back').count() === 1 && await page.locator('.tk-back[aria-hidden="false"]').count() === 1);
+check('넘기면 [딱지 보내기]가 [여기로 길찾기]로 바뀌기', before === '딱지 보내기' && (await go()) === '여기로 길찾기');
 await page.locator('.tdy-map .chip').first().click(); await page.waitForTimeout(400);
 await page.locator('.low-quick .pill').nth(2).click(); await page.waitForTimeout(300);
 const chosen = await text('.low-sum b'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
@@ -81,14 +84,52 @@ check('지도를 못 받았을 때 안내와 [다시 불러오기]', (await text
 await page.goto(SITE + '/search/?q=' + encodeURIComponent('없는가게이름'), { waitUntil: 'load' });
 await page.waitForFunction(() => /찾지 못했어요/.test(document.querySelector('.results')?.textContent ?? ''), null, { timeout: 20000 }).catch(() => undefined);
 check('못 찾았을 때 안내', (await text('.results')).includes('찾지 못했어요'));
+
+// 몸짓: 움직임 센서 값을 흉내 내어 넣는다. 아래로 far(m)를 take초에 내려와 stop초에 멈추는 손을, 휴대폰이 재는 두 값(가속도, 중력을 더한 가속도)으로 바꾼다
+const G = 9.81, TILT = 0.7, up = [0, Math.sin(TILT) * G, Math.cos(TILT) * G], xyz = a => ({ xyz: { x: a[0], y: a[1], z: a[2] } });
+const swing = (far, take, stop) => t => { const v = 2 * far / (take + stop), u = t - 0.8; return u > 0 && u < take ? v / take * Math.PI / 2 * Math.sin(Math.PI * u / take) : u >= take && u < take + stop ? -v / stop * Math.PI / 2 * Math.sin(Math.PI * (u - take) / stop) : 0; };
+const knocks = t => [0.4, 0.8, 1.2].some(c => t > c && t < c + 0.02) ? 7 : [0.4, 0.8, 1.2].some(c => t >= c + 0.02 && t < c + 0.05) ? -5 : 0;
+async function hand(path) {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), p = await c.newPage(), cdp = await c.newCDPSession(p);
+  await c.grantPermissions(['accelerometer', 'gyroscope', 'magnetometer'], { origin: `http://localhost:${PORT}` });
+  const put = (type, reading) => cdp.send('Emulation.setSensorOverrideReadings', { type, reading });
+  for (const type of ['accelerometer', 'linear-acceleration', 'gyroscope']) await cdp.send('Emulation.setSensorOverrideEnabled', { enabled: true, type, metadata: { available: true } });
+  await put('gyroscope', xyz([0, 0, 0])); await put('linear-acceleration', xyz([0, 0, 0])); await put('accelerometer', xyz(up));
+  await p.goto(SITE + path, { waitUntil: 'load' }); await p.waitForSelector('.tk[data-slap="on"]', { timeout: 15000 }).catch(() => undefined);
+  const move = async down => {
+    const from = performance.now();
+    for (let t = 0; t < 1.6; t = (performance.now() - from) / 1000) { const own = up.map(x => -x / G * down(t)); await put('linear-acceleration', xyz(own)); await put('accelerometer', xyz(own.map((x, i) => x + up[i]))); await p.waitForTimeout(12); }
+    await p.waitForTimeout(1000);
+  };
+  return { p, move, over: async () => await p.locator('.tk.back').count() === 1, close: () => c.close() };
+}
+const usual = swing(0.32, 0.19, 0.05), light = swing(0.185, 0.19, 0.06), a = await hand('/?demo=nomap');
+await a.move(knocks);
+check('화면을 두드릴 때는 딱지가 그대로 있기', !(await a.over()));
+if (one.door.amount >= 8) {
+  await a.move(light);
+  check('비싼 딱지를 약하게 치면 들썩이기만 하기', !(await a.over()) && (await a.p.locator('.tk-front .tk-turn').innerText()).includes('들썩였어요'));
+  await a.move(light);
+  check('한 번 더 치면 넘어가기', await a.over());
+  await a.p.locator('.tk-back .tk-turn').click(); await a.p.waitForTimeout(900);
+}
+await a.move(usual);
+check('휴대폰을 탁 내려치면 딱지가 넘어가고 친 빠르기가 나오기', (await a.over()) && /^\d\.\dm\/s로 쳐서 넘겼어요$/.test((await a.p.locator('.tdy-next').innerText()).trim()));
+await a.close();
+const b = await hand(`/e/${encodeURIComponent(site.front.slug)}/?sent=1&d=${site.front.day}T19`), low = () => b.p.locator('.fixed').innerText(), lot = () => b.p.locator('.alt').isVisible();
+const hid = !(await lot()) && (await low()).includes('딱지 넘기기');
+await b.move(usual);
+check('받은 딱지는 쳐서 넘겨야 댈 곳과 [여기로 길찾기], [넘겼다고 답하기]가 나오기', hid && (await b.over()) && (await lot()) && (await low()).includes('여기로 길찾기') && (await low()).includes('넘겼다고 답하기'));
+await b.close();
+
 if (withMap) {                                                                              // 지도 서버의 사정에 달린 일이라, 안 떠도 올리기를 막지 않고 알리기만 한다
   await page.goto(SITE + '/', { waitUntil: 'load' });
   await page.waitForSelector('.tk-in[data-hit]', { timeout: 45000 }).catch(() => undefined); await page.waitForTimeout(600);
   const tag = (await page.locator('.tagbox .tag').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
   console.log(tag.includes(`${one.door.amount}만 원`) ? `- 지도: 차가 ${one.name} 앞 길가로 달려와 서고 딱지가 붙었다 [${tag}]` : `- 지도: 딱지가 붙는 것을 보지 못했다 [${tag || '지도가 안 떴다'}]`);
   await page.locator('.tk-front .tk-turn').click();
-  const lot = await page.waitForFunction(() => { const t = document.querySelector('.tagbox .tag')?.textContent ?? ''; return t.includes('주차장') ? t : ''; }, null, { timeout: 20000 }).then(h => h.jsonValue()).catch(() => '');
-  console.log(lot ? `- 지도: 딱지를 뒤집으니 차가 주차장으로 갔다 [${lot}]` : '- 지도: 뒤집은 뒤 주차장에 서는 것을 보지 못했다');
+  const spot = await page.waitForFunction(() => { const t = document.querySelector('.tagbox .tag')?.textContent ?? ''; return t.includes('주차장') ? t : ''; }, null, { timeout: 20000 }).then(h => h.jsonValue()).catch(() => '');
+  console.log(spot ? `- 지도: 딱지를 넘기니 차가 주차장으로 갔다 [${spot}]` : '- 지도: 넘긴 뒤 주차장에 서는 것을 보지 못했다');
 }
 await browser.close(); server.kill();
 
@@ -96,9 +137,10 @@ const line = c => `| ${c.join(' | ')} |`;
 const md = ['# 휴대폰 화면을 잰 기록', '', '`npm run check:phone`이 빌드한 사이트를 실제 브라우저(Chromium)로 열어 잰 값입니다. 사이트를 올릴 때마다 같은 시험을 돌리고, 하나라도 어긋나면 올리지 않습니다. 접어 둔 글까지 모두 펴서 잽니다. 실제 휴대폰에서 잰 것은 아닙니다.', '',
   '## 여섯 폭에서 네 화면', '', line(['폭', '화면', '가로 넘침', '누르는 칸 (44px 미만)', '입력 글자', '가장 작은 글자', '가장 낮은 대비', '화면 오류']), line(Array(8).fill('---')),
   ...rows.map(r => line([`${r.w}px`, r.title, `${Math.max(0, r.over)}px`, `${r.taps}개 (${r.small.length}개)`, r.inputs.length ? `${Math.min(...r.inputs)}px` : '없음', `${r.tiny}px`, `${r.low}:1`, `${r.errs}개`])), '',
-  '- 문장 안의 글자 링크(출처 줄 등)는 누르는 칸에 넣지 않았습니다.', '- 폭마다 바뀌는 배치는 [`app/public/phone.css`](../app/public/phone.css)의 끝에 있습니다. 360~429px이 기본이고, 359px까지는 여백과 글자를 줄이고 할 일 단추를 두 줄로, 430px부터는 지도와 제목을 키우고, 768px부터는 가운데에 휴대폰 폭으로 둡니다.', '',
+  '- 문장 안의 글자 링크(출처 줄 등)는 누르는 칸에 넣지 않았습니다.', '- 폭마다 바뀌는 배치는 [`app/public/phone.css`](../app/public/phone.css)의 끝에 있습니다. 360~429px이 기본이고, 359px까지는 여백과 글자를 줄이고, 430px부터는 지도와 제목을 키우고, 768px부터는 가운데에 휴대폰 폭으로 둡니다.', '',
   '## 첫 화면, 390×844에서 위에서부터', '', line(['위에서', '무엇', '크기', '글자']), line(Array(4).fill('---')), ...layout.map(o => line([`${o.top}px`, o.name, `${o.w}×${o.h}px`, o.font])), '', `할 일 단추까지 ${foot.top + foot.h}px이라 첫 화면(844px) 안에 들어옵니다.`, '',
-  '## 눌러 본 것', '', ...tried.map(([what, ok]) => `- ${ok ? '됨' : '안 됨'}: ${what}`), ''].join('\n');
+  '## 누르고 쳐 본 것', '', '내려치기는 움직임 센서 값을 흉내 내어 넣은 것이고, 실제 휴대폰을 친 것은 아닙니다.', '', ...tried.map(([what, ok]) => `- ${ok ? '됨' : '안 됨'}: ${what}`), ''].join('\n');
+writeFileSync(join(ROOT, 'raw', 'phone.json'), JSON.stringify({ layout, tried }));                  // README에 적은 자리가 맞는지 tools/check-readme.ts 가 견준다
 if (write) { writeFileSync(join(ROOT, 'docs', 'phone.md'), md); console.log('docs/phone.md 를 새로 썼다'); }
 console.log(`- 폭 ${WIDTHS.length}가지에서 화면 ${PAGES.length}개: 가로 넘침 ${rows.filter(r => r.over > 0).length}곳, 44px보다 작은 칸 ${rows.reduce((n, r) => n + r.small.length, 0)}개, 가장 작은 글자 ${Math.min(...rows.map(r => r.tiny))}px, 가장 낮은 대비 ${Math.min(...rows.map(r => r.low))}:1`);
 for (const [what, ok] of tried) console.log(`- ${ok ? '됨' : '안 됨'}: ${what}`);

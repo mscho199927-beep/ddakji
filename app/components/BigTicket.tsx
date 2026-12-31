@@ -1,9 +1,14 @@
 'use client';
-// 딱지 한 장. 앞면은 세우면 붙는 값과 이유, 뒷면은 대신 댈 곳이다. 누르면 뒤집힌다.
-// 첫 화면과 받은 딱지(/e/…/?sent=1)가 함께 쓴다. 모양은 public/phone.css 에 있다.
+// 딱지 한 장. 앞면은 세우면 붙는 값과 이유, 뒷면은 대신 댈 곳이다. 딱지치기처럼 휴대폰을 탁 내려치면 넘어가고, 눌러도 넘어간다.
+//   비싼 딱지일수록 무거워서 세게 쳐야 한다(lib/slap.ts). 덜 세게 치면 들썩이기만 하고, 한 번 들썩인 딱지는 다음에 가볍게 쳐도 넘어간다.
+// 첫 화면과 받은 딱지(/e/…/?sent=1)가 함께 쓴다. 모양과 움직임은 public/phone.css 에 있다.
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { walkMin } from '@/lib/geo';
 import { lotName, type Lot } from '@/lib/judge';
+import { knock } from '@/lib/knock';
 import { SAY } from '@/lib/load';
+import { SLAP, weightOf } from '@/lib/slap';
+import { useSlap } from '@/lib/useSlap';
 import type { Verdict } from '@/lib/verdict';
 import { hoursText, type When } from '@/lib/when';
 import { Icon } from './ui';
@@ -11,18 +16,52 @@ import { Icon } from './ui';
 export type Alt = { lot: Lot & { d: number }; open: boolean | null; text: string } | null;
 export const feeText = (fee: number | null) => (fee === null ? '요금 확인 안 됨' : fee === 0 ? '무료' : `2시간 ${fee.toLocaleString()}원`);
 
-export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot }: { v: Verdict; alt: Alt; when: When | null; back: boolean; onFlip: () => void; hit?: number; noLot?: boolean }) {
+type Fly = { n: number; hit: number; to: 'over' | 'under' | 'hop'; high: number };       // 넘어가는 중 / 되넘어오는 중 / 들썩임, 뜨는 높이(px)
+type Props = {
+  v: Verdict; alt: Alt; when: When | null; back: boolean;
+  onFlip: (power?: number) => void;                                                       // power: 친 빠르기(m/s). 눌러서 넘겼으면 없다
+  hit?: number; noLot?: boolean;
+  press?: RefObject<(() => void) | null>;                                                 // 딱지 밖의 단추로도 넘길 수 있게 내어 준다
+};
+
+export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, press }: Props) {
+  const [fly, setFly] = useState<Fly | null>(null), [tell, setTell] = useState(''), [seen, setSeen] = useState(true);
+  const box = useRef<HTMLDivElement>(null), loose = useRef(false);
   const hours = alt && when ? hoursText(alt, when) : '';
-  const turn = (label: string, on: boolean) => <button className="tk-turn" onClick={e => { e.stopPropagation(); onFlip(); }} tabIndex={on ? 0 : -1}>{label}<Icon name="swap" size={16} /></button>;
+  const air = fly?.hit === hit ? fly : null;                                              // 차가 새로 와서 딱지를 찍으면 앞의 움직임은 잊는다
+
+  useEffect(() => {
+    if (!box.current) return;
+    const eye = new IntersectionObserver(e => setSeen(e[0]!.isIntersecting), { threshold: 0.6 });
+    eye.observe(box.current);
+    return () => eye.disconnect();
+  }, []);
+
+  const move = (to: Fly['to'], power: number) => setFly(f => ({ n: (f?.n ?? 0) + 1, hit, to, high: Math.round(26 + 34 * Math.min(3, power)) }));
+  const flip = (power?: number) => { setTell(''); loose.current = false; move(back ? 'under' : 'over', power ?? 1.6); onFlip(power); };
+  const slap = useSlap(seen, power => {
+    knock(power, v.won);
+    if (power >= (back || loose.current ? SLAP.swing : weightOf(v.won))) return flip(power);
+    loose.current = true; setTell('들썩였어요. 한 번 더 탁'); move('hop', power);
+  });
+  const push = () => {                                                                    // 누르면 언제나 넘어간다. 아이폰은 이때 움직임 허락도 함께 받는다
+    flip();
+    if (slap.state === 'ask') slap.ask().then(ok => ok && setTell('이제 탁 쳐도 넘어가요'));
+  };
+  useEffect(() => { if (press) press.current = push; });
+
+  const turn = (label: ReactNode, on: boolean) => <button className="tk-turn" onClick={e => { e.stopPropagation(); push(); }} tabIndex={on ? 0 : -1}>{label}<Icon name="swap" size={16} /></button>;
+  const how = tell || (slap.state === 'no' ? '눌러서 넘기기' : <><span className="by-touch">탁 쳐서 넘기기</span><span className="by-mouse">눌러서 넘기기</span></>);
   return (
-    <div className={`tk tk-${v.tone}${back ? ' back' : ''}`} onClick={onFlip}>
-      <div className="tk-in" key={hit} data-hit={hit || undefined}>
+    <div ref={box} className={`tk tk-${v.tone}${back ? ' back' : ''}`} onClick={push} data-slap={slap.state}>
+      <i className="tk-dust" key={`dust${air?.n}`} data-on={air && air.to !== 'hop' ? '' : undefined} aria-hidden="true" />
+      <div className="tk-in" key={`${hit}:${air?.n ?? 0}`} data-hit={(!air && hit) || undefined} data-air={air?.to} style={air ? { '--high': `${air.high}px` } as CSSProperties : undefined}>
         <section className="tk-face tk-front" aria-hidden={back} aria-label="미리 보는 딱지">
           <p className="tk-stub">{v.won ? <><small>{v.tone === 'maybe' ? '구역 안이면' : '세우면'}</small><b>{v.won}<i>만 원</i></b></> : <b className="tk-word">{v.tone === 'none' ? '없음' : v.tone === 'ask' ? '?' : '…'}</b>}</p>
           <div className="tk-body">
             <h2>{v.title}</h2>
             <p>{v.rule}{v.note && <><br />{v.note}</>}</p>
-            {turn('뒤집어서 댈 곳 보기', !back)}
+            <div className="tk-foot">{turn(how, !back)}{!tell && slap.state !== 'no' && <small className="by-touch">꼭 쥐고 허공에</small>}</div>
           </div>
         </section>
         <section className="tk-face tk-back" aria-hidden={!back} aria-label="대신 댈 곳">
@@ -30,7 +69,7 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot }
           <div className="tk-body">
             <h2>{alt ? lotName(alt.lot.n) : '가까운 주차장 자료가 없어요'}</h2>
             <p>{alt ? [alt.open === false ? '' : feeText(alt.lot.fee), hours].filter(Boolean).join(' · ') : noLot ? SAY.noLotData : SAY.noLot}</p>
-            {turn('딱지 다시 보기', back)}
+            <div className="tk-foot">{turn(tell || '딱지 다시 보기', back)}</div>
           </div>
         </section>
       </div>

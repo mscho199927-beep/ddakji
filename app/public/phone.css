@@ -19,7 +19,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: #fff; color: var(--ink);
-  font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
   font-size: 15px; line-height: 1.5; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased;
 }
@@ -64,7 +64,7 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ---- 첫 화면: 오늘의 딱지 ----
-   위에서부터 제목 두 줄, 설명 한 줄, 지도, 지도에 걸친 딱지, 할 일 셋. 390x844에서 여기까지 한 화면에 들어온다. */
+   위에서부터 제목 두 줄, 설명 한 줄, 지도, 지도에 걸친 딱지, 원본 링크, 할 일. 390x844에서 여기까지 한 화면에 들어온다. */
 .page-home .top { height: 48px; }
 .tdy-h { font-size: 27px; font-weight: 800; line-height: 1.28; letter-spacing: -0.035em; margin-top: 4px; text-wrap: balance; }
 .tdy-sub { color: var(--sub); font-size: 14px; margin-top: 6px; text-wrap: balance; }
@@ -93,13 +93,37 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .net[hidden], .map-ui[hidden] { display: none; }
 
 /* ---- 딱지 한 장 ----
-   왼쪽은 떼어 내는 조각(값), 오른쪽은 이유. 누르면 뒤집혀 대신 댈 곳이 나온다. */
+   왼쪽은 떼어 내는 조각(값), 오른쪽은 이유. 휴대폰을 탁 내려치거나 누르면 넘어가고 대신 댈 곳이 나온다. */
 .tk { position: relative; z-index: 8; perspective: 1100px; cursor: pointer; }
 .tdy .tk { margin-top: -28px; }
 .tk-in { display: grid; transform-style: preserve-3d; transition: transform 0.52s cubic-bezier(0.3, 0.75, 0.25, 1); }
 .tk.back .tk-in { transform: rotateX(180deg); }
 .tk-in[data-hit] { animation: tk-hit 0.42s ease-out; }
 @keyframes tk-hit { 0% { translate: 0 -16px; rotate: -2.2deg; } 55% { translate: 0 2px; rotate: 0.5deg; } 100% { translate: none; rotate: none; } }
+/* 딱지치기: 친 딱지가 떠올라 한 바퀴 넘어가 떨어지고(over, under), 약하게 치면 들썩인다(hop). --high는 친 빠르기에 따라 뜨는 높이 */
+.tk-in[data-air] { transition: none; }
+.tk-in[data-air='over'] { animation: tk-over 0.62s cubic-bezier(0.25, 0.6, 0.35, 1) both; }
+.tk-in[data-air='under'] { animation: tk-under 0.62s cubic-bezier(0.25, 0.6, 0.35, 1) both; }
+.tk-in[data-air='hop'] { animation: tk-hop 0.4s ease-out both; }
+@keyframes tk-over {
+  12% { transform: translateY(5px) scaleY(0.97); }
+  46% { transform: translateY(calc(var(--high) * -1)) rotateX(96deg) rotateZ(-5deg); }
+  82% { transform: translateY(3px) rotateX(180deg) rotateZ(1deg); }
+  90% { transform: translateY(-3px) rotateX(180deg); }
+  100% { transform: rotateX(180deg); }
+}
+@keyframes tk-under {
+  0% { transform: rotateX(180deg); }
+  12% { transform: translateY(5px) rotateX(180deg) scaleY(0.97); }
+  46% { transform: translateY(calc(var(--high) * -1)) rotateX(264deg) rotateZ(5deg); }
+  82% { transform: translateY(3px) rotateX(360deg) rotateZ(-1deg); }
+  90% { transform: translateY(-3px) rotateX(360deg); }
+  100% { transform: rotateX(360deg); }
+}
+@keyframes tk-hop { 35% { transform: translateY(-14px) rotateX(16deg) rotateZ(-1.5deg); } 75% { transform: translateY(2px); } 100% { transform: none; } }
+.tk-dust { position: absolute; left: 6%; right: 6%; bottom: -5px; height: 10px; border: 1.6px solid #b9bec6; border-radius: 50%; opacity: 0; pointer-events: none; }
+.tk-dust[data-on] { animation: tk-dust 0.5s ease-out 0.48s both; }
+@keyframes tk-dust { 0% { opacity: 0.8; transform: scale(0.86, 0.4); } 100% { opacity: 0; transform: scale(1.13, 1.7); } }
 .tk-face { grid-area: 1 / 1; position: relative; display: grid; grid-template-columns: 98px 1fr; min-height: 134px; border: 1.6px solid var(--ink); border-radius: 18px; background: #fff; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .tk-back { transform: rotateX(180deg); }
 /* 떼는 줄 위아래의 반달 */
@@ -118,18 +142,22 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .tk-body { display: flex; flex-direction: column; padding: 15px 16px 6px 20px; }
 .tk-body h2 { font-size: 17px; font-weight: 800; line-height: 1.35; }
 .tk-body p { color: var(--sub); font-size: 13px; line-height: 1.5; margin-top: 3px; }
-.tk-turn { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; min-height: 44px; margin-top: auto; font-size: 13px; font-weight: 700; color: var(--ink); }
+.tk-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+.tk-foot small { color: var(--dim); font-size: 12px; white-space: nowrap; }
+.tk-turn { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-size: 13px; font-weight: 700; color: var(--ink); }
 .tk-turn svg { transform: rotate(90deg); }
 .got .tk { margin-top: 18px; }
 
-/* 딱지 아래: GenRank.com 원본 링크와 할 일 셋 */
+/* 딱지 아래: GenRank.com 원본 링크와 할 일. 검은 단추는 앞면에서 [딱지 보내기], 넘기면 [여기로 길찾기] */
 .tdy-src, .wk-src { color: var(--dim); font-size: 12px; line-height: 1.6; }
 .tdy-src { margin-top: 10px; }
 .tdy-src a, .wk-src a, .how a { text-decoration: underline; text-underline-offset: 2px; }
-.tdy-do { display: grid; grid-template-columns: 1fr 78px 78px; gap: 8px; margin-top: 12px; }
+.tdy-do, .got-do { display: grid; grid-template-columns: 1fr 104px; gap: 8px; margin-top: 12px; }
+.tdy-do [hidden] { display: none; }
+.got-do { margin-top: 0; }
 .act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 56px; border-radius: 16px; background: var(--fill); font-size: 12px; font-weight: 700; white-space: nowrap; }
-.tdy-said { min-height: 20px; margin-top: 8px; color: var(--sub); font-size: 13px; }
-.tdy-said:empty { min-height: 0; margin: 0; }
+.tdy-next { margin-top: 10px; color: var(--dim); font-size: 12px; }
+.tdy-src time { white-space: nowrap; }
 
 /* 내 가게를 넣는 칸 하나 */
 .ask { margin-top: 34px; }
@@ -140,7 +168,10 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .ask-region { border-top: 1px solid var(--line); }
 .ask-region .chips { padding-bottom: 18px; }
 
-/* 이번 주 딱지 */
+/* AI가 이번 주에 말하지 않은 딱지 값: 큰 숫자 하나와 그런 가게 */
+.wk-sum { margin-top: 2px; font-size: 38px; font-weight: 800; line-height: 1.2; letter-spacing: -0.045em; }
+.wk-sum small { display: block; color: var(--sub); font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
+.wk .sub { margin-top: 6px; }
 .wk .rows, .again .rows { margin-top: 14px; }
 .wk-row .row-main { min-height: 60px; padding-bottom: 4px; }
 .wk-src { padding: 0 0 12px 70px; }
@@ -183,14 +214,14 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .low-cal .pill { justify-content: center; min-height: 52px; border-radius: 16px; }
 
 /* ---- 폭마다 바뀌는 배치 ----
-   360~429px이 기본이다. 더 좁으면 여백과 글자를 줄이고 할 일 단추를 두 줄로, 더 넓으면 지도와 제목을 키운다. 768px부터는 가운데에 휴대폰 폭으로 둔다. */
+   360~429px이 기본이다. 더 좁으면 여백과 글자를 줄이고, 더 넓으면 지도와 제목을 키운다. 768px부터는 가운데에 휴대폰 폭으로 둔다. */
 @media (max-width: 359px) {
   :root { --pad: 16px; }
   .tdy-h { font-size: 24px; }
   .tdy-map { height: 268px; }
-  .tdy-do { grid-template-columns: 1fr 1fr; }
-  .tdy-do .btn { grid-column: 1 / -1; }
-  .act { flex-direction: row; gap: 6px; height: 48px; font-size: 13px; }
+  .tdy-do, .got-do { grid-template-columns: 1fr 88px; }
+  .tk-foot small { display: none; }
+  .wk-sum { font-size: 33px; }
   .tk-face { grid-template-columns: 82px 1fr; }
   .tk-face::before, .tk-face::after { left: 72px; }
   .tk-stub b { font-size: 36px; }

@@ -3,7 +3,7 @@ import { DEFAULT_COND } from '@/lib/fines';
 import { offset } from '@/lib/geo';
 import { isStale, watch } from '@/lib/load';
 import { nextVisit } from '@/lib/local';
-import { ticketText } from '@/lib/send';
+import { replyText, ticketText } from '@/lib/send';
 import type { StorePage } from '@/lib/site';
 import { verdict } from '@/lib/verdict';
 import { searchAreas } from '@/lib/search';
@@ -27,8 +27,11 @@ describe('딱지에 적는 말', () => {
     expect(verdict({ ...facts, known: false }).tone).toBe('ask');
     expect(verdict({ ...facts, wait: true }).tone).toBe('wait');
   });
-  it('보내는 글에는 가게와 값, 댈 곳만 담는다', () => {
-    expect(ticketText({ name: '오구반점', v: verdict({ ...facts, hit: hit('hydrant') }), lot: '청계2(북2) 주차장, 걸어서 4분' })).toBe('오구반점 앞 길가에 대면 딱지 8만 원이에요. 대신 청계2(북2) 주차장, 걸어서 4분에 대세요.');
+  it('보내는 글은 때와 가게, 값을 말하고 댈 곳은 넘겨야 나온다고 한다', () => {
+    const v = verdict({ ...facts, hit: hit('hydrant') });
+    expect(ticketText({ name: '오구반점', v, when: '내일 저녁 7시' })).toBe('내일 저녁 7시 오구반점, 앞에 대면 딱지 8만 원이래. 탁 쳐서 넘기면 댈 곳 나와.');
+    expect(ticketText({ name: '오구반점', v: verdict(facts), when: '내일 저녁 7시' })).not.toContain('만 원');
+    expect(replyText('청계2(북2) 주차장')).toBe('딱지 넘겼어. 청계2(북2) 주차장에 댈게.');
   });
 });
 

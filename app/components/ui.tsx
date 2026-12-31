@@ -53,6 +53,18 @@ export function Ticket({ door, small, maybe, curb }: { door: number | null; smal
 
 // 출처 줄. GenRank.com에서 온 값 곁에 둔다. 목록이 아니라 그 가게, 그 질문의 원본으로 보낸다.
 // place는 [업종, 지역]이고 그 지역의 순위로, regions는 지역 지수 목록으로 보낸다.
+// 추천 수 바로 옆의 원본 링크: 그 가게와 그 질문의 GenRank.com 페이지, 그리고 측정 날짜
+type Named = { slug: string; ai: number; m4: number; week: string; qs: { slug: string; text: string }[] };
+export function Origin({ of: s }: { of: Named }) {
+  const q = s.qs[0];
+  return (
+    <p className="tdy-src">
+      <a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 4주 동안 ${s.m4}번 추천`}</a>
+      {q && <> · <a href={genrankQuestion(q.slug)} target="_blank" rel="noopener">{`“${q.text}”`}</a></>} · <time dateTime={s.week}>{s.week}</time> 측정
+    </p>
+  );
+}
+
 export function SourceLine({ entity, question, place, regions, week, note }: { entity?: string; question?: string; place?: [leaf: string, region: string]; regions?: boolean; week: string; note?: string }) {
   return (
     <p className="source">

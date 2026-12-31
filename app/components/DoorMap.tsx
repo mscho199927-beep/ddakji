@@ -14,6 +14,7 @@ import { ONE_MINUTE, RADIUS, ZONE_NAME, amount, type Cond, type ZoneKind } from 
 import { circle, fromXY, meters, nearestOnSegment, offset, toXY, type LngLat } from '@/lib/geo';
 import type { Zone } from '@/lib/judge';
 import { along, BAND_REACH, bandFor, buildGraph, curbOffset, curbSide, curbStrips, cut, distToLine, DRIVE, link, nearestOnRoads, onBand, pathLength, ROAD_WIDTH, roadOf, route, smooth, snapToCurbs, SPLIT, SPLIT_WIDTH, widthOf, type Band, type Graph, type Road, type Strip, type XY } from '@/lib/roads';
+import { still } from '@/lib/slap';
 import { ICONS } from './icons';
 
 export type MapLot = { p: LngLat; n: string; fee: number | null; street?: 0 | 1; slots?: number };
@@ -446,7 +447,7 @@ export default function DoorMap(props: Props) {
     const cam = map.cameraForBounds([offset(center, Math.min(0, x) - 25, Math.min(0, y) - 25), offset(center, Math.max(0, x) + 25, Math.max(0, y) + 25)], { bearing, padding: bare ? { top: 92, bottom: 40 - lift, left: 44, right: 44 } : { top: 110, bottom: 60, left: 50, right: 70 } });
     if (cam?.zoom !== undefined) map.easeTo({ center: cam.center, zoom: Math.min(cam.zoom, near?.zoom ?? cam.zoom), duration: reduced() ? 0 : 500 });
   }
-  // 바깥에서 보낸 곳으로 간다(딱지를 뒤집으면 그 주차장으로). 처음 달려오는 중이면 선 뒤에 떠나고, 그 둘레의 길을 아직 못 받았으면 받은 뒤에 떠난다.
+  // 바깥에서 보낸 곳으로 간다(딱지를 넘기면 그 주차장으로). 처음 달려오는 중이면 선 뒤에 떠나고, 그 둘레의 길을 아직 못 받았으면 받은 뒤에 떠난다.
   function send(p: LngLat) {
     const s = st.current, map = s.map, trip = ++s.trip; if (!map) return;
     s.goal = null;
@@ -850,13 +851,13 @@ export default function DoorMap(props: Props) {
     map.easeTo({ pitch: props.tilt ? 50 : 0, bearing: props.tilt ? -28 : 0, duration: reduced() ? 0 : 700 });
     if (!props.tilt) { const t = setTimeout(() => show3d(false), reduced() ? 0 : 700); return () => clearTimeout(t); }
   }, [props.tilt, props.sensor]);                                                                           // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {                                                                                         // 세워 보기: 휴대폰을 세우면 지도가 따라 일어선다
+  useEffect(() => {                                                                                         // 세워 보기: 휴대폰을 세우면 지도가 따라 일어선다. 딱지를 내려치는 동안은 멈춘다
     if (!props.sensor) return;
     let target = 0, cur = st.current.map?.getPitch() ?? 0, raf = 0;
     const onTilt = (e: DeviceOrientationEvent) => { if (e.beta !== null) target = Math.max(0, Math.min(1, (e.beta - 20) / 50)) * 55; };   // 앞뒤 기울기 20도면 0도, 70도면 55도
     const tick = () => {
       const map = st.current.map;
-      if (map && st.current.ready) { cur += (target - cur) * 0.18; map.jumpTo({ pitch: cur, bearing: -28 * (cur / 55) }); if (cur > 6 !== st.current.solid) show3d(cur > 6); }
+      if (map && st.current.ready && performance.now() > still.until) { cur += (target - cur) * 0.18; map.jumpTo({ pitch: cur, bearing: -28 * (cur / 55) }); if (cur > 6 !== st.current.solid) show3d(cur > 6); }
       raf = requestAnimationFrame(tick);
     };
     window.addEventListener('deviceorientation', onTilt); raf = requestAnimationFrame(tick);

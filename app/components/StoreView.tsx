@@ -2,7 +2,7 @@
 // 답 화면. "이 가게 앞에 차를 대도 되는가"를 한 줄로 답하고, 지도에서 차를 옮겨 보게 하고, 대신 댈 곳을 알려 준다.
 // AI가 한 말, 주변 금지 구역, 주차장 목록, 조건은 접어 두고 누를 때만 편다.
 // AI가 추천한 가게(/e/, /s/?e=)와 그 밖의 가게(/s/?n=)가 같은 화면을 쓴다.
-// 주소에 ?sent=1&d=2027-01-02T19 가 붙어 있으면 받은 딱지다. 맨 위에 딱지 한 장과 약속 시간을 먼저 보여 준다.
+// 주소에 ?sent=1&d=2027-01-02T19 가 붙어 있으면 받은 딱지다. 맨 위에 딱지 한 장과 약속 시간만 먼저 보여 주고, 딱지를 쳐서 넘기면 댈 곳이 나온다.
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -13,7 +13,7 @@ import { MAP_RADIUS, NEAR, hitsAt, lotName, type Lot, type Zone } from '@/lib/ju
 import { absolute, calendar, kakaoMap, kakaoRoute, qPath, sentPath } from '@/lib/links';
 import { SAY, SLOW_MS, isStale } from '@/lib/load';
 import { addRecent, getCond, getPin, isSaved, keepStore, setCond as saveCond, setPin, toggleStore } from '@/lib/local';
-import { sendTicket } from '@/lib/send';
+import { sendReply, sendTicket } from '@/lib/send';
 import type { StoreLine, StorePage } from '@/lib/site';
 import { LEAF_NAME, type Cand, type Cover } from '@/lib/types';
 import { useAppoint } from '@/lib/useAppoint';
@@ -23,7 +23,7 @@ import { Back } from './Back';
 import BigTicket, { feeText } from './BigTicket';
 import type { CarInfo, MapApi } from './DoorMap';
 import WhenSheet from './WhenSheet';
-import { Icon, Notice, SourceLine, StoreRow, ZONE_ICON } from './ui';
+import { Icon, Notice, Origin, SourceLine, StoreRow, ZONE_ICON } from './ui';
 
 const DoorMap = dynamic(() => import('./DoorMap'), { ssr: false });
 
@@ -102,7 +102,9 @@ export default function StoreView({ data }: { data: StoreData }) {
   const changeCond = (c: Cond) => { setBase(c); saveCond(c); };
   const save = () => { const on = toggleStore({ key: data.key, name: data.name, path: data.path, where: data.sub, door: doorHit ? doorFine : center ? (doorLine ? lineFine : 0) : null, at: Date.now() }); setSaved(on); setSaid(on ? '저장했어요' : '저장을 풀었어요'); };
   const lotSay = best ? `${lotName(best.n)}, 걸어서 ${walkMin(best.d)}분` : '';
-  const share = async () => setSaid(await sendTicket({ name: data.name, v, lot: lotSay, url: absolute(sentPath(data.path, formatWhen(when ?? firstWhen(today)))) }));
+  const share = async () => setSaid(await sendTicket({ name: data.name, v, when: whenText(when ?? firstWhen(today), today), url: absolute(sentPath(data.path, formatWhen(when ?? firstWhen(today)))) }));
+  const reply = async () => setSaid(await sendReply(best ? lotName(best.n) : ''));
+  const push = useRef<(() => void) | null>(null), hiding = sent && !back;                                // 받은 딱지는 넘기기 전까지 댈 곳을 감춘다
   const askSensor = async () => {
     if (sensor) { setSensor(false); return; }
     const E = typeof DeviceOrientationEvent !== 'undefined' ? (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }) : null;
@@ -121,7 +123,7 @@ export default function StoreView({ data }: { data: StoreData }) {
       : c.lined ? '여기는 공공 자료에 있는 금지 구역이 아니고, 이 길가에는 황색선도 없어요. 표지판은 따로 확인하세요' : '여기는 공공 자료에 있는 금지 구역이 아니에요. 황색 실선인지, 표지판은 따로 확인하세요');
   };
   const showLot = (l: Lot) => { api.current?.driveTo(l.p); toMap(); };
-  // 받은 딱지를 뒤집으면 아래 지도의 차가 그 주차장으로 가고, 다시 뒤집으면 가게 앞으로 돌아온다
+  // 받은 딱지를 넘기면 아래 지도의 차가 그 주차장으로 가고, 다시 넘기면 가게 앞으로 돌아온다
   const away = useRef(false), lotAt = sent && back && best ? best.p : null;
   useEffect(() => {
     if (!mapOn || mapFail) return;
@@ -145,15 +147,18 @@ export default function StoreView({ data }: { data: StoreData }) {
 
       {sent ? (
         <header className="answer got">
-          <p className="who"><b>딱지가 한 장 왔어요</b><span>{data.name} · {data.sub}</span></p>
-          <h1 className="h-ask">{whenText(at, today)},<br />차 가져오면 여기부터 보세요</h1>
-          <BigTicket v={v} alt={alt} when={at} back={back} onFlip={() => setBack(b => !b)} hit={hit} noLot={!!cover && !cover.lot} />
+          <p className="who"><b>딱지가 한 장 왔어요</b><span>{whenText(at, today)} · {data.sub}</span></p>
+          <h1 className="h-ask">{data.name},<br />{v.tone === 'fine' ? `앞에 대면 딱지 ${v.won}만 원` : '차 가져오면 여기부터 보세요'}</h1>
+          <BigTicket v={v} alt={alt} when={at} back={back} onFlip={power => { setBack(b => !b); setSaid(power ? `${power.toFixed(1)}m/s로 쳐서 넘겼어요` : ''); }} hit={hit} noLot={!!cover && !cover.lot} press={push} />
+          {data.ai && <Origin of={data.ai} />}
+          <p className="tdy-next" role="status">{said || (back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : '딱지를 넘기면 대신 댈 곳이 나와요')}</p>
         </header>
       ) : (
         <header className="answer">
           <p className="who"><b>{data.name}</b><span>{data.ai ? `AI ${data.ai.total}곳 중 ${data.ai.ai}곳 추천 · ` : ''}{data.sub}</span></p>
           <h1 className="h-ask">{head[0]}<br />{head[1]}</h1>
           {why && <p className="lead">{why}</p>}
+          {data.ai && <Origin of={data.ai} />}
         </header>
       )}
 
@@ -191,7 +196,7 @@ export default function StoreView({ data }: { data: StoreData }) {
 
         {data.big && !pin && <button className="nudge" onClick={startPin}><span><b>가게가 많은 큰 건물이에요</b><small>문 자리를 찍으면 더 정확해져요</small></span><Icon name="right" size={18} /></button>}
 
-        <section className="alt">
+        <section className="alt" hidden={hiding}>
           <p className="label">대신 여기에 대세요</p>
           {best ? (<>
             <h2 className="h-read">{lotName(best.n)}</h2>
@@ -276,7 +281,7 @@ export default function StoreView({ data }: { data: StoreData }) {
           ? <button className="fold-head" onClick={unpin}><span><b>내가 찍은 문 자리 지우기</b><small>{posText}</small></span><Icon name="close" size={20} /></button>
           : <button className="fold-head" onClick={startPin}><span><b>가게 위치가 다른가요?</b><small>{posText}</small></span><Icon name="right" size={20} /></button>)}
       </div>
-      <p className="dim gap" role="status">{said}</p>
+      {!sent && <p className="dim gap" role="status">{said}</p>}
 
       {data.ai && <SourceLine entity={data.ai.slug} week={data.ai.week} note="AI 추천은 GenRank.com이 매주 측정한 자료입니다" />}
       <Notice>과태료는 도로교통법 시행령의 기준 금액이에요. 실제 부과는 현장의 표지와 노면 표시, 단속 기관의 판단을 따릅니다. 교차로 모퉁이와 인도 위는 자료가 없어도 금지입니다. <Link href="/method/"><u>판정 기준</u></Link></Notice>
@@ -284,10 +289,12 @@ export default function StoreView({ data }: { data: StoreData }) {
 
       {sheet && <WhenSheet when={at} today={today} now={now} v={v} spot={[lotSay, hours].filter(Boolean).join(' · ')} cal={cal} name={data.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
 
-      <div className="fixed"><div>
-        {best ? <a className="btn" href={kakaoRoute(lotName(best.n), best.p[0], best.p[1])} target="_blank" rel="noopener">주차장 길찾기</a>
+      <div className="fixed"><div className={sent && back ? 'got-do' : undefined}>
+        {hiding ? <button className="btn" onClick={() => { scrollTo({ top: 0, behavior: 'smooth' }); push.current?.(); }}>딱지 넘기기</button>
+          : best ? <a className="btn" href={kakaoRoute(lotName(best.n), best.p[0], best.p[1])} target="_blank" rel="noopener">{sent ? '여기로 길찾기' : '주차장 길찾기'}</a>
           : center ? <a className="btn" href={kakaoMap(data.name, center[0], center[1])} target="_blank" rel="noopener">카카오맵에서 주변 주차장 찾기</a>
           : <Link className="btn" href={`/pick/?n=${encodeURIComponent(data.name)}${data.ai ? `&e=${encodeURIComponent(data.ai.slug)}` : ''}`}>지도에서 자리 직접 고르기</Link>}
+        {sent && back && <button className="act" onClick={reply}><Icon name="share" size={20} />넘겼다고 답하기</button>}
       </div></div>
     </main>
   );

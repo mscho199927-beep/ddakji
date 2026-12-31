@@ -14,6 +14,7 @@ import { fullRegion } from '../app/lib/groups';
 import { shortSido } from '../app/lib/regions';
 import type { Facts, QPage, RegionPage, SiteData, StoreLine, StorePage } from '../app/lib/site';
 import { F_ADDR, F_BIG, F_CANDS, F_DASH, F_DOOR, F_PAGE, F_SCHOOL, F_SOLID, F_ZONE, KINDS, LEAF_NAME, type AiIndex, type AiRow, type Area, type Cover, type GridCell, type Places, type Regions, type WeekMeta, type WeekQ } from '../app/lib/types';
+import { bigWon } from '../app/lib/text';
 import { kst, type Weekend } from '../app/lib/when';
 import { pickFront } from './front';
 import { standable } from './road-check';
@@ -134,9 +135,11 @@ const sure = (s: Store) => s.door.kind !== null && ONE_MINUTE.includes(s.door.ki
 const many = all.filter(s => s.ai >= 4).sort((a, b) => b.ai - a.ai || (b.door.amount ?? -1) - (a.door.amount ?? -1));
 const fresh = all.filter(s => s.m4 > 0 && s.m4 === s.ai && s.place).sort((a, b) => b.ai - a.ai || (b.door.amount ?? 0) - (a.door.amount ?? 0));   // 최근 4주 가운데 이번 주에만 나온 가게
 const dates = qs.flatMap(q => q.answers.map(a => a.at)).filter(Boolean).sort();
+const fined = all.filter(sure).map(s => s.door.kind as ZoneKind), total = (won: (k: ZoneKind) => number) => fined.reduce((sum, k) => sum + won(k), 0);
 const facts: Facts = {
   week, measured: [dates[0], dates[dates.length - 1]], questions: qs.length, answers, park, ban, models: meta.models.map(m => m.name),
   stores: all.length, placed, near, nearByKind,
+  bill: { most: total(k => amount(k)), least: total(k => (k === 'hydrant' ? 4 : amount(k))) },
   seoul: { placed: seoul.length, near: seoul.filter(sure).length },
   parkSaid: { stores: saidPark.length, placed: saidPark.filter(s => s.place).length, near: saidPark.filter(sure).length, list: saidPark.filter(sure).sort((a, b) => b.ai - a.ai).slice(0, 30).map(line) },
   many: many.slice(0, 40).map(line),
@@ -205,6 +208,7 @@ const pc = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : '-'
 console.log(`- 측정 주 ${week}: 질문 ${qs.length}개, 답 ${fmt(answers)}편. 주차를 말한 답 ${park}편 (${pc(park, answers)}), 금지·과태료·단속을 말한 답 ${ban}편`);
 console.log(`- AI가 권한 가게 ${fmt(all.length)}곳. 위치를 정한 곳 ${fmt(placed)}곳 (${pc(placed, all.length)}). 그 가운데 30m 안에 1분 구역이 있는 곳 ${fmt(near)}곳 (${pc(near, placed)}): ${JSON.stringify(nearByKind)}`);
 if (linePack) console.log(`- 가게 옆 길가에 황색 실선이 있는 가게 ${fmt(lined[2])}곳, 점선만 있는 가게 ${fmt(lined[1])}곳, 주정차 금지 구간에 닿은 가게 ${fmt(lined[3])}곳. 그 가운데 1분 구역은 없는 가게 ${fmt(linedOnly)}곳`);
+console.log(`- 이번 주 딱지 값: 많게는 ${bigWon(facts.bill!.most)}, 소방시설에 빨간 선이 없으면 ${bigWon(facts.bill!.least)}`);
 console.log(`- 서울: ${fmt(facts.seoul.placed)}곳 가운데 ${fmt(facts.seoul.near)}곳 (${pc(facts.seoul.near, facts.seoul.placed)}). AI가 주차를 말한 가게 ${facts.parkSaid.stores}곳 가운데 위치를 정한 ${facts.parkSaid.placed}곳, 그중 1분 구역이 있는 곳 ${facts.parkSaid.near}곳`);
 console.log(`- AI 넷 이상이 말한 가게 ${facts.manyCount.ai4}곳, 다섯 이상 ${facts.manyCount.ai5}곳, 한 곳만 말한 가게 ${fmt(facts.manyCount.one)}곳. 최근 4주 가운데 이번 주에만 나온 가게 ${fmt(fresh.length)}곳`);
 console.log(`- 정적 페이지 ${fmt(Object.keys(site.stores).length)}쪽, 질문 ${qs.length}쪽, 지역 ${regionPages.length}쪽`);

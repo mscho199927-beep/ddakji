@@ -22,6 +22,7 @@ on:
       - "tools/**"
       - "!tools/demo/**"          # 시연 영상 도구만 고쳤으면 다시 올리지 않는다
       - "data/doors.json"
+      - "README.md"
       - "package.json"
       - ".github/workflows/weekly.yml"
   workflow_run:
@@ -104,6 +105,9 @@ jobs:
           npm run -s build
           npm run -s check:site | tee -a "$GITHUB_STEP_SUMMARY"
           npm run -s check:phone -- --map | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: README에 적은 값이 사이트와 같은지
+        if: github.event_name == 'push'          # 날마다 바뀌는 것 때문에 새벽의 올리기가 막히지 않도록, 사람이 고쳐 올릴 때만 본다
+        run: npm run -s check:readme | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: app/out

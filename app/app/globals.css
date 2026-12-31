@@ -12,7 +12,7 @@
 .tick[aria-pressed='true'] i { background: var(--ink); border-color: var(--ink); color: #fff; }
 .tick span { margin-left: auto; color: var(--dim); font-weight: 500; }
 .fixed { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; pointer-events: none; }
-.fixed > div { max-width: 480px; margin: 0 auto; padding: 16px var(--pad) calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(to top, #fff 76%, rgba(255, 255, 255, 0)); pointer-events: auto; }
+.fixed > div { max-width: 480px; margin: 0 auto; padding: 16px var(--pad) calc(16px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); pointer-events: auto; }
 
 /* 검색 칸 */
 .search { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 18px; border-radius: 16px; background: var(--fill); color: var(--dim); font-size: 16px; margin-top: 24px; }
@@ -28,11 +28,11 @@
 .hint-line button { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 2px; font-weight: 700; color: var(--ink); }
 .results { min-height: 60dvh; }
 /* 찾는 동안: 결과 줄과 같은 높이의 빈 줄 */
-.sk { display: block; height: 15px; border-radius: 8px; background: linear-gradient(90deg, #eceef1 25%, #f6f7f8 50%, #eceef1 75%); background-size: 200% 100%; animation: shimmer 1.15s linear infinite; }
+.sk { display: block; height: 15px; border-radius: 8px; background: #eceef1; animation: breathe 1.1s ease-in-out infinite alternate; }
 .sk-s { height: 11px; margin-top: 10px; }
 .skel .row-main { pointer-events: none; }
 .skel .row-text { flex: 1; }
-@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes breathe { from { opacity: 1; } to { opacity: 0.45; } }
 .spin { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2.2px solid #d5d8dd; border-top-color: var(--ink); animation: turn 0.7s linear infinite; }
 @keyframes turn { to { transform: rotate(360deg); } }
 .sheet { position: fixed; inset: 0; z-index: 40; background: #fff; overflow-y: auto; }
@@ -205,7 +205,7 @@ details.fold > .rows .row:last-child { border-bottom: 0; }
 .tag-chip.is-ok i { background: #e7f6ee; color: #087f47; }
 .tag-chip.is-info i { background: #fff1c9; color: #7a5200; }
 .tag-chip i u.bar { display: block; width: 16px; height: 3.4px; border-radius: 2px; background: #d99a00; }
-.tag-chip i u.dash { display: block; width: 16px; height: 3px; background: repeating-linear-gradient(90deg, #d99a00 0 5px, transparent 5px 8px); }
+.tag-chip i u.dash { display: block; width: 16px; height: 0; border-top: 3px dashed #d99a00; }
 @keyframes pop { from { transform: translateY(6px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes stick { from { transform: rotate(-16deg) scale(1.35); opacity: 0.2; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
 

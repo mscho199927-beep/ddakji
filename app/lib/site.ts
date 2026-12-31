@@ -44,6 +44,7 @@ export type RegionPage = {
 export type Facts = {
   week: string; measured: string[]; questions: number; answers: number; park: number; ban: number; models: string[];
   stores: number; placed: number; near: number; nearByKind: Record<string, number>;
+  bill?: { most: number; least: number };                               // 그런 가게 앞에 한 번씩 세웠을 때의 과태료 합계(만 원). least는 소방시설에 빨간 선이 하나도 없다고 쳤을 때
   seoul: { placed: number; near: number };
   parkSaid: { stores: number; placed: number; near: number; list: StoreLine[] };
   many: StoreLine[]; manyCount: { ai4: number; ai5: number; one: number };

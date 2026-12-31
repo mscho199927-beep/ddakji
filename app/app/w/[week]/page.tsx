@@ -7,7 +7,7 @@ import { Back } from '@/components/Back';
 import { Icon, Notice, SourceLine, StoreRow } from '@/components/ui';
 import { site } from '@/lib/data';
 import { ogWeek, share } from '@/lib/share';
-import { md } from '@/lib/text';
+import { bigWon, md } from '@/lib/text';
 import { LEAF_NAME } from '@/lib/types';
 
 export const dynamicParams = false;
@@ -51,7 +51,7 @@ export default async function Page({ params }: Props) {
 
       <h1 className="h-big">AI가 추천한 가게<br />{one}곳 중 1곳 앞에<br />과태료 자리가 있어요</h1>
       <Tally of={one} hit={1} />
-      <p className="lead">위치를 확인한 {n(f.placed)}곳 가운데 {n(f.near)}곳({pc(f.near, f.placed)}%)은 건물 30m 안에 1분만 세워도 신고되는 길가가 있어요.</p>
+      <p className="lead">위치를 확인한 {n(f.placed)}곳 가운데 {n(f.near)}곳({pc(f.near, f.placed)}%)은 건물 30m 안에 1분만 세워도 신고되는 길가가 있어요.{f.bill && ` 그 앞에 한 번씩 세우면 과태료가 많게는 ${bigWon(f.bill.most)}이에요.`}</p>
 
       <section className="report-sec">
         <h2>{f.ban === 0 ? '그런데 AI는 알려 주지 않아요' : '그런데 AI는 거의 알려 주지 않아요'}</h2>
