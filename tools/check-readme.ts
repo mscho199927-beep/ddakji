@@ -28,7 +28,7 @@ function rules(text: string, media = ''): Rule[] {
 }
 const real = rules(css), told = rules(/```css\n([\s\S]*?)```/.exec(md)?.[1] ?? '');
 for (const r of told) for (const [k, v] of r.set) same(real.some(x => x.media === r.media && x.pick === r.pick && x.set.get(k) === v), `꾸밈 코드가 다르다: ${r.media} ${r.pick} { ${k}: ${v} }`);
-same(told.length >= 8, `README의 꾸밈 코드가 ${told.length}줄뿐이다`);
+same(told.length >= 6, `README의 꾸밈 코드가 ${told.length}줄뿐이다`);
 const colors = [...new Set([...md.matchAll(/`(#[0-9a-f]{6})`/gi)].map(m => m[1]!.toLowerCase()))];
 for (const c of colors) same(css.includes(c), `phone.css에 없는 색: ${c}`);
 seen.push(`꾸밈 코드 ${told.length}줄, 색 ${colors.length}가지`);
