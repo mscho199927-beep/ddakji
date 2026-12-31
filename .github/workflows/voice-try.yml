@@ -1,0 +1,38 @@
+# 시연 영상의 목소리 후보를 만들어 Release demo 에 올린다.
+name: voice-try
+on:
+  push:
+    branches: [media]
+    paths:
+      - "voice_try.py"
+      - ".github/workflows/voice-try.yml"
+permissions:
+  contents: write
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [vox-f, vox-m, qwd-f, qwd-m, super]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -q soundfile numpy faster-whisper
+          case "${{ matrix.group }}" in
+            vox*) pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu; pip install -q voxcpm ;;
+            qwd*) pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu; pip install -q qwen-tts ;;
+            super) pip install -q supertonic ;;
+          esac
+      - run: python voice_try.py ${{ matrix.group }} out
+      - if: always()
+        run: |
+          name=try-${{ matrix.group }}.zip
+          (cd out && zip -q "../$name" *)
+          gh release upload demo "$name" --clobber

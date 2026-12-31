@@ -3,6 +3,9 @@ name: check-demo
 on:
   push:
     branches: [media]
+    paths:
+      - "ddakji-demo.mp4"
+      - ".github/workflows/check-demo.yml"
 permissions:
   contents: read
 jobs:
