@@ -17,6 +17,7 @@ for t, pick in take.items():
         for q in range(max(0, int(a * 100) - 3), max(int(a * 100), min(len(quiet), int(b * 100) - 10))):
             run = run + 1 if quiet[q] else 0
             if run >= 8: on = (q + 1) / 100
+        if not words: on = float(np.argmin(quiet)) / 100                  # 묶음의 첫 낱말은 처음 소리가 나는 곳부터다. '휴대폰'의 '대'처럼 낱말 안에서 잠깐 조용한 곳에 속지 않는다
         words.append((word, on, b))
     heads, i = [], 0
     for k in mine:
@@ -59,7 +60,7 @@ play(s0 + 0.01, 'store', 0); a6 = m('store', '도착'); play(s0 + 1.55, 'store',
 L['drive'] = z6 + 0.7 - at('drive', '지도'); t11 = max(z6 + 0.95, L['drive'] + at('drive', '누르면') - 0.05); q10 = m('store', '길가'); play(t11 - 0.02, 'store', m('store', '지도') + 0.05); play(t11, 'store', q10); b10 = m('store', '딱지'); u10 = t11 + (b10 - q10) / 1.12; play(u10, 'store', b10)
 t12 = max(u10 + 0.35, L['drive'] + at('drive', '빨간') - 0.15); q11 = m('store', '금지'); play(t12 - 0.02, 'store', b10 + 0.4); play(t12, 'store', q11); b11 = m('store', '딱지 둘'); u11 = t12 + (b11 - q11) / 1.25; play(u11, 'store', b11)
 # 9. 휴대폰을 세우면 골목이 일어선다. 누워 있던 휴대폰 그림도 같은 빠르기로 선다
-e6 = max(L['drive'] + sec('drive') + 0.1, u11 + 0.6); q12, q13 = m('store', '세워 보기'), m('store', '세우기'); z8 = e6 - 0.1; L['stand'] = e6 + 0.45; play(e6, 'store', b11 + 0.6); play(e6 + 0.02, 'store', q12); u12 = L['stand'] + at('stand', '세우면') + 0.05; play(u12 - 0.02, 'store', q13 - 0.03); play(u12, 'store', q13); e7 = max(u12 + 2.9, L['stand'] + sec('stand') + 0.6); play(e7, 'store', min(q13 + e7 - u12, marks['store']['sec']))
+e6 = max(L['drive'] + sec('drive') + 0.1, u11 + 0.6); q12, q13 = m('store', '세워 보기'), m('store', '세우기'); z8 = e6 - 0.1; L['stand'] = e6 + 0.3; play(e6, 'store', b11 + 0.6); play(e6 + 0.02, 'store', q12); u12 = L['stand'] + at('stand', '세우면') + 0.05; play(u12 - 0.02, 'store', q13 - 0.03); play(u12, 'store', q13); e7 = max(u12 + 2.9, L['stand'] + sec('stand') + 0.6); play(e7, 'store', min(q13 + e7 - u12, marks['store']['sec']))
 # 10. 자료
 play(e7 + 0.02, 'list', 0); L['data'] = e7 + 0.05; t16 = L['data'] + at('data', '금지') - 0.35; q16 = m('list', '찾은 것'); play(t16 - 0.02, 'list', q16 - 0.03); play(t16, 'list', q16)
 o0 = L['data'] + sec('data') + 0.4; play(o0 + 0.4, 'list', min(q16 + (o0 + 0.4 - t16), marks['list']['sec'])); L['outro'] = o0 + 0.4; end = L['outro'] + sec('outro') + 2.9
