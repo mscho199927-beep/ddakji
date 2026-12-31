@@ -6,6 +6,12 @@ export type OnRoad = { p: XY; road: number; seg: number; t: number; d: number };
 
 // 길의 폭(m). 지도에 그리는 폭과 띠의 폭이 함께 쓴다.
 export const ROAD_WIDTH: Record<string, number> = { motorway: 24, trunk: 22, primary: 20, secondary: 15, tertiary: 11, minor: 7.5, service: 5, track: 4 };
+// 차가 다니는 길. 걷는 길과 철길은 뺀다
+export const DRIVE = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track']);
+// 구역의 점에서 이만큼 안에 있는 길에 띠를 그린다(m). 정류소 자료는 길에서 꽤 떨어진 점이 많다
+export const BAND_REACH: Record<string, number> = { bus: 45, cross: 30, hydrant: 30 };
+// 지도 타일의 길 하나를 여기서 쓰는 꼴로 바꾼다
+export const roadOf = (pts: XY[], p: Record<string, unknown> | null | undefined): Road => ({ pts, cls: String(p?.class), lift: p?.brunnel === 'bridge' || p?.brunnel === 'tunnel', one: p?.oneway === 1 ? 1 : p?.oneway === -1 ? -1 : undefined });
 // 큰길의 일방통행 줄은 가운데가 나뉜 길의 한쪽 차로다. 폭은 그 길의 0.6배로 보고, 차는 달리는 방향의 오른쪽(바깥쪽) 길가에만 세운다.
 export const SPLIT = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'];
 export const SPLIT_WIDTH = 0.6;

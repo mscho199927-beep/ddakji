@@ -16,6 +16,7 @@ import type { Facts, QPage, RegionPage, SiteData, StoreLine, StorePage } from '.
 import { F_ADDR, F_BIG, F_CANDS, F_DASH, F_DOOR, F_PAGE, F_SCHOOL, F_SOLID, F_ZONE, KINDS, LEAF_NAME, type AiIndex, type AiRow, type Area, type Cover, type GridCell, type Places, type Regions, type WeekMeta, type WeekQ } from '../app/lib/types';
 import { kst, type Weekend } from '../app/lib/when';
 import { pickFront } from './front';
+import { standable } from './road-check';
 import { BAKED_SITE, PackReader, RAW, ROOT, SITE_DATA, WEEKS, arg, fmt, readJson, writeJson } from './lib';
 
 const MAX_STATIC = +(process.env.MAX_STATIC || 4000);          // 정적 페이지를 만들 가게 수의 위 한계 (설계서 6.6)
@@ -175,7 +176,17 @@ writeJson(join(SITE_DATA, 'areas.json'), regionPages.map((r): Area => [r.slug, f
 // ---- 첫 화면 ----
 const weekend = readJson<Weekend>(join(ROOT, 'data', 'lots-weekend.json'));      // 토요일·공휴일의 시간이 평일과 다른 주차장. 화면에서도 받아 쓴다
 writeJson(join(SITE_DATA, 'lots-weekend.json'), weekend);
-const front = pickFront(ordered, process.env.TODAY || kst().day, weekend);
+const today = process.env.TODAY || kst().day, skip = new Set<string>(), seen: string[] = [];
+let front = pickFront(ordered, today, weekend);
+for (let i = 0; i < 8; i++) {                                                     // 그 가게 앞 길가에 차가 설 자리가 있는지 실제 길로 본다. 없으면 다음 가게로 넘어간다
+  const st = stores.get(front.slug)!, here: LngLat = [st.place!.lng, st.place!.lat], zone = hitsAt(here, st.zones, MAP_RADIUS).find(h => h.k === st.door.kind);
+  const r = zone ? await standable(here, zone) : null;
+  seen.push(`${st.name} ${r ? (Number.isFinite(r.gap) ? `${Math.round(r.gap)}m` : '길가에 띠 없음') : '길 자료를 못 받아 확인 못 함'}`);
+  if (!r || r.ok) break;
+  skip.add(front.slug); const next = pickFront(ordered, today, weekend, skip);
+  if (skip.has(next.slug)) break;
+  front = next;
+}
 
 const site: SiteData = {
   week, weeks, tag: BAKED_SITE.split(/[\\/]/).pop()!, shopsAsOf: regions.asOf,
@@ -199,3 +210,4 @@ console.log(`- AI 넷 이상이 말한 가게 ${facts.manyCount.ai4}곳, 다섯 
 console.log(`- 정적 페이지 ${fmt(Object.keys(site.stores).length)}쪽, 질문 ${qs.length}쪽, 지역 ${regionPages.length}쪽`);
 const one = site.stores[front.slug];
 console.log(`- ${front.day} 오늘의 가게: ${one.name} (${one.where}, ${one.door.amount}만 원, AI ${one.ai}곳, 처음 시간 ${front.hour}시). 후보 ${front.pool}곳 가운데 하나. 이번 주 딱지 ${front.rows.map(r => r.name).join(', ')} / AI가 주차를 말한 보기 ${front.said.map(r => r.name).join(', ')}`);
+console.log(`- 가게에서 차가 설 자리까지: ${seen.join(' → ')}`);

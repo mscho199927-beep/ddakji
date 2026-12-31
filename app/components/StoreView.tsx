@@ -121,6 +121,13 @@ export default function StoreView({ data }: { data: StoreData }) {
       : c.lined ? '여기는 공공 자료에 있는 금지 구역이 아니고, 이 길가에는 황색선도 없어요. 표지판은 따로 확인하세요' : '여기는 공공 자료에 있는 금지 구역이 아니에요. 황색 실선인지, 표지판은 따로 확인하세요');
   };
   const showLot = (l: Lot) => { api.current?.driveTo(l.p); toMap(); };
+  // 받은 딱지를 뒤집으면 아래 지도의 차가 그 주차장으로 가고, 다시 뒤집으면 가게 앞으로 돌아온다
+  const away = useRef(false), lotAt = sent && back && best ? best.p : null;
+  useEffect(() => {
+    if (!mapOn || mapFail) return;
+    if (lotAt) { away.current = true; api.current?.driveTo(lotAt); }
+    else if (away.current) { away.current = false; api.current?.goBack(); }
+  }, [lotAt?.[0], lotAt?.[1], mapOn, mapFail]);   // eslint-disable-line react-hooks/exhaustive-deps
   const at = when ?? firstWhen(today);
   const cal = calendar(`${data.name} 가는 날: ${best ? `${lotName(best.n)}에 대기` : '주차할 곳 확인'}`, `${whenText(at, today)}. ${short}.${lotSay ? ` 대신 댈 곳: ${lotSay}.` : ''}`, absolute(data.path), remind(at, now).at, now);
   const keep = () => { keepStore({ key: data.key, name: data.name, path: data.path, where: data.sub, door: v.won, at: Date.now(), day: at.day, hour: at.hour }); setSaved(true); setSaid('이 휴대폰에 담아 뒀어요. 첫 화면을 열면 맨 위에 나와요'); };

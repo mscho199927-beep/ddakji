@@ -13,13 +13,13 @@ import { LINE_NAME, lineAmount, type CurbKind, type CurbLine } from '@/lib/curb'
 import { ONE_MINUTE, RADIUS, ZONE_NAME, amount, type Cond, type ZoneKind } from '@/lib/fines';
 import { circle, fromXY, meters, nearestOnSegment, offset, toXY, type LngLat } from '@/lib/geo';
 import type { Zone } from '@/lib/judge';
-import { ROAD_WIDTH, SPLIT, SPLIT_WIDTH, along, bandFor, buildGraph, curbOffset, curbSide, curbStrips, cut, distToLine, link, nearestOnRoads, onBand, pathLength, route, smooth, snapToCurbs, widthOf, type Band, type Graph, type Road, type Strip, type XY } from '@/lib/roads';
+import { along, BAND_REACH, bandFor, buildGraph, curbOffset, curbSide, curbStrips, cut, distToLine, DRIVE, link, nearestOnRoads, onBand, pathLength, ROAD_WIDTH, roadOf, route, smooth, snapToCurbs, SPLIT, SPLIT_WIDTH, widthOf, type Band, type Graph, type Road, type Strip, type XY } from '@/lib/roads';
 import { ICONS } from './icons';
 
 export type MapLot = { p: LngLat; n: string; fee: number | null; street?: 0 | 1; slots?: number };
 // line: 그 자리 길가의 황색선이나 금지 구간(없으면 0). when: 금지 구간의 금지 시간. lined: 그 둘레에 황색선 자료가 있는가(없는 지역에서는 현장에서 확인하라고 알린다)
 export type CarInfo = { at: LngLat; zone: ZoneKind | null; lot: MapLot | null; line: CurbKind | 0; when?: string; lined: boolean };
-export type MapApi = { driveTo: (p: LngLat) => void };
+export type MapApi = { driveTo: (p: LngLat) => void; goBack: () => void };      // goBack: 처음 섰던 가게 앞 길가로 돌아온다
 type Props = {
   center: LngLat; name: string; zones: Zone[]; lots: MapLot[]; cond: Cond;
   lines?: CurbLine[];                                                       // 길가의 황색선. 자료가 있는 지역에서만 온다
@@ -41,7 +41,6 @@ const VIEW = 70;                          // 처음 보이는 범위: 가게에�
 const COME = 75;                          // 첫 화면에서 차가 달려오는 거리(m)
 const ROAM = 450;                         // 지도를 옮기고 줄여 볼 수 있는 범위(m). 바깥에서 range로 더 넓게 줄 수 있다
 const ROAD_MARGIN = 60;                   // 차가 다닐 길은 그 범위보다 이만큼 더 넓게 꺼내 둔다
-const BAND_REACH: Record<string, number> = { bus: 45, cross: 30, hydrant: 30 };   // 구역의 점에서 이만큼 안에 있는 길에 띠를 그린다. 정류소 자료는 길에서 꽤 떨어진 점이 많다
 const CAR_LEN = 12.5;                     // 지도에 그리는 차의 길이(m). 실제의 2.5배쯤이고 지도를 키우면 함께 커진다
 // 주차장 네모의 한 변의 절반(m). 자료에 넓이가 없어 구획 수로 어림한다(한 구획에 25㎡). 구획 수를 모르면 9m.
 const lotHalf = (l: MapLot) => (l.slots ? Math.max(7, Math.min(16, Math.sqrt(l.slots * 25) / 2)) : 9);
@@ -50,7 +49,6 @@ const laneHalf = (l: MapLot) => (l.slots ? Math.max(12, Math.min(60, l.slots * 1
 const TIP_NEAR = 32;                      // 선 차에서 이만큼 안에 있는 구역에는 금액을 붙인다
 const LINE_REACH = 6.5;                   // 차를 세운 길가에서 이만큼 안에 나란히 있는 황색선을 그 자리의 선으로 본다. 그린 길의 폭이 어림이라 넉넉히 잡는다
 const LINE_DATA = 150;                    // 이만큼 안에 황색선이 하나라도 있으면 그 둘레는 황색선 자료가 있는 곳으로 본다
-const DRIVE = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track']);   // 차가 다니는 길. 걷는 길과 철길은 뺀다
 const C = { land: '#ECEEF1', road: '#FFFFFF', edge: '#D9DCE1', roof: '#FBFCFD', block: '#F4F6F9', wall: '#D3D7DD', water: '#D8E3EE', green: '#E1EAE2', zone: '#F23F3A', zoneEdge: '#D92D20', lot: '#06B85C', lotFill: '#BFEBD2', lotInk: '#087F47', car: '#2F6BFF', text: '#6B7078', curb: '#FFC400', curbEdge: '#A87400' };
 const TICKET = 'M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z';
 // 위에서 본 차. 머리가 위(북쪽)를 본다. 크기는 CSS가 정한다.
@@ -169,10 +167,11 @@ type State = {
   curbs: Curb[]; demoLines?: CurbLine[];
   pos: LngLat | null; dir: number; rot: number; touched: boolean; moving: boolean; solid: boolean; onZone: number;
   who: { on: boolean; u: number; blink: boolean; raf: number; wait?: ReturnType<typeof setTimeout>; beeps: ReturnType<typeof setTimeout>[] };   // 차에서 내린 사람. beeps는 깜빡이를 켜고 끄는 타이머
+  first: LngLat | null; goal: LngLat | null; trip: number;                                      // first: 처음 선 자리, goal: 달려오는 차가 선 뒤에 갈 곳, trip: 떠난 횟수
   came: 0 | 1 | 2;                                                                              // 첫 화면에서 달려오는 차. 0은 아직, 1은 오는 중, 2는 도착
   anim: number; dodge: number; len: number; k: number; homed: boolean; sizer?: ResizeObserver;   // homed: 사람이 지도를 옮기기 전. 지도 크기가 바뀌면 처음 범위를 다시 맞춘다
 };
-const blank = (): State => ({ ready: false, came: 0, marks: [], tips: [], hoverKey: '', tagKey: '-', roads: [], raw: new Map(), graph: null, locked: false, bands: [], lotDirs: [], lanes: [], curbs: [], pos: null, dir: 0, rot: 0, touched: false, moving: false, solid: false, onZone: -1, who: { on: false, u: 0, blink: false, raf: 0, beeps: [] }, anim: 0, dodge: 0, len: 34, k: CAR_LEN / 11.2, homed: true });
+const blank = (): State => ({ ready: false, came: 0, first: null, goal: null, trip: 0, marks: [], tips: [], hoverKey: '', tagKey: '-', roads: [], raw: new Map(), graph: null, locked: false, bands: [], lotDirs: [], lanes: [], curbs: [], pos: null, dir: 0, rot: 0, touched: false, moving: false, solid: false, onZone: -1, who: { on: false, u: 0, blink: false, raf: 0, beeps: [] }, anim: 0, dodge: 0, len: 34, k: CAR_LEN / 11.2, homed: true });
 
 export default function DoorMap(props: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -262,7 +261,7 @@ export default function DoorMap(props: Props) {
     if (!map || !mark || !s.pos || !s.car || s.moving) return;
     const node = mark.getElement(), w = node.offsetWidth, h = node.offsetHeight, p = map.project(now.current.center), c = map.project(s.pos), r = s.car.getElement().offsetWidth * 0.42;
     const hits = (top: number) => Math.abs(p.x - c.x) < w / 2 + r && c.y + r > top && c.y - r < top + h;
-    const y = hits(p.y - 10 - h) && !hits(p.y + 10) ? 10 + h : -10;
+    const y = !hits(p.y - 10 - h) ? -10 : !hits(p.y + 10) ? 10 + h : Math.min(-10, Math.round(c.y - r - 4 - p.y));      // 둘 다 가리면 차보다 위로 올린다
     if (mark.getOffset().y !== y) mark.setOffset([0, y]);
   }
   // 차 위에 붙는 것이 가게 표식을 가리면 차 아래에 붙인다. 그래도 가린 말풍선은 숨겨 둔다. 다음 그림을 그리기 직전에 한 번만 잰다.
@@ -288,7 +287,8 @@ export default function DoorMap(props: Props) {
         const shop = all.filter(o => o.node.classList.contains('mk-store') || o.node.classList.contains('mk-dot'));
         const hides = (t: Box) => shop.some(o => cross(t, o.q, 2));
         const ctl: Box = now.current.bare ? { left: 0, right: 0, top: 0, bottom: 0 } : { left: frame.right - 62, right: frame.right, top: frame.bottom - 196, bottom: frame.bottom - 48 };   // 확대·축소 단추
-        const clear = (t: Box) => t.top >= frame.top + 62 && t.bottom <= frame.bottom - 8 - (now.current.lift ?? 0) * 0.5 && t.left >= frame.left + 6 && t.right <= frame.right - 6 && !cross(t, ctl, 0);
+        const chips = [...(map.getContainer().parentElement?.querySelectorAll('.map-ui:not([hidden])') ?? [])].map(e => e.getBoundingClientRect());
+        const clear = (t: Box) => t.top >= frame.top + 6 && !chips.some(q => cross(t, q, 0)) && t.bottom <= frame.bottom - 8 - (now.current.lift ?? 0) * 0.5 && t.left >= frame.left + 6 && t.right <= frame.right - 6 && !cross(t, ctl, 0);
         const pick = spots.find(k => !hides(k[1]) && clear(k[1])) ?? spots.find(k => !hides(k[1])) ?? spots[0];
         for (const k of ['down', 'right', 'left']) box.classList.toggle(k, pick[0] === k);
         r = pick[1];
@@ -426,14 +426,31 @@ export default function DoorMap(props: Props) {
   // 차가 갈 곳이 화면 밖이면 가게와 함께 보이도록 물러난다
   function see(to: LngLat) {
     const s = st.current, map = s.map; if (!map) return;
-    const p = map.project(to), c = map.getContainer(), pad = 44;
-    if (p.x >= pad && p.x <= c.clientWidth - pad && p.y >= pad + 60 && p.y <= c.clientHeight - pad) return;
+    const p = map.project(to), c = map.getContainer(), pad = 44, { bare, lift = 0 } = now.current;
+    if (p.x >= pad && p.x <= c.clientWidth - pad && p.y >= pad + (bare ? 20 : 60) && p.y <= c.clientHeight - pad - lift * 0.5) return;
     s.homed = false;
     const { center } = now.current, [x, y] = xy(to), bearing = map.getBearing();
     const near = map.cameraForBounds([offset(center, -view(), -view()), offset(center, view(), view())], { bearing });
-    const cam = map.cameraForBounds([offset(center, Math.min(0, x) - 25, Math.min(0, y) - 25), offset(center, Math.max(0, x) + 25, Math.max(0, y) + 25)], { bearing, padding: { top: 110, bottom: 60, left: 50, right: 70 } });
+    const cam = map.cameraForBounds([offset(center, Math.min(0, x) - 25, Math.min(0, y) - 25), offset(center, Math.max(0, x) + 25, Math.max(0, y) + 25)], { bearing, padding: bare ? { top: 66, bottom: 0, left: 44, right: 44 } : { top: 110, bottom: 60, left: 50, right: 70 } });
     if (cam?.zoom !== undefined) map.easeTo({ center: cam.center, zoom: Math.min(cam.zoom, near?.zoom ?? cam.zoom), duration: reduced() ? 0 : 500 });
   }
+  // 바깥에서 보낸 곳으로 간다(딱지를 뒤집으면 그 주차장으로). 처음 달려오는 중이면 선 뒤에 떠나고, 그 둘레의 길을 아직 못 받았으면 받은 뒤에 떠난다.
+  function send(p: LngLat) {
+    const s = st.current, map = s.map, trip = ++s.trip; if (!map) return;
+    s.goal = null;
+    if (!s.pos || s.came === 1) { s.goal = p; return; }
+    s.touched = true;
+    if (!s.roads.length || nearestOnRoads(s.roads, xy(p), 90)) { drive(p); return; }
+    let gone = false;
+    const go = () => { clearTimeout(t); if (gone || s.trip !== trip || s.map !== map) return; gone = true; drive(p); }, t = setTimeout(go, 1800);
+    map.once('idle', () => setTimeout(go, 0)); see(p);
+  }
+  function comeBack() {
+    const s = st.current; s.trip++; s.goal = null;
+    if (!s.pos || !s.first || s.came === 1) return;
+    s.touched = true; home(); drive(s.first);
+  }
+  const leftGoal = () => { const s = st.current, g = s.goal, map = s.map; if (g) setTimeout(() => { if (s.goal === g && s.map === map) send(g); }, 350); };
   // 그 자리까지 길을 따라 달려 길가에 선다
   function drive(target: LngLat) {
     const s = st.current, map = s.map; if (!map || !s.ready) return;
@@ -459,14 +476,14 @@ export default function DoorMap(props: Props) {
     for (const strip of b.strips) for (let k = 1; k < strip.line.length; k++) { const [x, y, f] = nearestOnSegment([0, 0], strip.line[k - 1], strip.line[k]); if (f < d) { d = f; near = [x, y]; } }
     const end = [near, b.mid].map(q => spot(ll(q), false)).find(o => o.on && hit(o.at).i === i), to = end?.on ? nearestOnRoads(s.roads, end.on) : null;
     if (!end || !to) return null;
-    const ppm = ppmAt(now.current.center[1], s.map!.getZoom()), lift = now.current.lift ?? 0, cy = (box.clientHeight - lift) / 2, b1 = xy(end.at);
+    const ppm = ppmAt(now.current.center[1], s.map!.getZoom()), lift = now.current.lift ?? 0, cy = (box.clientHeight - lift) / 2, b1 = xy(end.at), [fx, fy] = xy(focus());
     const W = box.clientWidth / 2 / ppm - 5, N = cy / ppm - 5, S = (box.clientHeight - cy - lift * 0.5) / ppm - 5;                    // 화면에 보이는 범위(m): 옆, 북쪽, 남쪽
     let best: { pts: XY[]; miss: number } | null = null;
     const tried = new Set<string>();
     for (const r of s.roads) for (let k = 1; k < r.pts.length; k++) for (const t of [0, 0.5, 1]) {
       const q: XY = [r.pts[k - 1][0] + (r.pts[k][0] - r.pts[k - 1][0]) * t, r.pts[k - 1][1] + (r.pts[k][1] - r.pts[k - 1][1]) * t];
       const key = `${Math.round(q[0] / 9)},${Math.round(q[1] / 9)}`, air = Math.hypot(q[0] - b1[0], q[1] - b1[1]);
-      if (Math.abs(q[0]) > W || q[1] > N || q[1] < -S || air < 26 || tried.has(key)) continue;
+      if (Math.abs(q[0] - fx) > W || q[1] - fy > N || q[1] - fy < -S || air < 26 || tried.has(key)) continue;
       tried.add(key);
       const from = nearestOnRoads(s.roads, q), mid = from ? route(s.graph, from, to) : null, L = mid ? pathLength(mid) : 0;
       if (!mid || L < 30 || L > air * 1.7) continue;                                        // 빙 돌아오는 길은 뺀다
@@ -483,6 +500,7 @@ export default function DoorMap(props: Props) {
       place(end.at, end.dir === null ? head : Math.cos(end.dir - head) < 0 ? end.dir + Math.PI : end.dir);
       data('nav', FC([])); settle(true);
       if (s.came === 1) { s.came = 2; now.current.onArrive?.(); }
+      leftGoal();
     };
     if (reduced() || L < 0.5) { getIn(() => undefined); park(s.dir); return; }
     data('nav', FC([lineOf(pts.map(ll)), pointOf(end.at)]));
@@ -578,11 +596,16 @@ export default function DoorMap(props: Props) {
     const around = s.pos && p && p.x > 0 && p.x < c.clientWidth && p.y > 0 && p.y < c.clientHeight ? s.pos : undefined;
     map.easeTo({ zoom: map.getZoom() + d, around, duration: reduced() ? 0 : 220 });
   }
+  // 처음 보여 줄 때의 가운데. 첫 화면의 지도는 낮아서, 차가 설 자리가 가게보다 위쪽이면 그 자리를 가운데 두어 딱지가 위로 잘리지 않게 한다.
+  function focus(): LngLat {
+    const { center, arrive, bare } = now.current, stand = st.current.first ?? arrive; if (!bare || !stand) return center;
+    const [x, y] = xy(stand); return offset(center, x / 2, y > 0 ? y + 5 : Math.min(0, y + 25));
+  }
   function home() {
     const map = st.current.map; if (!map) return;
     st.current.homed = true;
     const { center, tilt } = now.current, cam = map.cameraForBounds([offset(center, -view(), -view()), offset(center, view(), view())]);
-    map.easeTo({ center, zoom: cam?.zoom ?? 17.4, pitch: tilt ? 50 : 0, bearing: tilt ? -28 : 0, duration: reduced() ? 0 : 400 });
+    map.easeTo({ center: focus(), zoom: cam?.zoom ?? 17.4, pitch: tilt ? 50 : 0, bearing: tilt ? -28 : 0, duration: reduced() ? 0 : 400 });
   }
 
   useEffect(() => {
@@ -626,7 +649,7 @@ export default function DoorMap(props: Props) {
         const fit = () => {
           if (!box.current?.clientWidth) return;
           const cam = map.cameraForBounds([offset(center, -view(), -view()), offset(center, view(), view())], { bearing: map.getBearing() });
-          if (cam?.zoom !== undefined) map.jumpTo({ center, zoom: cam.zoom });
+          if (cam?.zoom !== undefined) map.jumpTo({ center: focus(), zoom: cam.zoom });
         };
         if (!free) {
           roam(); fit();
@@ -639,13 +662,15 @@ export default function DoorMap(props: Props) {
           if (s.came) { if (s.came === 2 && !s.moving) settle(false); return; }                 // 달려온 차는 새 길이 더해져도 그 자리에 둔다
           const goal = now.current.arrive, way = goal && s.roads.length ? entrance(goal) : null;
           if (way) {
-            s.came = 1; place(ll(way.pts[0]), along(way.pts, 0.5).dir); s.car?.getElement().classList.remove('wait');
+            s.came = 1; s.first = way.end.at; if (s.homed && now.current.bare) map.easeTo({ center: focus(), duration: reduced() ? 0 : 700 });
+            place(ll(way.pts[0]), along(way.pts, 0.5).dir); s.car?.getElement().classList.remove('wait');
             run(way.pts, way.end, 2300);
             return;
           }
           const sp = s.roads.length ? spot(center, false) : { at: center, dir: null };
-          place(sp.at, sp.dir ?? 0); s.car?.getElement().classList.remove('wait'); settle(false);
+          s.first = sp.at; place(sp.at, sp.dir ?? 0); s.car?.getElement().classList.remove('wait'); settle(false);
           if (goal && s.roads.length) { s.came = 2; now.current.onArrive?.(); }
+          if (s.roads.length || s.locked) leftGoal();
         };
         // 받은 타일에서 꺼낸 길을 모아 둔다. 지도를 옮겨 새 타일이 오면 길이 더해지고, 띠와 경로를 다시 만든다.
         const useRoads = (found: Road[]) => {
@@ -706,7 +731,7 @@ export default function DoorMap(props: Props) {
             s.car = new ml.Marker({ element: node, anchor: 'center' }).setLngLat(center).addTo(map);
             s.tag = new ml.Marker({ element: el('tagbox', ''), anchor: 'center' }).setLngLat(center).addTo(map);
             dragCar(node, map);
-            now.current.api?.({ driveTo: p => { if (!s.pos) return; s.touched = true; drive(p); } });
+            now.current.api?.({ driveTo: send, goBack: comeBack });
           }
           plan(); drawZones(); drawLines(); drawMarks(); show3d(now.current.tilt);
           if (now.current.tilt) map.jumpTo({ pitch: 50, bearing: -28 });
@@ -720,10 +745,9 @@ export default function DoorMap(props: Props) {
           if (dead || free || demo || !s.ready) return;
           const raw: Road[] = [], REACH = (now.current.range ?? ROAM) + ROAD_MARGIN;
           for (const f of map.querySourceFeatures('ofm', { sourceLayer: 'transportation' })) {
-            const cls = String(f.properties?.class);
-            if (!DRIVE.has(cls)) continue;
+            if (!DRIVE.has(String(f.properties?.class))) continue;
             const g = f.geometry, parts = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
-            for (const part of parts) { const pts = part.map(c => toXY(center, c as LngLat)); if (pts.some(([x, y]) => Math.abs(x) < REACH && Math.abs(y) < REACH)) raw.push({ pts, cls, lift: f.properties?.brunnel === 'bridge' || f.properties?.brunnel === 'tunnel', one: f.properties?.oneway === 1 ? 1 : f.properties?.oneway === -1 ? -1 : undefined }); }
+            for (const part of parts) { const pts = part.map(c => toXY(center, c as LngLat)); if (pts.some(([x, y]) => Math.abs(x) < REACH && Math.abs(y) < REACH)) raw.push(roadOf(pts, f.properties)); }
           }
           useRoads(raw);
           if (broken && !s.roads.length) { now.current.onFail?.(); return; }

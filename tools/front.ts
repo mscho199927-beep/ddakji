@@ -19,11 +19,13 @@ const row = (s: StorePage, say?: string): FrontRow => {
 };
 
 const GOOD = /주차(도|가|장이|장도)?\s?(가능|편|무료|됩|돼|있)/;    // "주차도 가능합니다", "주차가 편하고", "주차장이 있고"
-export function pickFront(all: StorePage[], day: string, table: Weekend): Front {
+// skip: 길 자료로 보니 차가 설 자리가 없던 가게. 그날 순서의 다음 가게로 넘어간다
+export function pickFront(all: StorePage[], day: string, table: Weekend, skip: Set<string> = new Set()): Front {
   const by = (a: StorePage, b: StorePage) => b.ai - a.ai || b.m4 - a.m4 || a.slug.localeCompare(b.slug);
   const pages = all.filter(s => s.page).sort(by);
   const pool = pages.filter(s => s.ai >= 3 && s.name.length <= 10 && sure(s, GAP) && hourFor(s, day, table) !== null).sort((a, b) => hash(a.slug) - hash(b.slug));
-  const one = pool.length ? pool[Math.floor(Date.parse(`${day}T00:00:00Z`) / 86400000) % pool.length] : pages.find(s => s.place && s.door.amount) ?? pages[0];
+  const from = Math.floor(Date.parse(`${day}T00:00:00Z`) / 86400000), turn = pool.map((_, i) => pool[(from + i) % pool.length]);
+  const one = turn.find(s => !skip.has(s.slug)) ?? turn[0] ?? pages.find(s => s.place && s.door.amount) ?? pages[0];
   const perRegion = new Map<string, number>(), rows: FrontRow[] = [], said: FrontRow[] = [];
   for (const s of pages) {
     const n = perRegion.get(s.region.slug) ?? 0;

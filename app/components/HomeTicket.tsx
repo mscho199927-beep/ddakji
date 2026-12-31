@@ -2,7 +2,7 @@
 // 첫 화면의 딱지. 열자마자 가게 한 곳의 답이 나온다: 차가 가게 앞 길가로 달려와 서면 딱지가 붙고, 딱지를 뒤집으면 대신 댈 곳이 나온다.
 // 약속에 담아 둔 가게가 있으면 그 가게가 먼저, 없으면 빌드 때 고른 오늘의 가게가 나온다. 글과 링크는 빌드 때 HTML에 들어가고 지도는 그 뒤에 얹는다.
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_COND, ONE_MINUTE, type Cond } from '@/lib/fines';
 import { walkMin, type LngLat } from '@/lib/geo';
 import { lotName } from '@/lib/judge';
@@ -15,6 +15,7 @@ import { useAppoint } from '@/lib/useAppoint';
 import { useAround } from '@/lib/useAround';
 import { condAt, dayText, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
 import BigTicket from './BigTicket';
+import type { MapApi } from './DoorMap';
 import MiniMap from './MiniMap';
 import type { StoreData } from './StoreView';
 import WhenSheet from './WhenSheet';
@@ -63,6 +64,14 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
     return () => clearTimeout(t);
   }, [on, ready, fail, turn, cur.key]);
 
+  // 딱지를 뒤집으면 차가 그 주차장으로 달려가고, 다시 뒤집으면 가게 앞으로 돌아온다. 뒤집은 채로 시간을 바꿔 댈 곳이 달라지면 그리로 간다.
+  const api = useRef<MapApi | null>(null), away = useRef(false), lotAt = back && alt ? alt.lot.p : null;
+  useEffect(() => {
+    if (!ready || fail) return;
+    if (lotAt) { away.current = true; setHint(false); api.current?.driveTo(lotAt); }
+    else if (away.current) { away.current = false; api.current?.goBack(); }
+  }, [lotAt?.[0], lotAt?.[1], ready, fail]);   // eslint-disable-line react-hooks/exhaustive-deps
+
   const again = () => { setFail(false); setReady(false); setOn(true); setTurn(t => t + 1); };
   const stand = async () => {                                                              // 휴대폰에서는 세우는 만큼 지도가 일어서고, 기울기를 못 읽으면 입체로만 바꾼다
     if (tilt) { setSensor(false); setTilt(false); return; }
@@ -90,7 +99,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
         <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} />
         {on && !fail && center && !a.loading && (
           <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={37} lift={innerWidth < 360 ? 74 : 96} bare
-            arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} onArrive={() => { setHit(h => h + 1); setHint(true); }} onReady={() => setReady(true)} onFail={() => setFail(true)} onCar={() => setHint(false)} />
+            arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} onArrive={() => { setHit(h => h + 1); setHint(true); }} onReady={() => setReady(true)} onFail={() => setFail(true)} onCar={() => setHint(false)} api={x => { api.current = x; }} />
         )}
         <div className="map-ui l"><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(when, today)}</button></div>
         <div className="map-ui r" hidden={!ready || fail}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name="cube" size={18} />{tilt ? '눕히기' : <><span className="by-touch">세워 보기</span><span className="by-mouse">입체로 보기</span></>}</button></div>

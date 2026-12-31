@@ -86,6 +86,9 @@ if (withMap) {                                                                  
   await page.waitForSelector('.tk-in[data-hit]', { timeout: 45000 }).catch(() => undefined); await page.waitForTimeout(600);
   const tag = (await page.locator('.tagbox .tag').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
   console.log(tag.includes(`${one.door.amount}만 원`) ? `- 지도: 차가 ${one.name} 앞 길가로 달려와 서고 딱지가 붙었다 [${tag}]` : `- 지도: 딱지가 붙는 것을 보지 못했다 [${tag || '지도가 안 떴다'}]`);
+  await page.locator('.tk-front .tk-turn').click();
+  const lot = await page.waitForFunction(() => { const t = document.querySelector('.tagbox .tag')?.textContent ?? ''; return t.includes('주차장') ? t : ''; }, null, { timeout: 20000 }).then(h => h.jsonValue()).catch(() => '');
+  console.log(lot ? `- 지도: 딱지를 뒤집으니 차가 주차장으로 갔다 [${lot}]` : '- 지도: 뒤집은 뒤 주차장에 서는 것을 보지 못했다');
 }
 await browser.close(); server.kill();
 
