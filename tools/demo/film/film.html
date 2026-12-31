@@ -13,6 +13,7 @@ section { position: absolute; inset: 0; overflow: hidden; display: none; }
 .say span { display: block; opacity: 0; }
 .say small { display: block; opacity: 0; font-size: 34px; font-weight: 500; line-height: 1.5; letter-spacing: -0.025em; color: #6f747d; margin: 14px 0 46px; }
 .say small:last-child { margin-bottom: 0; }
+.say.cap { left: 118px; top: 908px; }
 /* 1. 첫 장면 */
 #hook { background: #eceef1; }
 #hook svg.town { position: absolute; inset: 0; }
@@ -43,7 +44,7 @@ section { position: absolute; inset: 0; overflow: hidden; display: none; }
 #demo .say { left: 118px; top: 50%; }
 #demo .say.slim { font-size: 66px; }
 .say .key { display: block; width: 92px; height: 26px; border-radius: 5px; margin: 0 0 20px; }
-.say .key.red { background: #f23f3a; } .say .key.yel { height: 12px; background: #ffc400; box-shadow: 0 0 0 3px #a87400; margin: 64px 3px 24px; }
+.say .key.red { background: #f23f3a; }
 /* 5. 끝 */
 #outro { background: #fff; }
 #outro .logo { top: 268px; font-size: 172px; }
@@ -57,24 +58,26 @@ section { position: absolute; inset: 0; overflow: hidden; display: none; }
   <svg class="town" viewBox="0 0 1920 1080"><g id="town"></g><g id="zone" opacity="0"><rect x="560" y="541" width="560" height="34" rx="2" fill="#F23F3A" stroke="#D92D20" stroke-width="2.5"/></g><g id="car"></g></svg>
   <span class="dot" style="left:840px;top:436px"></span><span class="pin" style="left:840px;top:362px">AI가 추천한 맛집</span>
   <div class="ticket" id="slap"><svg viewBox="0 0 56 42"><path d="M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z" fill="#FFD91C" stroke="#0E0E10" stroke-width="1"/></svg><small>과태료</small><b>8만 원</b></div>
-  <p class="say" id="s-hook" style="left:118px;top:908px"><span>AI가 추천한 맛집 앞에 차를 댔더니</span></p>
+  <p class="say cap" id="s-h1"><span>AI한테 맛집 물어보면 진짜 잘 알려 주잖아요</span></p>
+  <p class="say cap" id="s-h2"><span>근데 그 앞에 차 대도 되는지는요?</span></p>
+  <p class="say cap" id="s-h3"><span>한마디도 안 해 줘요</span></p>
 </section>
 <section id="fact"><canvas width="2560" height="1440"></canvas><p class="num"><span></span><i>번</i></p><p class="lab"></p></section>
-<section id="name"><p class="say" id="s-name"><span>그래서 만들었어요</span></p><p class="logo"><svg class="lm" width="206" height="206" viewBox="0 0 32 32"></svg><span>딱지 값</span></p><p class="tagline">AI가 추천한 맛집, 앞에 차 대도 될까요?</p></section>
+<section id="name"><p class="say" id="s-name"><span>그래서 만들었어요</span></p><p class="logo"><svg class="lm" width="206" height="206" viewBox="0 0 32 32"></svg><span>딱지 값</span></p><p class="tagline">AI가 추천한 맛집, 앞에 대면 얼마?</p></section>
 <section id="demo">
   <div id="win"><img id="shot"></div><div id="ring"></div>
-  <p class="say" id="s-region"><span>지역을 고르면</span><span>AI가 추천한 가게와</span><span>그 앞의 과태료가</span><span>한 줄로 나와요</span></p>
-  <p class="say" id="s-answer"><span>가게를 누르면</span><span>답부터 보여 줘요</span></p>
-  <p class="say slim" id="s-legend"><span><i class="key red"></i>빨간 띠는<br>1분만 세워도<br>신고되는 길가</span><span><i class="key yel"></i>노란 선은<br>주정차 금지선</span></p>
-  <p class="say slim" id="s-drive"><span>지도를 누르면</span><span>차가 길을<br>따라가 서고</span><span>그 자리의 값이</span><span>딱지로 붙어요</span></p>
-  <p class="say slim" id="s-tilt"><span>입체로 보면</span><span>비싼 자리일수록</span><span>높이 솟아요</span></p>
-  <p class="say" id="s-lot"><span>대신 댈 곳도</span><span>알려 줘요</span></p>
-  <p class="say" id="s-route"><span>길찾기까지</span><span>바로 이어지고요</span></p>
-  <p class="say slim" id="s-park"><span>금지 구역이 아니면</span><span>차에서 내려요</span></p>
-  <p class="say" id="s-search"><span>찾는 가게가</span><span>따로 있으면</span><span>전국 가게 272만 곳에서</span><span>이름으로 찾아요</span></p>
+  <p class="say" id="s-home"><span>차가 먼저</span><span>가게 앞에 가서</span><span>서 봐요</span></p>
+  <p class="say slim" id="s-fine"><span>여기는<br>소방시설 앞이라</span><span>8만 원</span></p>
+  <p class="say" id="s-when"><span>언제 갈지 고르면</span><span>그때 여는 주차장을</span><span>찾아 주고요</span></p>
+  <p class="say slim" id="s-flip"><span>딱지를 뒤집으면</span><span>차가 그 주차장으로</span><span>가요</span><small>걸어서 3분</small></p>
+  <p class="say" id="s-find"><span>갈 데가 따로 있으면</span><span>이름으로 찾으면 돼요</span></p>
+  <p class="say slim" id="s-drive"><span>지도를 누르면</span><span>차가 거기 가서</span><span>서는데</span></p>
+  <p class="say slim" id="s-red"><span><i class="key red"></i>빨간 데는</span><span>1분만 서 있어도<br>신고되는 자리예요</span></p>
+  <p class="say slim" id="s-tilt"><span>비싼 자리일수록</span><span>높이 솟아 있고요</span></p>
+  <p class="say" id="s-send"><span>차 가져오는 친구한테는</span><span>딱지 한 장</span><span>보내 주면 돼요</span></p>
   <p class="say" id="s-data"><span>추천은 GenRank.com API로</span><span>매주 새로 받고</span><small>AI 6곳에 물은 맛집·카페 질문 339개</small><span>금지 구역은</span><span>공공데이터로 맞춰 봐요</span><small>버스정류소 · 횡단보도 · 소방시설 · 황색선 · 주차장</small></p>
 </section>
-<section id="outro"><p class="logo"><svg class="lm" width="188" height="188" viewBox="0 0 32 32"></svg><span>딱지 값</span></p><p class="tagline">출발하기 전에, 딱지 값부터 보세요</p><p class="url">mscho199927-beep.github.io/ddakji</p><p class="credit">출처 GenRank.com · 공공데이터포털 · 서울 열린데이터광장<br>지도 © OpenStreetMap 기여자, OpenFreeMap</p></section>
+<section id="outro"><p class="logo"><svg class="lm" width="188" height="188" viewBox="0 0 32 32"></svg><span>딱지 값</span></p><p class="tagline">약속 전날 밤에, 딱지 먼저 받아 보세요</p><p class="url">mscho199927-beep.github.io/ddakji</p><p class="credit">출처 GenRank.com · 공공데이터포털 · 서울 열린데이터광장<br>지도 © OpenStreetMap 기여자, OpenFreeMap</p></section>
 <p id="src">출처 GenRank.com, 2026-12-27 측정</p>
 <script src="shapes.js"></script>
 <script src="film.js"></script>

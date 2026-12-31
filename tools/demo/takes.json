@@ -1,2 +1,1 @@
-{ "about": "시연 영상에 쓴 음성. 같은 목소리로 여러 번 읽힌 것 가운데 줄마다 고른 씨앗 번호. tempo는 빠르기.", "engine": "qwen", "tempo": 1.07,
-  "hook": 7, "fact": 77, "zero": 7, "title": 21, "region": 101, "answer": 77, "legend": 77, "drive": 7, "tilt": 202, "lot": 42, "search": 101, "data": 404, "outro": 42 }
+{ "a": "u3", "b": "u2", "c": "u2", "d": "u1" }

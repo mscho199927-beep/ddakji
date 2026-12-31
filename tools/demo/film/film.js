@@ -36,14 +36,14 @@ function say(t, id) {
 }
 
 function hook(t) {
-  const slap = T.slap, x = mix(-420, 800, out(at(t, 0, 2.1))), y = 655;
+  const slap = T.slap, x = mix(-420, 800, out(at(t, 0.2, slap - 1.7))), y = 655;
   $('#car').innerHTML = `<g transform="translate(${x.toFixed(1)} ${y + 8}) rotate(90) scale(6) translate(-14 -26)" opacity="0.1"><rect x="2.5" y="1.2" width="23" height="49.6" rx="8.5" fill="#0E0E10"/></g><g transform="translate(${x.toFixed(1)} ${y}) rotate(90) scale(6) translate(-14 -26)">${CAR}</g>`;
   $('#zone').setAttribute('opacity', at(t, slap - 0.06, slap + 0.12));
   const u = at(t, slap - 0.13, slap + 0.02), s = u < 1 ? mix(2.2, 0.93, u ** 2) : 1 - 0.07 * Math.exp(-(t - slap) * 13) * Math.cos((t - slap) * 32);
   const k = $('#slap'); k.style.left = '1244px'; k.style.top = '590px'; k.style.opacity = u > 0 ? Math.min(1, u * 2.4) : 0; k.style.transform = `rotate(${mix(-19, -7, Math.min(1, u)).toFixed(2)}deg) scale(${s.toFixed(4)})`;
   const q = t > slap ? 14 * Math.exp(-(t - slap) * 9) : 0;
   $('#hook svg.town').style.transform = `translate(${(Math.sin((t - slap) * 70) * q).toFixed(2)}px, ${(Math.cos((t - slap) * 57) * q).toFixed(2)}px) scale(1.02)`;
-  say(t, 'hook');
+  ['h1', 'h2', 'h3'].forEach(id => say(t, id));
 }
 
 // 답 하나가 점 하나. 2,034개를 찍고, 주차를 말한 답만 남기고, 금지 구역을 알려 준 답을 찾는다. 하나씩 지워지다 하나도 남지 않는다
@@ -62,7 +62,7 @@ function fact(t) {
   $('#fact .num').style.opacity = at(t, F.count - 0.05, F.count + 0.25);
   const z = at(t, F.zero, F.zero + 0.4); $('#fact .num').style.transform = `scale(${(1 + 0.3 * out(z)).toFixed(4)})`;
   const k = t >= F.ban ? 2 : t >= F.park ? 1 : 0, from = [F.count - 0.3, F.park, F.ban][k], lab = $('#fact .lab');
-  lab.innerHTML = ['12월 마지막 주, AI 6곳이<br>맛집·카페 질문에 답한 횟수', '그중에<br>주차를 말한 답', '주차 금지 구역을<br>알려 준 답'][k];
+  lab.innerHTML = ['12월 마지막 주, AI 6곳이<br>맛집·카페 질문에 답한 횟수', '그중에<br>주차를 말한 답', '과태료나 주차 금지를<br>말한 답'][k];
   rise(lab, at(t, from, from + 0.4), 20);
 }
 
@@ -74,23 +74,26 @@ function name(t) {
   rise($('#name .logo span'), at(t, d, d + 0.45), 44); rise($('#name .tagline'), at(t, d + 0.35, d + 0.85), 28);
 }
 
-// 휴대폰 창: 휴대폰 꼴과 지도만 크게 보는 꼴 사이를 이어서 바뀐다. crop은 찍은 화면에서 보여 줄 자리(css px)
-// 휴대폰은 화면보다 길다. 평소에는 위쪽을, T.low 동안에는 아래쪽(주차장 카드와 길찾기 단추)을 보여 준다
-const PHONE = { x: 1184, w: 596, crop: [0, 0, 390, 844], r: 78, b: 13 }, TOP = 58, LOW = 1080 - 44 - 844 * (596 / 390), PANEL = { x: 802, y: 40, w: 1000, crop: [0, 150, 390, 390], r: 46, b: 0 };
+// 휴대폰 창. 휴대폰 꼴(phone), 첫 화면의 지도와 딱지만 크게(card), 가게 화면의 지도만 크게(map) 사이를 이어서 바뀐다. crop은 찍은 화면에서 보여 줄 자리(css px)
+const VIEW = {
+  phone: { x: 1184, y: 58, w: 596, crop: [0, 0, 390, 844], r: 78, b: 13, drop: 34, dark: 0.17 },
+  card: { x: 806, y: 30, w: 1000, crop: [0, 160, 390, 398], r: 46, b: 0, drop: 20, dark: 0.1 },
+  map: { x: 802, y: 40, w: 1000, crop: [0, 150, 390, 390], r: 46, b: 0, drop: 20, dark: 0.1 },
+};
 let shown = '';
 async function phone(t) {
-  let z = 0; for (const m of T.zoom) if (t >= m.at) z = m.to ? io(at(t, m.at, m.at + 0.8)) : 1 - io(at(t, m.at, m.at + 0.8));
-  const c = i => mix(PHONE.crop[i], PANEL.crop[i], z), w = mix(PHONE.w, PANEL.w, z), k = w / c(2), b = mix(PHONE.b, PANEL.b, z), s0 = T.scenes.demo.start, enter = out(at(t, s0, s0 + 0.8)), y0 = t >= T.low[0] && t < T.low[1] ? LOW : TOP;
-  const win = $('#win').style; win.left = mix(PHONE.x, PANEL.x, z) - b + 'px'; win.top = mix(y0, PANEL.y, z) - b + (1 - enter) * 1100 + 'px'; win.width = w + 2 * b + 'px'; win.height = c(3) * k + 2 * b + 'px';
-  win.borderRadius = mix(PHONE.r, PANEL.r, z) + 'px'; win.borderWidth = b + 'px'; win.boxShadow = `0 ${mix(34, 20, z)}px 90px rgba(14,14,16,${mix(0.17, 0.1, z)})`;
+  const n = T.view.findLastIndex(v => v.at <= t), A = VIEW[T.view[Math.max(0, n - 1)].to], B = VIEW[T.view[n].to], z = n ? io(at(t, T.view[n].at, T.view[n].at + 0.8)) : 1, v = q => mix(A[q], B[q], z), c = i => mix(A.crop[i], B.crop[i], z);
+  const w = v('w'), k = w / c(2), b = v('b'), s0 = T.scenes.demo.start, enter = out(at(t, s0, s0 + 0.8)), x = v('x'), y = v('y') + (1 - enter) * 1100;
+  const win = $('#win').style; win.left = x - b + 'px'; win.top = y - b + 'px'; win.width = w + 2 * b + 'px'; win.height = c(3) * k + 2 * b + 'px';
+  win.borderRadius = v('r') + 'px'; win.borderWidth = b + 'px'; win.boxShadow = `0 ${v('drop')}px 90px rgba(14,14,16,${v('dark')})`;
   const img = $('#shot'); img.style.transform = `scale(${k}) translate(${-c(0)}px, ${-c(1)}px)`;
   // 지금 보여 줄 장면과 그 안의 시각. play의 한 줄은 [영상 시각, 장면 이름, 장면 안의 시각]이고 같은 장면끼리는 그 사이를 고르게 잇는다
   let i = T.play.findLastIndex(p => p[0] <= t); if (i < 0) i = 0;
   const p = T.play[i], q = T.play[i + 1], s = q && q[1] === p[1] ? mix(p[2], q[2], at(t, p[0], q[0])) : p[2];
   const f = clamp(Math.round(s * 30), 0, T.clips[p[1]] - 1), file = `/frames/${p[1]}/${String(f + 1).padStart(5, '0')}.jpg`;
   if (file !== shown) { img.src = file; shown = file; await img.decode(); }
-  const R = T.ring, on = Math.min(at(t, R.at, R.at + 0.25), 1 - at(t, R.end - 0.25, R.end)), g = $('#ring').style, e = PHONE.w / 390, pad = 10 + 6 * (1 - out(at(t, R.at, R.at + 0.4)));
-  g.opacity = on; g.left = PHONE.x + R.box[0] * e - pad + 'px'; g.top = LOW + R.box[1] * e - pad + 'px'; g.width = R.box[2] * e + 2 * pad + 'px'; g.height = R.box[3] * e + 2 * pad + 'px';
+  const R = T.ring, on = Math.min(at(t, R.at, R.at + 0.25), 1 - at(t, R.end - 0.25, R.end)), g = $('#ring').style, pad = 12 + 6 * (1 - out(at(t, R.at, R.at + 0.4)));      // 원본 링크에 두르는 테두리
+  g.opacity = on; g.left = x + (R.box[0] - c(0)) * k - pad + 'px'; g.top = y + (R.box[1] - c(1)) * k - pad + 'px'; g.width = R.box[2] * k + 2 * pad + 'px'; g.height = R.box[3] * k + 2 * pad + 'px';
 }
 async function demo(t) {
   await phone(t);

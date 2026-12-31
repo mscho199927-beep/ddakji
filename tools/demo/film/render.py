@@ -41,7 +41,7 @@ if __name__ == '__main__':
                 pg.evaluate(f'draw({t})'); pg.screenshot(path=os.path.join(out, f'at-{t:05.2f}.png'))
             b.close()
         sys.exit()
-    n = round(T['end'] * FPS); cuts = [0, round(T['scenes']['name']['start'] * FPS) + 20, round((T['lines']['lot'] - 0.2) * FPS), n]      # 세 토막. 자르는 곳은 어디든 같은 그림이 이어진다
+    n = round(T['end'] * FPS); cuts = [0, round(T['scenes']['name']['start'] * FPS) + 20, round((T['lines']['drive'] - 0.2) * FPS), n]      # 세 토막. 자르는 곳은 어디든 같은 그림이 이어진다
     only = [int(x) for x in sys.argv[sys.argv.index('--only') + 1].split(',')] if '--only' in sys.argv else [0, 1, 2]      # 고친 토막만 다시: --only 2
     ps = [Process(target=part, args=(i, cuts[i], cuts[i + 1], url)) for i in only]; [q.start() for q in ps]; [q.join() for q in ps]
     assert all(q.exitcode == 0 for q in ps); open(os.path.join(out, 'list.txt'), 'w').write(''.join(f"file 'part{i}.mp4'\n" for i in range(3)))
