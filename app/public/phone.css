@@ -196,6 +196,7 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
   .tk-stub b { font-size: 36px; }
   .tk-body { padding-left: 16px; }
   .wk-src { padding-left: 0; }
+  .map-wrap .map-zoom { bottom: 84px; }
 }
 @media (min-width: 430px) {
   .tdy-h { font-size: 30px; }
