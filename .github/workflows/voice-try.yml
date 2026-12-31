@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [vox-f, vox-m, qwd-f, qwd-m, super]
+        group: [vox-f, vox-m]
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -26,7 +26,7 @@ jobs:
       - run: |
           pip install -q soundfile numpy faster-whisper
           case "${{ matrix.group }}" in
-            vox*) pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu; pip install -q voxcpm ;;
+            vox*) pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu; pip install -q voxcpm 'torchcodec<0.8' ;;
             qwd*) pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu; pip install -q qwen-tts ;;
             super) pip install -q supertonic ;;
           esac
@@ -34,5 +34,6 @@ jobs:
       - if: always()
         run: |
           name=try-${{ matrix.group }}.zip
+          [ -n "$(ls out 2>/dev/null)" ] || exit 0
           (cd out && zip -q "../$name" *)
           gh release upload demo "$name" --clobber
