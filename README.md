@@ -8,7 +8,7 @@
 
 - 사이트: https://mscho199927-beep.github.io/ddakji/
 - 이 딱지가 바로 열리는 주소: https://mscho199927-beep.github.io/ddakji/e/%EC%98%A4%EA%B5%AC%EB%B0%98%EC%A0%90-seoul-jung/
-- 시연 영상: https://youtu.be/J8vXrgTZ9Wo
+- 시연 영상: https://youtu.be/4JYOVyklD9Q
 
 ![첫 화면의 딱지, 뒤집은 딱지, 약속 시간 고르기, 입체 지도](docs/screens.png)
 
