@@ -167,11 +167,12 @@ type State = {
   curbs: Curb[]; demoLines?: CurbLine[];
   pos: LngLat | null; dir: number; rot: number; touched: boolean; moving: boolean; solid: boolean; onZone: number;
   who: { on: boolean; u: number; blink: boolean; raf: number; wait?: ReturnType<typeof setTimeout>; beeps: ReturnType<typeof setTimeout>[] };   // 차에서 내린 사람. beeps는 깜빡이를 켜고 끄는 타이머
+  lotAt: LngLat | null;                                                                         // 차를 보낸 주차장의 점. 거기 서 있는 동안에는 그 주차장의 값을 붙인다
   first: LngLat | null; goal: LngLat | null; trip: number;                                      // first: 처음 선 자리, goal: 달려오는 차가 선 뒤에 갈 곳, trip: 떠난 횟수
   came: 0 | 1 | 2;                                                                              // 첫 화면에서 달려오는 차. 0은 아직, 1은 오는 중, 2는 도착
   anim: number; dodge: number; len: number; k: number; homed: boolean; sizer?: ResizeObserver;   // homed: 사람이 지도를 옮기기 전. 지도 크기가 바뀌면 처음 범위를 다시 맞춘다
 };
-const blank = (): State => ({ ready: false, came: 0, first: null, goal: null, trip: 0, marks: [], tips: [], hoverKey: '', tagKey: '-', roads: [], raw: new Map(), graph: null, locked: false, bands: [], lotDirs: [], lanes: [], curbs: [], pos: null, dir: 0, rot: 0, touched: false, moving: false, solid: false, onZone: -1, who: { on: false, u: 0, blink: false, raf: 0, beeps: [] }, anim: 0, dodge: 0, len: 34, k: CAR_LEN / 11.2, homed: true });
+const blank = (): State => ({ ready: false, came: 0, lotAt: null, first: null, goal: null, trip: 0, marks: [], tips: [], hoverKey: '', tagKey: '-', roads: [], raw: new Map(), graph: null, locked: false, bands: [], lotDirs: [], lanes: [], curbs: [], pos: null, dir: 0, rot: 0, touched: false, moving: false, solid: false, onZone: -1, who: { on: false, u: 0, blink: false, raf: 0, beeps: [] }, anim: 0, dodge: 0, len: 34, k: CAR_LEN / 11.2, homed: true });
 
 export default function DoorMap(props: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -339,6 +340,15 @@ export default function DoorMap(props: Props) {
     const lat = curbOffset(widthOf(s.roads[n.road])) * (curbSide(s.roads[n.road]) || (f < 0 ? -1 : 1));   // 가운데가 나뉜 큰길에서는 바깥쪽 길가에만
     return { at: ll([n.p[0] + nx * lat, n.p[1] + ny * lat]), dir: Math.atan2(uy, ux), lot: null, on: n.p };
   }
+  // 주차장으로 보낸 차가 설 자리. 네모 주차장은 한가운데, 노상 주차장은 1분 단속 구역에 걸리지 않는 띠에서 자료의 점에 가장 가까운 곳이다.
+  function lotSpot(j: number): Spot {
+    const s = st.current, l = now.current.lots[j], z = xy(l.p); let best: Spot | null = null, d = Infinity;
+    for (const strip of s.lanes[j] ?? []) for (let k = 0, L = pathLength(strip.line); k <= 14; k++) {
+      const o = along(strip.line, L * (0.03 + (0.94 * k) / 14)), f = Math.hypot(o.p[0] - z[0], o.p[1] - z[1]);
+      if (f < d && hit(ll(o.p)).i < 0) { d = f; best = { at: ll(o.p), dir: o.dir, lot: l, on: nearestOnRoads(s.roads, o.p)?.p ?? null }; }
+    }
+    return best ?? spot(l.p);
+  }
   // 평면의 차 그림을 머리 방향으로 돌린다. 지도가 돌아가 있으면 그만큼 뺀다.
   function spin() {
     const s = st.current; if (!s.body || !s.map) return;
@@ -414,7 +424,7 @@ export default function DoorMap(props: Props) {
   function settle(say: boolean) {
     const s = st.current; if (!s.pos || !s.ready) return;
     s.moving = false;
-    const h = hit(s.pos);
+    const here = hit(s.pos), sentTo = s.lotAt && now.current.lots.find(l => meters(l.p, s.lotAt!) < 1), h: Hit = sentTo ? { zone: null, lot: sentTo, i: -1, line: 0, lined: here.lined } : here;
     s.onZone = h.i; showTag(h); showTips(h);
     data('walk', h.lot ? FC([lineOf([h.lot.p, now.current.center])]) : FC([]));
     if (say && s.touched) now.current.onCar?.({ at: s.pos, zone: h.zone, lot: h.lot, line: h.line, when: h.when, lined: h.lined });
@@ -431,7 +441,7 @@ export default function DoorMap(props: Props) {
     s.homed = false;
     const { center } = now.current, [x, y] = xy(to), bearing = map.getBearing();
     const near = map.cameraForBounds([offset(center, -view(), -view()), offset(center, view(), view())], { bearing });
-    const cam = map.cameraForBounds([offset(center, Math.min(0, x) - 25, Math.min(0, y) - 25), offset(center, Math.max(0, x) + 25, Math.max(0, y) + 25)], { bearing, padding: bare ? { top: 66, bottom: 0, left: 44, right: 44 } : { top: 110, bottom: 60, left: 50, right: 70 } });
+    const cam = map.cameraForBounds([offset(center, Math.min(0, x) - 25, Math.min(0, y) - 25), offset(center, Math.max(0, x) + 25, Math.max(0, y) + 25)], { bearing, padding: bare ? { top: 92, bottom: 40 - lift, left: 44, right: 44 } : { top: 110, bottom: 60, left: 50, right: 70 } });
     if (cam?.zoom !== undefined) map.easeTo({ center: cam.center, zoom: Math.min(cam.zoom, near?.zoom ?? cam.zoom), duration: reduced() ? 0 : 500 });
   }
   // 바깥에서 보낸 곳으로 간다(딱지를 뒤집으면 그 주차장으로). 처음 달려오는 중이면 선 뒤에 떠나고, 그 둘레의 길을 아직 못 받았으면 받은 뒤에 떠난다.
@@ -455,7 +465,8 @@ export default function DoorMap(props: Props) {
   function drive(target: LngLat) {
     const s = st.current, map = s.map; if (!map || !s.ready) return;
     cancelAnimationFrame(s.anim);
-    const from = s.pos ?? now.current.center, end = spot(target), a = xy(from), b = xy(end.at);
+    const j = now.current.lots.findIndex(l => meters(l.p, target) < 1), end = j < 0 ? spot(target) : lotSpot(j), from = s.pos ?? now.current.center, a = xy(from), b = xy(end.at);
+    s.lotAt = j < 0 ? null : target;
     see(end.at);
     let pts: XY[] = [a, b];
     const na = nearestOnRoads(s.roads, a), nb = nearestOnRoads(s.roads, end.on ?? b);
@@ -814,7 +825,7 @@ export default function DoorMap(props: Props) {
       if (!on) return;
       on = false; node.classList.remove('held');
       if (!at || !s.pos) return;                                                            // 누르기만 했으면 그대로 둔다
-      const sp = spot(at);
+      const sp = spot(at); s.lotAt = null;
       run([xy(s.pos), xy(sp.at)], sp);
     };
     node.addEventListener('pointerup', end); node.addEventListener('pointercancel', end);
