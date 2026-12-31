@@ -118,7 +118,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
       <p className="tdy-sub">약속 전날 밤, 차 가져오는 친구에게 떼어 보내는 딱지예요.{mine && <> <button onClick={() => setOther(o => !o)}>{other ? '내 약속 보기' : '오늘의 딱지 보기'}</button></>}</p>
 
       <div className="tdy-do">
-        <a className="btn" href={sent} onClick={e => { e.preventDefault(); send(); }}>딱지 보내기</a>
+        <a className="btn" href={sent} onClick={e => { e.preventDefault(); send(); }}>친구에게 딱지 보내기</a>
         {!back ? <a className="act" href={cal.google} target="_blank" rel="noopener" onClick={e => { e.preventDefault(); setSheet(true); }}><Icon name="calendar" size={20} />약속에 담기</a>
           : <a className="act" href={alt ? kakaoRoute(lotName(alt.lot.n), alt.lot.p[0], alt.lot.p[1]) : center ? kakaoMap(cur.name, center[0], center[1]) : cur.path} target="_blank" rel="noopener"><Icon name="route" size={20} />{!alt ? '주차장 찾기' : alt.open === false ? '여기 위치 보기' : '여기로 길찾기'}</a>}
       </div>
