@@ -40,9 +40,10 @@ same(spots.length >= 5, `README에 적은 자리가 ${spots.length}개뿐이다`
 seen.push(`첫 화면의 자리 ${spots.length}곳`);
 
 // 주소마다 다른 제목
-const titles = [...md.matchAll(/^- \[?`(\/[^`]*)`\]?(?:\([^)]*\))? (.+)$/gm)].filter(m => /^\/(e|r|q|w)\//.test(m[1]!));
-for (const [, path, title] of titles) { const got = /<title>([^<]*)/.exec(page(path!))?.[1]?.replace(/&amp;/g, '&') ?? '없음'; same(got === `${title} · 딱지 값`, `제목이 다르다: ${path} 는 "${got}"`); }
-same(titles.length >= 3, `README에 적은 제목이 ${titles.length}개뿐이다`);
+const titles = [...md.matchAll(/^\| \[`(\/[erqw]\/[^`]*)`\]\([^)]*\) \| (.+?) \| \[그림\]/gm)].map(m => [m[1]!, m[2]!] as const);
+titles.push(...[...md.matchAll(/`(\/[erqw]\/[^`]*)`의 제목은 "([^"]+)"/g)].map(m => [m[1]!, `${m[2]} · 딱지 값`] as const));
+for (const [path, title] of titles) { const got = /<title>([^<]*)/.exec(page(path))?.[1]?.replace(/&amp;/g, '&') ?? '없음'; same(got === title, `제목이 다르다: ${path} 는 "${got}"`); }
+same(titles.length >= 4, `README에 적은 제목이 ${titles.length}개뿐이다`);
 seen.push(`제목 ${titles.length}개`);
 
 // 원본 링크가 든 HTML과 그 수
