@@ -417,7 +417,8 @@ export default function DoorMap(props: Props) {
   // 차가 떠날 때: 붙어 있던 것을 뗀다
   function leave() {
     const s = st.current;
-    s.moving = true; s.onZone = -1; showTag(null); clearTips(); data('walk', FC([]));
+    const was = s.onZone; s.moving = true; s.onZone = -1; if (was >= 0) drawZones();
+    showTag(null); clearTips(); data('walk', FC([]));
     s.car?.getElement().classList.add('used');
   }
   // 차가 섰을 때: 그 자리의 값을 붙이고, 가까운 구역의 금액을 보여 주고, 바깥에 알린다
@@ -425,7 +426,8 @@ export default function DoorMap(props: Props) {
     const s = st.current; if (!s.pos || !s.ready) return;
     s.moving = false;
     const here = hit(s.pos), sentTo = s.lotAt && now.current.lots.find(l => meters(l.p, s.lotAt!) < 1), h: Hit = sentTo ? { zone: null, lot: sentTo, i: -1, line: 0, lined: here.lined } : here;
-    s.onZone = h.i; showTag(h); showTips(h);
+    if (s.onZone !== h.i) { s.onZone = h.i; drawZones(); }
+    showTag(h); showTips(h);
     data('walk', h.lot ? FC([lineOf([h.lot.p, now.current.center])]) : FC([]));
     if (say && s.touched) now.current.onCar?.({ at: s.pos, zone: h.zone, lot: h.lot, line: h.line, when: h.when, lined: h.lined });
     dodge();
@@ -566,7 +568,7 @@ export default function DoorMap(props: Props) {
     const sure: unknown[] = [], bars: unknown[] = [], school: unknown[] = [];
     zones.forEach((z, i) => {
       if (!ONE_MINUTE.includes(z.k)) { school.push(poly(circle(z.p, RADIUS[z.k], 48), {})); return; }
-      const b = s.bands[i], h = amount(z.k, cond) * M_PER_10K;
+      const b = s.bands[i], h = i === s.onZone ? 0.5 : amount(z.k, cond) * M_PER_10K;      // 차가 선 구역은 눕혀 둔다. 솟은 채로 두면 입체에서 차가 가린다
       if (!b) { if (s.locked && !s.roads.length) sure.push(poly(circle(z.p, RADIUS[z.k], 32), { i, h, o: 0.55 })); return; }   // 길가에 닿지 않는 시설(길 한가운데, 건물 안)은 그리지 않는다. 길을 하나도 못 받았을 때만 원으로 그린다
       for (const strip of b.strips) sure.push(poly(strip.poly.map(ll), { i, h, o: z.k === 'cross' ? 0.5 : 0.92 }));
       for (const bar of b.bars) bars.push(poly(bar.map(ll), {}));
