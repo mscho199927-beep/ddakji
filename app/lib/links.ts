@@ -22,6 +22,7 @@ export const sentPath = (path: string, when: string) => `${path}${path.includes(
 export const genrankEntity = (slug: string) => `https://www.genrank.com/ko-kr/e/${encodeURIComponent(slug)}`;
 export const genrankQuestion = (slug: string) => `https://www.genrank.com/ko-kr/q/${encodeURIComponent(slug)}`;
 export const genrankPlace = (leaf: string, region: string) => `https://www.genrank.com/ko-kr/c/${encodeURIComponent(leaf)}/r/${encodeURIComponent(region)}`;   // 그 지역, 그 업종의 순위
+export const genrankRegional = (leaf: string) => `https://www.genrank.com/ko-kr/c/${leaf}#regions`;                                                              // 그 업종을 지역별로 물은 질문의 목록
 export const GENRANK_REGIONS = 'https://www.genrank.com/ko-kr/r';                                  // 지역 지수
 export const GENRANK = 'https://www.genrank.com/ko-kr';
 

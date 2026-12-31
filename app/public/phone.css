@@ -150,9 +150,9 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .got .tk { margin-top: 18px; }
 
 /* 딱지 아래: GenRank.com 원본 링크와 할 일. 검은 단추는 앞면에서 [딱지 보내기], 넘기면 [여기로 길찾기] */
-.tdy-src, .wk-src { color: var(--dim); font-size: 12px; line-height: 1.6; }
+.tdy-src, .wk-src, .sum-src { color: var(--dim); font-size: 12px; line-height: 1.6; }
 .tdy-src { margin-top: 10px; }
-.tdy-src a, .wk-src a, .how a { text-decoration: underline; text-underline-offset: 2px; }
+.tdy-src a, .wk-src a, .sum-src a, .how a { text-decoration: underline; text-underline-offset: 2px; }
 .tdy-do, .got-do { display: grid; grid-template-columns: 1fr 104px; gap: 8px; margin-top: 12px; }
 .tdy-do [hidden] { display: none; }
 .got-do { margin-top: 0; }
@@ -184,6 +184,8 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .find-bars b { font-size: 17px; font-weight: 800; color: var(--ink); }
 .find-bars i { grid-column: 1 / -1; display: block; height: 10px; border-radius: 5px; background: var(--ink); }
 .find-bars .zero i { width: 100% !important; background: none; border: 1.4px dashed #b3b7be; }
+.wk .sum-src { margin: 4px 0 6px; }
+.find .sum-src { margin-top: 12px; }
 .find .lead { margin: 18px 0 14px; font-size: 15px; }
 .find .lead + .fold { border-top: 1px solid var(--line); }
 .said li { padding: 12px 0; }

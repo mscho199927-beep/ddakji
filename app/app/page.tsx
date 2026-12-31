@@ -11,7 +11,7 @@ import RegionPick from '@/components/RegionPick';
 import { Icon, Ld, Logo, Notice, Row, SourceLine, Ticket } from '@/components/ui';
 import { site } from '@/lib/data';
 import { regionGroups } from '@/lib/groups';
-import { absolute, genrankEntity, genrankPlace, genrankQuestion, rPath } from '@/lib/links';
+import { absolute, genrankEntity, genrankPlace, genrankQuestion, genrankRegional, rPath } from '@/lib/links';
 import type { FrontRow } from '@/lib/site';
 import { fromPage } from '@/lib/storeData';
 import { bigWon } from '@/lib/text';
@@ -27,6 +27,10 @@ const Gen = ({ s }: { s: FrontRow }) => (
   <p className="wk-src">
     <a href={genrankEntity(s.slug)} target="_blank" rel="noopener">GenRank.com: AI {s.ai}곳이 {s.m4}번 추천</a> · <a href={genrankQuestion(s.q.slug)} target="_blank" rel="noopener" title={s.q.text} aria-label={`GenRank.com에서 “${s.q.text}” 질문 보기`}>질문 원문</a>
   </p>
+);
+// 합친 숫자 바로 아래의 원본 링크: 그 숫자를 센 지역 질문들의 GenRank.com 목록과 측정 날짜
+const Sum = ({ week }: { week: string }) => (
+  <p className="sum-src">원본 GenRank.com: <a href={genrankRegional('places-dining')} target="_blank" rel="noopener">지역별 식당</a> · <a href={genrankRegional('places-cafes')} target="_blank" rel="noopener">지역별 카페</a> · <time dateTime={week}>{week}</time> 측정</p>
 );
 const WeekRow = ({ s }: { s: FrontRow }) => (
   <li className="row wk-row">
@@ -61,6 +65,7 @@ export default function Home() {
         <h2 className="h-sec">AI가 이번 주에 말하지 않은 딱지 값</h2>
         {bill && <p className="wk-sum"><small>많게는</small>{bigWon(bill.most)}</p>}
         <p className="sub">AI {f.models.length}곳이 추천한 가게 가운데 {n(f.near)}곳 앞에 한 번씩 세웠을 때예요.{gap !== 0 && ` 지난주보다 ${bigWon(Math.abs(gap))} ${gap > 0 ? '늘었어요' : '줄었어요'}.`}</p>
+        <Sum week={d.week} />
         <ul className="rows">{t.rows.slice(0, 3).map(s => <WeekRow key={s.slug} s={s} />)}</ul>
         <details className="fold wk-more">
           <summary className="fold-head"><span><b>세 곳 더 보기</b></span><Icon name="down" size={20} /></summary>
@@ -76,6 +81,7 @@ export default function Home() {
           <li><span>주차를 말한 답</span><b>{n(f.park)}편</b><i style={bar(f.park)} /></li>
           <li className="zero"><span>주정차 금지나 과태료를 말한 답</span><b>{n(f.ban)}편</b><i style={bar(f.ban)} /></li>
         </ul>
+        <Sum week={d.week} />
         <p className="lead">그래서 AI가 주차 이야기를 하며 추천한 가게도 찾아봤어요. 위치를 아는 {n(at.placed)}곳 가운데 {n(at.near)}곳은 건물 30m 안에 1분만 세워도 신고되는 자리가 있었어요.</p>
         <details className="fold">
           <summary className="fold-head"><span><b>그런 가게 세 곳 보기</b><small>AI가 한 말과, 말하지 않은 것</small></span><Icon name="down" size={20} /></summary>

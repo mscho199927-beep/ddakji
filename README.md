@@ -60,7 +60,7 @@ body { background: #fff; color: var(--ink); font-family: 'Pretendard Variable', 
 | `GET /api/v2/regions` (36번째 줄) | 지역 75곳, 동네 이름으로 찾기 |
 | `GET /api/v2/questions/results` (64번째 줄) | 추천한 가게, AI별로 한 말, 4주 추천 수 |
 
-가게마다 추천 수 자리에 그 가게와 그 질문의 GenRank.com 원본 링크, 측정 날짜가 나란히 붙습니다(첫 화면에 24개).
+가게마다 추천 수 자리에 그 가게와 그 질문의 GenRank.com 원본 링크, 측정 날짜가 나란히 붙습니다(첫 화면에 28개).
 
 ```html
 <a href="https://www.genrank.com/ko-kr/e/임병주-산동칼국수-seoul-seocho">GenRank.com: AI 1곳이 4주 동안 5번 추천</a> · <a href="https://www.genrank.com/ko-kr/q/places-dining--seoul-seocho">“서초 맛집 추천해 줘”</a> · <time datetime="2026-12-27">2026-12-27</time> 측정

@@ -88,8 +88,14 @@ put(fx, thump(210, 58, 0.1, 1), slap, 0.5); put(fx, noise(0.12, 0.016, 900, 7000
 for x in T['taps']: put(fx, noise(0.03, 0.004, 1400, 5200, 1), x, 0.055); put(fx, thump(420, 260, 0.014, 1), x, 0.035)                                                                                   # 손가락이 닿는다
 for a, b in T['runs']:                                                                      # 지도 위에서 차가 달리는 소리. 떠날 때 커지고 설 때 잦아든다
     t = np.arange(int(max(0.3, b - a) * SR)) / SR; u = t / t[-1]; put(fx, band(rng.standard_normal(len(t)), 100, 560) * np.minimum(1, u / 0.2) * np.minimum(1, (1 - u) / 0.35), a, 0.055, 0.25)
-for x in T['flip']:                                                                         # 딱지를 뒤집는 소리: 종이가 스치고 바닥에 닿는다
-    t = np.arange(int(0.34 * SR)) / SR; put(fx, band(rng.standard_normal(len(t)), 1800, 8200) * np.sin(np.pi * np.clip(t / 0.3, 0, 1)) ** 2, x + 0.02, 0.05, 0.2); put(fx, thump(230, 110, 0.03, 1), x + 0.34, 0.1)
+for h in T['slaps']:                                                                        # 휴대폰을 내려친다: 바람을 가르고 '탁'. 넘어간 딱지는 종이가 스치는 소리를 내다 바닥에 닿는다
+    x, k = h['at'] - 0.03, 1.0 if h['big'] else 0.5; t = np.arange(int(0.2 * SR)) / SR; put(fx, band(rng.standard_normal(len(t)), 420, 2600) * (t / 0.2) ** 2.2, x - 0.2, 0.11 * k, 0.3)
+    put(fx, noise(0.1, 0.011, 1000, 8500, 1), x - 0.002, 0.46 * k, 0.15); put(fx, thump(240, 66, 0.085, 1), x, 0.44 * k, 0.1); put(fx, noise(0.26, 0.05, 260, 1800, 1), x, 0.13 * k, 0.1)
+    if h['big']: t = np.arange(int(0.5 * SR)) / SR; put(fx, band(rng.standard_normal(len(t)), 1800, 8200) * np.sin(np.pi * t / 0.5) ** 2 * (1 + 0.6 * np.sin(2 * np.pi * 17 * t)), x + 0.07, 0.045, 0.2); put(fx, thump(220, 96, 0.035, 1), x + 0.6, 0.17); put(fx, noise(0.05, 0.009, 800, 5200, 1), x + 0.6, 0.1)
+t = np.arange(int(0.6 * SR)) / SR; put(fx, band(rng.standard_normal(len(t)), 350, 2200) * np.sin(np.pi * t / 0.6) ** 2, T['swap'] - 0.22, 0.05, 0.3)                                                       # 보낸 휴대폰이 나가고 받은 휴대폰이 들어온다
+n = len(T['bill_ticks'])
+for i, x in enumerate(T['bill_ticks']): put(fx, noise(0.022, 0.0035, 1700, 6500, 1), x, 0.05 + 0.03 * i / n, -0.5 + (i * 0.37) % 1.0); put(fx, thump(210, 105, 0.02, 1), x, 0.045)                      # 딱지가 잇달아 붙는다
+put(fx, thump(150, 54, 0.15, 1), T['bill']['full'], 0.36); put(fx, noise(0.1, 0.014, 900, 6500, 1), T['bill']['full'], 0.16)                                                                              # 1억
 for x in T['lots']: put(fx, thump(320, 480, 0.05, 1), x, 0.07); put(fx, thump(480, 640, 0.06, 1), x + 0.09, 0.06)      # 주차장에 닿는 소리
 for x in T['stick']: put(fx, thump(190, 80, 0.05, 1), x, 0.16); put(fx, noise(0.06, 0.01, 1000, 6000, 1), x, 0.1)                                                                                       # 지도 위의 딱지
 put(fx, thump(120, 52, 0.16, 1), T['fact']['zero'], 0.34)                                                                                                                                             # 0번

@@ -66,6 +66,26 @@ function fact(t) {
   rise(lab, at(t, from, from + 0.4), 20);
 }
 
+// AI가 말하지 않은 딱지 값: 답이 하나도 남지 않은 그 자리에, 1분만 세워도 신고 대상인 가게마다 딱지가 한 장씩 붙으며 값이 올라간다
+const STICK = [];
+function bill(t) {
+  const c = $('#bill canvas').getContext('2d'), B = T.bill, n = B.places, u = io(at(t, B.start, B.full));
+  if (!STICK.length) shuffle([...Array(n).keys()], 5).forEach((i, k) => { STICK[i] = k; });
+  c.setTransform(4 / 3, 0, 0, 4 / 3, 0, 0); c.clearRect(0, 0, 1920, 1080); c.lineWidth = 0.09;
+  const ticket = new Path2D('M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z');
+  for (let i = 0; i < n; i++) {
+    const pop = clamp(u * (n + 130) - STICK[i], 0, 130) / 130; if (!pop) continue;
+    const s = 0.335 * mix(2.5, 1, out(pop)), a = (((i * 7919) % 13) - 6) * 0.022; c.save(); c.globalAlpha = Math.min(1, pop * 2.5);
+    c.translate(X0 + (i % COLS) * PITCH, Y0 + Math.floor(i / COLS) * PITCH); c.rotate(a); c.scale(s, s); c.translate(-28, -21); c.fillStyle = '#FFD91C'; c.fill(ticket); c.lineWidth = 3.4; c.strokeStyle = '#0E0E10'; c.stroke(ticket); c.restore();
+  }
+  const v = Math.round(B.sum * u), man = (v % 10000).toLocaleString('en-US');
+  $('#bill .num').innerHTML = v >= 10000 ? `${Math.floor(v / 10000)}<i>억</i>${man}<i>만 원</i>` : `${man}<i>만 원</i>`;
+  $('#bill .num').style.opacity = $('#bill .pre').style.opacity = at(t, B.start - 0.05, B.start + 0.2);
+  const k = t >= B.week ? 1 : 0, from = [T.scenes.bill.start + 0.1, B.week][k], lab = $('#bill .lab');
+  lab.innerHTML = [`이번 주 추천 가게 ${n.toLocaleString('en-US')}곳은<br>앞에 1분만 세워도 신고 대상`, '12월 마지막 주<br>한 주치예요'][k];
+  rise(lab, at(t, from, from + 0.4), 20);
+}
+
 function name(t) {
   const d = T.drop, u = at(t, d - 0.1, d + 0.34), m = $('#name .lm');
   say(t, 'name');
@@ -74,27 +94,55 @@ function name(t) {
   rise($('#name .logo span'), at(t, d, d + 0.45), 44); rise($('#name .tagline'), at(t, d + 0.35, d + 0.85), 28);
 }
 
-// 휴대폰 창. 휴대폰 꼴(phone), 아래쪽이 보이게 올린 휴대폰(low), 첫 화면의 지도와 딱지만 크게(card), 가게 화면의 지도만 크게(map) 사이를 이어서 바뀐다. crop은 찍은 화면에서 보여 줄 자리(css px)
+// 휴대폰 창. 휴대폰 한 대가 다 보이는 꼴(phone), 위쪽을 크게(big), 첫 화면의 지도와 딱지만 크게(card), 가게 화면의 지도만 크게(map) 사이를 이어서 바뀐다. crop은 찍은 화면에서 보여 줄 자리(css px)
 const VIEW = {
-  phone: { x: 1184, y: 58, w: 596, crop: [0, 0, 390, 844], r: 78, b: 13, drop: 34, dark: 0.17 },
-  low: { x: 1184, y: -95, w: 596, crop: [0, 0, 390, 844], r: 78, b: 13, drop: 34, dark: 0.17 },
+  phone: { x: 1236, y: 44, w: 458, crop: [0, 0, 390, 844], r: 64, b: 11, drop: 30, dark: 0.17 },
+  big: { x: 1184, y: 58, w: 596, crop: [0, 0, 390, 844], r: 78, b: 13, drop: 34, dark: 0.17 },
   card: { x: 806, y: 30, w: 1000, crop: [0, 160, 390, 398], r: 46, b: 0, drop: 20, dark: 0.1 },
   map: { x: 802, y: 40, w: 1000, crop: [0, 150, 390, 390], r: 46, b: 0, drop: 20, dark: 0.1 },
 };
+// 휴대폰을 내려치는 손: 살짝 들었다가 0.19초에 내려와 딱 멈추고, 천천히 제자리로 온다. [내려온 만큼, 기운 만큼]
+function shove(t) {
+  let y = 0, r = 0;
+  for (const h of T.slaps) {
+    const A = h.big ? 128 : 66, s = h.at - 0.03, up = -0.36 * A;
+    if (t < s - 0.62 || t > s + 0.95) continue;
+    if (t < s - 0.19) { const u = io(at(t, s - 0.62, s - 0.22)); y = up * u; r = -3.2 * u * (h.big ? 1 : 0.6); }
+    else if (t < s) { const u = at(t, s - 0.19, s) ** 1.8; y = mix(up, A, u); r = mix(-3.2, 1.6, u) * (h.big ? 1 : 0.6); }
+    else { const d = t - s, back = io(at(d, 0.22, 0.95)); y = A * (1 - back) - (h.big ? 17 : 8) * Math.exp(-d * 20) * Math.sin(d * 70); r = 1.6 * (1 - back) * (h.big ? 1 : 0.6); }
+  }
+  return [y, r];
+}
 let shown = '';
 async function phone(t) {
-  const n = T.view.findLastIndex(v => v.at <= t), A = VIEW[T.view[Math.max(0, n - 1)].to], B = VIEW[T.view[n].to], z = n ? io(at(t, T.view[n].at, T.view[n].at + 0.8)) : 1, v = q => mix(A[q], B[q], z), c = i => mix(A.crop[i], B.crop[i], z);
-  const w = v('w'), k = w / c(2), b = v('b'), s0 = T.scenes.demo.start, enter = out(at(t, s0, s0 + 0.8)), x = v('x'), y = v('y') + (1 - enter) * 1100;
-  const win = $('#win').style; win.left = x - b + 'px'; win.top = y - b + 'px'; win.width = w + 2 * b + 'px'; win.height = c(3) * k + 2 * b + 'px';
-  win.borderRadius = v('r') + 'px'; win.borderWidth = b + 'px'; win.boxShadow = `0 ${v('drop')}px 90px rgba(14,14,16,${v('dark')})`;
-  const img = $('#shot'); img.style.transform = `scale(${k}) translate(${-c(0)}px, ${-c(1)}px)`;
+  const n = T.view.findLastIndex(v => v.at <= t), A = VIEW[T.view[Math.max(0, n - 1)].to], B = VIEW[T.view[n].to], z = n ? io(at(t, T.view[n].at, T.view[n].at + (T.view[n].sec ?? 0.8))) : 1, v = q => mix(A[q], B[q], z), c = i => mix(A.crop[i], B.crop[i], z);
   // 지금 보여 줄 장면과 그 안의 시각. play의 한 줄은 [영상 시각, 장면 이름, 장면 안의 시각]이고 같은 장면끼리는 그 사이를 고르게 잇는다
   let i = T.play.findLastIndex(p => p[0] <= t); if (i < 0) i = 0;
   const p = T.play[i], q = T.play[i + 1], s = q && q[1] === p[1] ? mix(p[2], q[2], at(t, p[0], q[0])) : p[2];
+  const w = v('w'), k = w / c(2), b = v('b'), s0 = T.scenes.demo.start, enter = out(at(t, s0, s0 + 0.8)), [dy, turn] = shove(t);
+  const G = T.swap, gone = at(t, G - 0.24, G), come = at(t, G, G + 0.42), side = t < G ? 820 * gone ** 2 : 820 * (1 - out(come));            // 보낸 휴대폰이 나가고 받은 휴대폰이 들어온다
+  const x = v('x') + side, y = v('y') + (1 - enter) * 1100 + dy, U = T.stand, lie = io(at(t, U.lay, U.lay + 0.6)), e = at(t, U.up, U.over), up = e < 0.5 ? 2 * e * e : 1 - (2 - 2 * e) ** 2 / 2, flat = 60 * lie * (1 - up);
+  const win = $('#win').style; win.left = x - b + 'px'; win.top = y - b + 'px'; win.width = w + 2 * b + 'px'; win.height = c(3) * k + 2 * b + 'px';
+  win.borderRadius = v('r') + 'px'; win.borderWidth = b + 'px'; win.boxShadow = `0 ${v('drop')}px 90px rgba(14,14,16,${v('dark')})`; win.borderColor = p[1] === 'sent' ? '#A9AFB9' : '#0E0E10';
+  win.transform = flat ? `perspective(1900px) translateY(${(-52 * flat / 60).toFixed(2)}px) rotateX(${flat.toFixed(3)}deg)` : turn ? `rotate(${turn.toFixed(3)}deg)` : 'none';
+  const img = $('#shot'); img.style.transform = `scale(${k}) translate(${-c(0)}px, ${-c(1)}px)`;
   const f = clamp(Math.round(s * 30), 0, T.clips[p[1]] - 1), file = `/frames/${p[1]}/${String(f + 1).padStart(5, '0')}.jpg`;
   if (file !== shown) { img.src = file; shown = file; await img.decode(); }
+  bang(t, x, y - dy, w, c(3) * k);
   const R = T.ring, on = Math.min(at(t, R.at, R.at + 0.25), 1 - at(t, R.end - 0.25, R.end)), g = $('#ring').style, pad = 12 + 6 * (1 - out(at(t, R.at, R.at + 0.4)));      // 원본 링크에 두르는 테두리
   g.opacity = on; g.left = x + (R.box[0] - c(0)) * k - pad + 'px'; g.top = y + (R.box[1] - c(1)) * k - pad + 'px'; g.width = R.box[2] * k + 2 * pad + 'px'; g.height = R.box[3] * k + 2 * pad + 'px';
+}
+// 딱 멈출 때 휴대폰 옆으로 튀는 짧은 선
+function bang(t, x, y, w, h) {
+  let d = '';
+  for (const s of T.slaps) {
+    const u = at(t, s.at - 0.03, s.at + (s.big ? 0.36 : 0.26)); if (u <= 0 || u >= 1) continue;
+    const A = s.big ? 128 : 66, far = mix(16, s.big ? 74 : 44, out(u)), long = (s.big ? 46 : 26) * (1 - u ** 2), foot = Math.min(1010, y + h + A) - 60;
+    for (const side of [-1, 1]) for (const [k, a] of (s.big ? [[0, 0.12], [1, -0.2], [2, -0.52]] : [[0, 0.05], [1, -0.35]])) {
+      const x0 = (side < 0 ? x - 11 : x + w + 11) + side * far * Math.cos(a), y0 = foot - k * 92 + far * Math.sin(a); d += `M${x0.toFixed(1)} ${y0.toFixed(1)}l${(side * long * Math.cos(a)).toFixed(1)} ${(long * Math.sin(a)).toFixed(1)}`;
+    }
+  }
+  $('#bang').innerHTML = d ? `<path d="${d}" stroke="#0E0E10" stroke-width="11" stroke-linecap="round" fill="none"/>` : '';
 }
 async function demo(t) {
   await phone(t);
@@ -105,12 +153,12 @@ function outro(t) {
   ['.logo', '.tagline', '.url', '.credit'].forEach((q, i) => { const e = $('#outro ' + q), a = Math.max(s + 0.28 + i * 0.13, q === '.tagline' ? T.outroSay : 0), u = at(t, a, a + 0.5); e.style.opacity = out(u); const y = ((1 - out(u)) * 30).toFixed(2); e.style.transform = q === '.url' ? `translate(-50%, ${y}px)` : `translateY(${y}px)`; });
 }
 
-const DRAW = { hook, fact, name, demo, outro };
+const DRAW = { hook, fact, bill, name, demo, outro };
 async function draw(t) {
   for (const [id, s] of Object.entries(T.scenes)) {
     const on = t >= s.start && t < s.end; show('#' + id, on, s.fade ? at(t, s.start, s.start + s.fade) : 1); $('#' + id).style.zIndex = s.z;
     if (on) await DRAW[id](t);
   }
-  show('#src', t >= T.source[0] && t < T.source[1]);
+  show('#src', t >= T.source[0] && t < T.source[1]); show('#src2', t >= T.source[1] && t < T.source[2]);
 }
 boot();
