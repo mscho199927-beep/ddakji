@@ -1,6 +1,7 @@
 'use client';
-// 딱지 한 장. 앞면은 세우면 붙는 값과 이유, 뒷면은 대신 댈 곳이다. 딱지치기처럼 휴대폰을 탁 내려치면 넘어가고, 눌러도 넘어간다.
+// 딱지 한 장. 노란 앞면은 세우면 붙는 과태료와 이유, 초록 뒷면은 제대로 댔을 때 내는 값이다. 딱지치기처럼 휴대폰을 탁 내려치면 넘어가고, 눌러도 넘어간다.
 //   비싼 딱지일수록 무거워서 세게 쳐야 한다(lib/slap.ts). 덜 세게 치면 들썩이기만 하고, 한 번 들썩인 딱지는 다음에 가볍게 쳐도 넘어간다.
+//   뒷면은 처음 넘길 때 만든다. 넘기기 전에는 얼마로 바뀌는지 어디에도 적혀 있지 않다.
 // 첫 화면과 받은 딱지(/e/…/?sent=1)가 함께 쓴다. 모양과 움직임은 public/phone.css 에 있다.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { walkMin } from '@/lib/geo';
@@ -8,6 +9,7 @@ import { lotName, type Lot } from '@/lib/judge';
 import { knock } from '@/lib/knock';
 import { SAY } from '@/lib/load';
 import { SLAP, weightOf } from '@/lib/slap';
+import { moneyText } from '@/lib/text';
 import { useSlap } from '@/lib/useSlap';
 import type { Verdict } from '@/lib/verdict';
 import { hoursText, type When } from '@/lib/when';
@@ -25,9 +27,12 @@ type Props = {
 };
 
 export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, press }: Props) {
-  const [fly, setFly] = useState<Fly | null>(null), [tell, setTell] = useState(''), [seen, setSeen] = useState(true);
+  const [fly, setFly] = useState<Fly | null>(null), [tell, setTell] = useState(''), [seen, setSeen] = useState(true), [turned, setTurned] = useState(false);
   const box = useRef<HTMLDivElement>(null), loose = useRef(false);
   const hours = alt && when ? hoursText(alt, when) : '';
+  // 넘긴 면: 값을 알면 2시간 요금과 앞면보다 덜 내는 돈을, 모르면 주차장 이름을 크게 적는다
+  const fee = alt && alt.open !== false ? alt.lot.fee : null, less = v.tone === 'fine' && fee !== null ? v.won * 10000 - fee : 0, walk = alt ? `걸어서 ${walkMin(alt.lot.d)}분` : '';
+  const lines = !alt ? [noLot ? SAY.noLotData : SAY.noLot] : [less > 0 ? `${lotName(alt.lot.n)}, ${walk}` : fee !== null ? walk : alt.open === false ? '' : feeText(null), hours].filter(Boolean);
   const air = fly?.hit === hit ? fly : null;                                              // 차가 새로 와서 딱지를 찍으면 앞의 움직임은 잊는다
 
   useEffect(() => {
@@ -38,7 +43,7 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
   }, []);
 
   const move = (to: Fly['to'], power: number) => setFly(f => ({ n: (f?.n ?? 0) + 1, hit, to, high: Math.round(26 + 34 * Math.min(3, power)) }));
-  const flip = (power?: number) => { setTell(''); loose.current = false; move(back ? 'under' : 'over', power ?? 1.6); onFlip(power); };
+  const flip = (power?: number) => { setTell(''); setTurned(true); loose.current = false; move(back ? 'under' : 'over', power ?? 1.6); onFlip(power); };
   const slap = useSlap(seen, power => {
     knock(power, v.won);
     if (power >= (back || loose.current ? SLAP.swing : weightOf(v.won))) return flip(power);
@@ -64,14 +69,14 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
             <div className="tk-foot">{turn(how, !back)}{!tell && slap.state !== 'no' && <small className="by-touch">꼭 쥐고 허공에</small>}</div>
           </div>
         </section>
-        <section className="tk-face tk-back" aria-hidden={!back} aria-label="대신 댈 곳">
-          <p className="tk-stub"><b className="tk-p">P</b>{alt && <small>걸어서 {walkMin(alt.lot.d)}분</small>}</p>
+        {(turned || back) && <section className="tk-face tk-back" aria-hidden={!back} aria-label="넘긴 딱지">
+          <p className="tk-stub">{fee !== null ? <><small>2시간에</small><b className={fee >= 10000 ? 'tk-fee long' : 'tk-fee'}>{fee.toLocaleString()}<i>원</i></b></> : <><b className="tk-p">P</b>{walk && <small>{walk}</small>}</>}</p>
           <div className="tk-body">
-            <h2>{alt ? lotName(alt.lot.n) : '가까운 주차장 자료가 없어요'}</h2>
-            <p>{alt ? [alt.open === false ? '' : feeText(alt.lot.fee), hours].filter(Boolean).join(' · ') : noLot ? SAY.noLotData : SAY.noLot}</p>
-            <div className="tk-foot">{turn(tell || '딱지 다시 보기', back)}</div>
+            <h2>{!alt ? '가까운 주차장 자료가 없어요' : less > 0 ? `${moneyText(less)} 덜 내요` : lotName(alt.lot.n)}</h2>
+            <p>{lines[0]}{lines[1] && <><br />{lines[1]}</>}</p>
+            <div className="tk-foot">{turn(tell || '앞면 다시 보기', back)}</div>
           </div>
-        </section>
+        </section>}
       </div>
     </div>
   );

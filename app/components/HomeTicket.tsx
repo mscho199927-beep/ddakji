@@ -1,12 +1,12 @@
 'use client';
 // 첫 화면의 딱지. 열자마자 가게 한 곳의 답이 나온다: 차가 가게 앞 길가로 달려와 서면 딱지가 붙고, 휴대폰을 탁 내려치면 딱지가 넘어가며 차가 댈 곳으로 간다.
-// 약속에 담아 둔 가게가 있으면 그 가게가 먼저, 없으면 빌드 때 고른 오늘의 가게가 나온다. 글과 링크는 빌드 때 HTML에 들어가고 지도는 그 뒤에 얹는다.
+// 맛집을 고른 사람이 전날 밤에 열어, 차를 가져오는 친구에게 떼어 보낸다. 약속에 담아 둔 가게가 있으면 그 가게가 먼저, 없으면 빌드 때 고른 오늘의 가게가 나온다. 글과 링크는 빌드 때 HTML에 들어가고 지도는 그 뒤에 얹는다.
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_COND, ONE_MINUTE, type Cond } from '@/lib/fines';
 import { walkMin, type LngLat } from '@/lib/geo';
 import { lotName } from '@/lib/judge';
-import { SAY, SLOW_MS } from '@/lib/load';
+import { SAY, SLOW_MS, isStale } from '@/lib/load';
 import { absolute, calendar, kakaoMap, kakaoRoute, sentPath } from '@/lib/links';
 import { getCond, getPin, getStores, keepStore, nextVisit } from '@/lib/local';
 import { sendTicket } from '@/lib/send';
@@ -34,6 +34,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
   const [ready, setReady] = useState(false);
   const [slow, setSlow] = useState(false);
   const [fail, setFail] = useState(false);
+  const [old, setOld] = useState(false);                                                  // GenRank.com API가 응답하지 않거나 새 측정이 늦어, 받아 둔 지난 답을 보여 주는 중인가
   const [turn, setTurn] = useState(0);                                                    // 지도를 다시 부른 횟수
   const [tilt, setTilt] = useState(false);
   const [sensor, setSensor] = useState(false);
@@ -51,7 +52,9 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
     const slug = new URLSearchParams(location.search).get('e'), next = slug ? null : nextVisit(getStores(), new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10));
     if (slug) loadAiStore(slug).then(setGuest).catch(() => undefined);
     if (next) loadPath(next.path).then(d => { if (!d) return; setMine({ data: d, day: next.day }); if (next.day) setWhen({ day: next.day, hour: next.hour ?? 19 }); }).catch(() => undefined);
-    if (new URLSearchParams(location.search).get('demo') === 'nomap') { setFail(true); return; }
+    const demo = new URLSearchParams(location.search).get('demo');                         // 안 될 때의 화면을 일부러 보는 주소: ?demo=nomap, ?demo=stale
+    setOld(demo === 'stale' || (!!data.ai && isStale(data.ai.week)));
+    if (demo === 'nomap') { setFail(true); return; }
     const go = () => setOn(true), idle = window.requestIdleCallback as typeof window.requestIdleCallback | undefined;                       // 글이 먼저 보이고, 손이 비면 지도를 부른다
     const t = idle ? idle(go, { timeout: 1200 }) : window.setTimeout(go, 300);
     return () => { if (idle) cancelIdleCallback(t); else clearTimeout(t); };
@@ -94,7 +97,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
   return (
     <section className="tdy" aria-label={own ? '내 약속의 딱지' : '오늘의 딱지'}>
       <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
-      <p className="tdy-sub">약속 전날 밤, 차를 가져갈 사람이 미리 받아 보는 딱지예요.{mine && <> <button onClick={() => setOther(o => !o)}>{other ? '내 약속 보기' : '오늘의 딱지 보기'}</button></>}</p>
+      {cur.ai ? <Origin of={cur.ai} part="store" /> : <p className="tdy-src">AI 추천 목록에는 없는 가게예요.</p>}
 
       <div className={`map-wrap tdy-map${ready && !fail ? ' live' : ''}`}>
         <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} />
@@ -110,14 +113,16 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
       </div>
 
       <BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} />
-      {cur.ai ? <Origin of={cur.ai} /> : <p className="tdy-src">AI 추천 목록에는 없는 가게예요.</p>}
+      {cur.ai && <Origin of={cur.ai} part="question" />}
+      {data.ai && <p className="old" role="status" hidden={!old}>{SAY.stale(data.ai.week)}</p>}
+      <p className="tdy-sub">약속 전날 밤, 차 가져오는 친구에게 떼어 보내는 딱지예요.{mine && <> <button onClick={() => setOther(o => !o)}>{other ? '내 약속 보기' : '오늘의 딱지 보기'}</button></>}</p>
 
       <div className="tdy-do">
-        <a className="btn" hidden={back} href={sent} onClick={e => { e.preventDefault(); send(); }}>딱지 보내기</a>
-        <a className="btn" hidden={!back} href={alt ? kakaoRoute(lotName(alt.lot.n), alt.lot.p[0], alt.lot.p[1]) : center ? kakaoMap(cur.name, center[0], center[1]) : cur.path} target="_blank" rel="noopener">{!alt ? '주변 주차장 찾기' : alt.open === false ? '여기 위치 보기' : '여기로 길찾기'}</a>
-        <a className="act" href={cal.google} target="_blank" rel="noopener" onClick={e => { e.preventDefault(); setSheet(true); }}><Icon name="calendar" size={20} />약속에 담기</a>
+        <a className="btn" href={sent} onClick={e => { e.preventDefault(); send(); }}>딱지 보내기</a>
+        {!back ? <a className="act" href={cal.google} target="_blank" rel="noopener" onClick={e => { e.preventDefault(); setSheet(true); }}><Icon name="calendar" size={20} />약속에 담기</a>
+          : <a className="act" href={alt ? kakaoRoute(lotName(alt.lot.n), alt.lot.p[0], alt.lot.p[1]) : center ? kakaoMap(cur.name, center[0], center[1]) : cur.path} target="_blank" rel="noopener"><Icon name="route" size={20} />{!alt ? '주차장 찾기' : alt.open === false ? '여기 위치 보기' : '여기로 길찾기'}</a>}
       </div>
-      <p className="tdy-next" role="status">{said || `약속에 담으면 ${remind(when, now).text}에 다시 알려 드려요`}</p>
+      <p className="tdy-next" role="status">{said || (back ? '다시 넘기면 차가 가게 앞으로 돌아와요' : `약속에 담으면 ${remind(when, now).text}에 다시 알려 드려요`)}</p>
       {sheet && <WhenSheet when={when} today={today} now={now} v={v} spot={[lotSay, hours].filter(Boolean).join(' · ')} cal={cal} name={cur.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
     </section>
   );

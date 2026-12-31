@@ -11,6 +11,12 @@ export function bigWon(man: number) {
   return `${[eok ? `${eok.toLocaleString()}억` : '', rest || !eok ? `${rest.toLocaleString()}만` : ''].filter(Boolean).join(' ')} 원`;
 }
 
+// 77600 -> 7만 7,600원
+export function moneyText(won: number) {
+  const man = Math.floor(won / 10000), rest = won % 10000;
+  return !rest ? `${man}만 원` : `${man ? `${man}만 ` : ''}${rest.toLocaleString()}원`;
+}
+
 // 2026-12-27 -> 12월 27일
 export function md(date: string) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);

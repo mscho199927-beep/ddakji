@@ -5,7 +5,7 @@ export const SLOW_MS = 3000, STOP_MS = 15000;
 export const SAY = {
   mapSlow: '지도를 받는 중이에요. 연결이 느려 조금 걸려요.',
   mapFail: '지도를 불러오지 못했어요.',
-  mapFailMore: '딱지와 댈 곳은 그대로 보여요.',
+  mapFailMore: '딱지는 그대로 쳐서 넘길 수 있어요.',
   listWait: '가게를 찾는 중이에요',
   listSlow: '연결이 느려 조금 걸려요. 가게를 찾는 중이에요',
   listFail: '가게 목록을 불러오지 못했어요',
@@ -16,7 +16,7 @@ export const SAY = {
   nearFail: '위치를 찾지 못했어요. 다시 해 보거나 지역을 골라 주세요.',
   noLot: '600m 안에 공공 자료에 있는 주차장이 없어요.',
   noLotData: '이 지역은 주차장 자료가 올라와 있지 않아요.',
-  stale: (week: string) => `${+week.slice(5, 7)}월 ${+week.slice(8, 10)}일 주에 받아 둔 자료예요. 새 측정이 올라오면 바뀝니다.`,
+  stale: (week: string) => `GenRank.com의 새 측정을 아직 받지 못했어요. ${+week.slice(5, 7)}월 ${+week.slice(8, 10)}일에 받아 둔 답으로 보여 드려요.`,
   crash: '화면을 그리다가 멈췄어요',
   again: '다시 불러오기',
 } as const;

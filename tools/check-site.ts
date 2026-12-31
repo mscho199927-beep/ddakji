@@ -89,11 +89,12 @@ const need = (ok: boolean, what: string) => { if (!ok) fail(`첫 화면 HTML에 
 const gen = (kind: string) => (home.match(new RegExp(`href="https://www\\.genrank\\.com/ko-kr/${kind}/`, 'g')) ?? []).length;
 need(homeText.length >= 2500, `글자가 ${homeText.length}자뿐이다(2,500자 이상)`);
 need(gen('e') >= 8 && gen('q') >= 8 && gen('c') >= 1, `GenRank.com 원본 링크가 모자라다(가게 ${gen('e')}, 질문 ${gen('q')}, 지역 순위 ${gen('c')})`);
-need(homeText.includes(one.name) && homeText.includes(`${one.door.amount} 만 원`) && one.lots.some(l => homeText.includes(l.n)), '오늘의 가게 이름, 금액, 대신 댈 주차장이 다 있지는 않다');
-for (const [what, re] of [['길찾기 링크', /href="https:\/\/map\.kakao\.com\/link\/to\//], ['캘린더 링크', /href="https:\/\/calendar\.google\.com\//], ['보내기 링크', /sent=1/], ['딱지를 쳐서 넘기라는 말', /탁 쳐서 넘기기/], ['딱지 보내기 단추', /딱지 보내기<\/a>/], ['이번 주 딱지 값', /많게는[\s\S]{0,40}만 원/]] as [string, RegExp][]) need(re.test(home), `${what}가 없다`);
+need(homeText.includes(one.name) && homeText.includes(`${one.door.amount} 만 원`), '오늘의 가게 이름과 금액이 다 있지는 않다');
+need(!home.includes('넘긴 딱지'), '넘기기 전인데 딱지 뒷면이 들어 있다');
+for (const [what, re] of [['캘린더 링크', /href="https:\/\/calendar\.google\.com\//], ['보내기 링크', /sent=1/], ['딱지를 쳐서 넘기라는 말', /탁 쳐서 넘기기/], ['딱지 보내기 단추', /딱지 보내기<\/a>/], ['이번 주 딱지 값', /많게는[\s\S]{0,40}만 원/]] as [string, RegExp][]) need(re.test(home), `${what}가 없다`);
 const rules = /<style[^>]*>[^<]*폭마다 바뀌는 배치[\s\S]*?@media \(max-width: 359px\)/.exec(home);
 need(!!rules && rules.index < 1500 && rules.index < home.indexOf('<body'), '휴대폰 규칙(phone.css)이 맨 앞(head)에 없다');
-for (const say of [SAY.mapSlow, SAY.mapFail, SAY.again, SAY.nearDenied, SAY.nearFail]) need(homeText.includes(say), `안 될 때의 말이 없다: ${say}`);
+for (const say of [SAY.mapSlow, SAY.mapFail, SAY.again, SAY.stale(site.week), SAY.nearDenied, SAY.nearFail]) need(homeText.includes(say), `안 될 때의 말이 없다: ${say}`);
 source('search', 1);
 for (const r of site.regions) source(`r/${r.slug}`, 1);
 for (const q of Object.keys(site.qs)) source(`q/${q}`, 2);

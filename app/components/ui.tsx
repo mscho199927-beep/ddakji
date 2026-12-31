@@ -55,14 +55,12 @@ export function Ticket({ door, small, maybe, curb }: { door: number | null; smal
 // place는 [업종, 지역]이고 그 지역의 순위로, regions는 지역 지수 목록으로 보낸다.
 // 추천 수 바로 옆의 원본 링크: 그 가게와 그 질문의 GenRank.com 페이지, 그리고 측정 날짜
 type Named = { slug: string; ai: number; m4: number; week: string; qs: { slug: string; text: string }[] };
-export function Origin({ of: s }: { of: Named }) {
-  const q = s.qs[0];
-  return (
-    <p className="tdy-src">
-      <a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 4주 동안 ${s.m4}번 추천`}</a>
-      {q && <> · <a href={genrankQuestion(q.slug)} target="_blank" rel="noopener">{`“${q.text}”`}</a></>} · <time dateTime={s.week}>{s.week}</time> 측정
-    </p>
-  );
+export function Origin({ of: s, part }: { of: Named; part?: 'store' | 'question' }) {            // part: 첫 화면은 둘로 나눠 적는다. 제목 바로 아래에 가게와 추천 수, 딱지 바로 아래에 그 질문
+  const q = s.qs[0], week = <><time dateTime={s.week}>{s.week}</time> 측정</>;
+  const store = <a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 4주 동안 ${s.m4}번 추천`}</a>;
+  const ask = q && <a href={genrankQuestion(q.slug)} target="_blank" rel="noopener">{`${part ? 'GenRank.com 질문 ' : ''}“${q.text}”`}</a>;
+  if (part === 'question') return ask ? <p className="tdy-src">{ask} · {week}</p> : null;
+  return <p className="tdy-src">{store}{!part && ask && <> · {ask}</>} · {week}</p>;
 }
 
 export function SourceLine({ entity, question, place, regions, week, note }: { entity?: string; question?: string; place?: [leaf: string, region: string]; regions?: boolean; week: string; note?: string }) {

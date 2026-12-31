@@ -2,7 +2,7 @@
 // 답 화면. "이 가게 앞에 차를 대도 되는가"를 한 줄로 답하고, 지도에서 차를 옮겨 보게 하고, 대신 댈 곳을 알려 준다.
 // AI가 한 말, 주변 금지 구역, 주차장 목록, 조건은 접어 두고 누를 때만 편다.
 // AI가 추천한 가게(/e/, /s/?e=)와 그 밖의 가게(/s/?n=)가 같은 화면을 쓴다.
-// 주소에 ?sent=1&d=2027-01-02T19 가 붙어 있으면 받은 딱지다. 맨 위에 딱지 한 장과 약속 시간만 먼저 보여 주고, 딱지를 쳐서 넘기면 댈 곳이 나온다.
+// 주소에 ?sent=1&d=2027-01-02T19 가 붙어 있으면 받은 딱지다. 맨 위에 딱지 한 장과 약속 시간만 먼저 보여 주고, 딱지를 쳐서 넘기면 값이 바뀌고 댈 곳이 나온다.
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -151,7 +151,7 @@ export default function StoreView({ data }: { data: StoreData }) {
           <h1 className="h-ask">{data.name},<br />{v.tone === 'fine' ? `앞에 대면 딱지 ${v.won}만 원` : '차 가져오면 여기부터 보세요'}</h1>
           <BigTicket v={v} alt={alt} when={at} back={back} onFlip={power => { setBack(b => !b); setSaid(power ? `${power.toFixed(1)}m/s로 쳐서 넘겼어요` : ''); }} hit={hit} noLot={!!cover && !cover.lot} press={push} />
           {data.ai && <Origin of={data.ai} />}
-          <p className="tdy-next" role="status">{said || (back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : '딱지를 넘기면 대신 댈 곳이 나와요')}</p>
+          <p className="tdy-next" role="status">{said || (back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : '탁 쳐서 넘기면 값이 바뀌어요')}</p>
         </header>
       ) : (
         <header className="answer">

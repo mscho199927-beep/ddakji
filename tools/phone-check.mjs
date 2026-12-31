@@ -63,7 +63,7 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
 // 첫 화면 390x844: 위에서부터 무엇이 몇 px에 오는가
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage();
 await page.goto(SITE + '/', { waitUntil: 'load' }); await page.waitForTimeout(1200);
-const layout = await page.evaluate(() => [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['GenRank.com 원본 링크', '.tdy-src'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['다시 알려 준다는 말', '.tdy-next'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
+const layout = await page.evaluate(() => [['제목 두 줄', '.tdy-h'], ['GenRank.com 원본 링크(가게)', '.tdy-h + .tdy-src'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['GenRank.com 원본 링크(질문)', '.tk + .tdy-src'], ['설명 한 줄', '.tdy-sub'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['다시 알려 준다는 말', '.tdy-next'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
   .map(([name, q]) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), s = getComputedStyle(el); return { name, top: Math.round(r.top + scrollY), h: Math.round(r.height), w: Math.round(r.width), font: `${parseFloat(s.fontSize)}px ${s.fontWeight}` }; }));
 const foot = layout.find(o => o.name === '[딱지 보내기]');
 if (foot.top + foot.h > 844) bad.push(`첫 화면 390px: 할 일 단추가 첫 화면 밖에 있다 (${foot.top + foot.h}px)`);
@@ -71,16 +71,19 @@ if (foot.top + foot.h > 844) bad.push(`첫 화면 390px: 할 일 단추가 첫 �
 // 눌러 보기
 const tried = [], check = (what, ok) => { tried.push([what, ok]); if (!ok) bad.push(`안 된다: ${what}`); };
 const text = q => page.locator(q).first().innerText();
-const go = () => page.locator('.tdy-do .btn:visible').innerText();
-const before = await go(); await page.locator('.tk-front .tk-turn').click(); await page.waitForTimeout(900);
+const go = () => page.locator('.tdy-do').innerText(), hides = await page.locator('.tk-back').count() === 0 && !/길찾기/.test(await go());
+await page.locator('.tk-front .tk-turn').click(); await page.waitForTimeout(900);
 check('딱지를 눌러 넘기기', await page.locator('.tk.back').count() === 1 && await page.locator('.tk-back[aria-hidden="false"]').count() === 1);
-check('넘기면 [딱지 보내기]가 [여기로 길찾기]로 바뀌기', before === '딱지 보내기' && (await go()) === '여기로 길찾기');
+const turned = await text('.tk-back'), fee = one.lots.map(l => l.fee).filter(f => f !== null && turned.includes(`${f.toLocaleString()}원`));
+check('넘기기 전에는 얼마로 바뀌는지 안 보이고, 넘기면 2시간 요금과 덜 내는 돈, [여기로 길찾기]가 나오기', hides && fee.length > 0 && /덜 내요/.test(turned) && /딱지 보내기[\s\S]*여기로 길찾기/.test(await go()));
 await page.locator('.tdy-map .chip').first().click(); await page.waitForTimeout(400);
 await page.locator('.low-quick .pill').nth(2).click(); await page.waitForTimeout(300);
 const chosen = await text('.low-sum b'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 check('시간을 바꾸면 딱지와 지도의 시간이 바뀌기', (await text('.tdy-map .chip')).trim() === chosen.trim());
 await page.goto(SITE + '/?demo=nomap', { waitUntil: 'load' }); await page.waitForTimeout(900);
 check('지도를 못 받았을 때 안내와 [다시 불러오기]', (await text('.net-fail')).includes('지도를 불러오지 못했어요') && await page.locator('.net-fail .pill').isVisible() && await page.locator('.tk-front').isVisible());
+await page.goto(SITE + '/?demo=stale', { waitUntil: 'load' }); await page.waitForTimeout(600);
+check('새 측정을 못 받았을 때 지난 답을 보여 준다고 알리기', await page.locator('.old').isVisible() && (await text('.old')).includes('새 측정을 아직 받지 못했어요'));
 await page.goto(SITE + '/search/?q=' + encodeURIComponent('없는가게이름'), { waitUntil: 'load' });
 await page.waitForFunction(() => /찾지 못했어요/.test(document.querySelector('.results')?.textContent ?? ''), null, { timeout: 20000 }).catch(() => undefined);
 check('못 찾았을 때 안내', (await text('.results')).includes('찾지 못했어요'));
@@ -116,11 +119,11 @@ async function slapHome() {                                                     
   await a.move(usual); out.push(['휴대폰을 탁 내려치면 딱지가 넘어가고 친 빠르기가 나오기', (await a.over()) && /^\d\.\dm\/s로 쳐서 넘겼어요$/.test((await a.p.locator('.tdy-next').innerText()).trim())]);
   await a.close(); return out;
 }
-async function slapSent() {                                                                 // 받은 딱지: 넘기기 전에는 댈 곳이 안 보이고, 쳐서 넘기면 나온다
+async function slapSent() {                                                                 // 받은 딱지: 넘기기 전에는 값이 그대로이고, 쳐서 넘기면 싼 값과 댈 곳이 나온다
   const b = await hand(`/e/${encodeURIComponent(site.front.slug)}/?sent=1&d=${site.front.day}T19`), low = () => b.p.locator('.fixed').innerText(), lot = () => b.p.locator('.alt').isVisible();
-  const hid = !(await lot()) && (await low()).includes('딱지 넘기기');
+  const hid = !(await lot()) && await b.p.locator('.tk-back').count() === 0 && (await low()).includes('딱지 넘기기');
   await b.move(usual); const ok = hid && (await b.over()) && (await lot()) && (await low()).includes('여기로 길찾기') && (await low()).includes('넘겼다고 답하기');
-  await b.close(); return [['받은 딱지는 쳐서 넘겨야 댈 곳과 [여기로 길찾기], [넘겼다고 답하기]가 나오기', ok]];
+  await b.close(); return [['받은 딱지는 쳐서 넘겨야 싼 값과 [여기로 길찾기], [넘겼다고 답하기]가 나오기', ok]];
 }
 // 브라우저에 센서 값 두 가지를 따로 넣다 보니, 컴퓨터가 바쁘면 둘이 어긋나 세기가 다르게 재질 때가 있다. 그래서 어긋나면 새 화면에서 처음부터, 세 번까지 해 본다
 for (const run of [slapHome, slapSent]) {

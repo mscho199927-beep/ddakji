@@ -1,16 +1,16 @@
 // 첫 화면에 놓을 것을 고른다: 오늘의 가게 하나, 이번 주 딱지 여섯, AI가 주차를 말했지만 과태료는 말하지 않은 보기 셋.
-// 오늘의 가게는 날마다 바뀐다. 사이트를 다시 굽는 날의 날짜로 정하므로 같은 날에는 누가 열어도 같은 가게다.
+// 오늘의 가게는 날마다 바뀐다. 비싼 딱지, 여러 AI가 추천한 가게, 금지 구역이 가까운 가게부터 하루에 한 곳씩 돌린다. 굽는 날의 날짜로 정하므로 같은 날에는 누가 열어도 같은 가게다.
+//   딱지를 넘기면 싼 값이 나와야 하므로, 그 시간에 여는 가장 가까운 주차장의 2시간 요금이 1만 원을 넘지 않는 가게만 돌린다. 요금을 모르는 곳도 뺀다.
 import { ONE_MINUTE, ZONE_WHY, type ZoneKind } from '../app/lib/fines';
 import type { Front, FrontRow, StorePage } from '../app/lib/site';
 import { addDays, lotFor, weekendKey, type Weekend } from '../app/lib/when';
 
-const GAP = 12, WALK = 400;                                // 건물에서 이만큼 안에 구역이 있어야 '앞'이라고 하고, 주차장은 이만큼 안에 있어야 한다(m)
+const GAP = 12, WALK = 400, MOST = 10000, FIRST = '2026-12-31';      // 건물에서 이만큼 안에 구역이 있어야 '앞'이라고 하고, 주차장은 이만큼 안에 있어야 한다(m). 2시간 요금의 위쪽 끝(원). 돌리기 시작한 날
 const sure = (s: StorePage, gap: number) => !!s.place && !!s.door.kind && ONE_MINUTE.includes(s.door.kind as ZoneKind) && (s.door.gap ?? 99) <= gap;
-const hash = (t: string) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
 
 // 약속이 내일 저녁 7시여도 여는 주차장이 가까이 있으면 19시, 아니면 낮 12시를 본다. 둘 다 닫혀 있으면 고르지 않는다.
-export function hourFor(s: StorePage, day: string, table: Weekend): number | null {
-  for (const hour of [19, 12]) { const o = lotFor(s.lots, { day: addDays(day, 1), hour }, table); if (o?.open && o.lot.d <= WALK) return hour; }
+export function hourFor(s: StorePage, day: string, table: Weekend, most = Infinity): number | null {
+  for (const hour of [19, 12]) { const o = lotFor(s.lots, { day: addDays(day, 1), hour }, table); if (o?.open && o.lot.d <= WALK && (most === Infinity || (o.lot.fee ?? Infinity) <= most)) return hour; }
   return null;
 }
 const row = (s: StorePage, say?: string): FrontRow => {
@@ -23,8 +23,9 @@ const GOOD = /주차(도|가|장이|장도)?\s?(가능|편|무료|됩|돼|있)/;
 export function pickFront(all: StorePage[], day: string, table: Weekend, skip: Set<string> = new Set()): Front {
   const by = (a: StorePage, b: StorePage) => b.ai - a.ai || b.m4 - a.m4 || a.slug.localeCompare(b.slug);
   const pages = all.filter(s => s.page).sort(by);
-  const pool = pages.filter(s => s.ai >= 3 && s.name.length <= 10 && sure(s, GAP) && hourFor(s, day, table) !== null).sort((a, b) => hash(a.slug) - hash(b.slug));
-  const from = Math.floor(Date.parse(`${day}T00:00:00Z`) / 86400000), turn = pool.map((_, i) => pool[(from + i) % pool.length]);
+  const week = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(day, i)), open = (s: StorePage) => week.every(d => hourFor(s, d, table, MOST) !== null);      // 요일에 따라 후보가 들쭉날쭉하면 같은 가게가 잇달아 나온다
+  const pool = pages.filter(s => s.ai >= 2 && s.name.length <= 10 && sure(s, GAP) && open(s)).sort((a, b) => b.door.amount! - a.door.amount! || b.ai - a.ai || b.m4 - a.m4 || (a.door.gap ?? 99) - (b.door.gap ?? 99) || a.slug.localeCompare(b.slug));
+  const from = Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${FIRST}T00:00:00Z`)) / 86400000), turn = pool.map((_, i) => pool[(((from + i) % pool.length) + pool.length) % pool.length]!);
   const one = turn.find(s => !skip.has(s.slug)) ?? turn[0] ?? pages.find(s => s.place && s.door.amount) ?? pages[0];
   const perRegion = new Map<string, number>(), rows: FrontRow[] = [], said: FrontRow[] = [];
   for (const s of pages) {
@@ -38,5 +39,5 @@ export function pickFront(all: StorePage[], day: string, table: Weekend, skip: S
   }
   const weekend: Weekend = {};
   for (const l of one.lots) { const e = table[weekendKey(l)]; if (e) weekend[weekendKey(l)] = e; }
-  return { slug: one.slug, day, hour: hourFor(one, day, table) ?? 19, weekend, pool: pool.length, rows, said };
+  return { slug: one.slug, day, hour: hourFor(one, day, table, MOST) ?? hourFor(one, day, table) ?? 19, weekend, pool: pool.length, rows, said };
 }
