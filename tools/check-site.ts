@@ -5,6 +5,7 @@
 // 쓰는 법: npm run check:site
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { SAY } from '../app/lib/load';
 import type { SiteData } from '../app/lib/site';
 import { DATA_TAG, RAW, ROOT, fmt, mb, readJson } from './lib';
 
@@ -82,7 +83,16 @@ function source(path: string, min: number) {
   checked++; links += n;
   return h;
 }
-source('', 1); source('search', 1);
+// 첫 화면: 자바스크립트가 돌기 전의 HTML에 답과 근거가 다 들어 있는가. 검색엔진과 글로만 읽는 사람이 보는 것이 이 HTML이다.
+const home = source('', 20) ?? '', homeText = text(home.replace(/<style[\s\S]*?<\/style>/g, '')).replace(/\s+/g, ' ').trim(), front = site.front, one = site.stores[front.slug];
+const need = (ok: boolean, what: string) => { if (!ok) fail(`첫 화면 HTML에 ${what}`); };
+const gen = (kind: string) => (home.match(new RegExp(`href="https://www\\.genrank\\.com/ko-kr/${kind}/`, 'g')) ?? []).length;
+need(homeText.length >= 2500, `글자가 ${homeText.length}자뿐이다(2,500자 이상)`);
+need(gen('e') >= 8 && gen('q') >= 8 && gen('c') >= 1, `GenRank.com 원본 링크가 모자라다(가게 ${gen('e')}, 질문 ${gen('q')}, 지역 순위 ${gen('c')})`);
+need(homeText.includes(one.name) && homeText.includes(`${one.door.amount} 만 원`) && one.lots.some(l => homeText.includes(l.n)), '오늘의 가게 이름, 금액, 대신 댈 주차장이 다 있지는 않다');
+for (const [what, re] of [['길찾기 링크', /href="https:\/\/map\.kakao\.com\/link\/to\//], ['캘린더 링크', /href="https:\/\/calendar\.google\.com\//], ['보내기 링크', /sent=1/], ['휴대폰 규칙(phone.css)', /<style>[^<]*폭마다 바뀌는 배치[\s\S]*?@media \(max-width: 359px\)/]] as [string, RegExp][]) need(re.test(home), `${what}가 없다`);
+for (const say of [SAY.mapSlow, SAY.mapFail, SAY.again, SAY.nearDenied, SAY.nearFail]) need(homeText.includes(say), `안 될 때의 말이 없다: ${say}`);
+source('search', 1);
 for (const r of site.regions) source(`r/${r.slug}`, 1);
 for (const q of Object.keys(site.qs)) source(`q/${q}`, 2);
 for (const [slug, s] of Object.entries(site.stores)) {
@@ -94,6 +104,7 @@ for (const p of ['method', 'search', 'pick', 'saved', 's', 'r']) { const h = htm
 for (const f of ['sitemap.xml', 'robots.txt', 'data/ai-index.json', 'data/aliases.json', `data/facts/${site.week}.json`]) if (!existsSync(join(OUT, f))) fail(`파일이 없다: ${f}`);
 
 console.log(`- 결과물: 파일 ${fmt(files)}개, ${mb(bytes)} (예산 ${fmt(MAX_FILES)}개, ${mb(MAX_BYTES)})`);
+console.log(`- 첫 화면 HTML: 글자 ${fmt(homeText.length)}자, GenRank.com 원본 링크 ${fmt((home.match(/href="https:\/\/www\.genrank\.com\//g) ?? []).length)}개(가게 ${gen('e')}, 질문 ${gen('q')}, 지역 순위 ${gen('c')}), 오늘의 가게 ${one.name}`);
 console.log(`- 출처 줄을 본 페이지 ${fmt(checked)}쪽, GenRank.com 원본 링크 ${fmt(links)}개`);
 if (bad.length) { console.log(`- 어긋난 곳 ${bad.length}건`); for (const b of bad.slice(0, 30)) console.log(`  - ${b}`); process.exit(1); }
 console.log('- 검사를 모두 지났다');

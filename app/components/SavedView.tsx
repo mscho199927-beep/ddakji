@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { rPath } from '@/lib/links';
 import { getRegions, getStores, toggleRegion, toggleStore, type SavedRegion, type SavedStore } from '@/lib/local';
+import { dateText, hourText } from '@/lib/when';
 import { Icon, Ticket } from './ui';
 
 export default function SavedView({ week }: { week: string }) {
@@ -15,11 +16,11 @@ export default function SavedView({ week }: { week: string }) {
   return (
     <>
       <h2 className="h-sec">가게 {stores.length > 0 && <span className="dim">{stores.length}곳</span>}</h2>
-      {ready && !stores.length && <p className="sub">가게 화면에서 ‘저장’을 누르면 여기에 모여요. 가입 없이 이 기기에만 저장됩니다.</p>}
+      {ready && !stores.length && <p className="sub">가게 화면에서 저장하거나 약속에 담으면 여기에 모여요. 가입 없이 이 기기에만 저장됩니다.</p>}
       <ul className="rows">
         {stores.map(s => (
           <li className="row" key={s.key}>
-            <Link className="row-main" href={s.path}><Ticket door={s.door ?? null} /><span className="row-text"><b>{s.name}</b><small>{s.where}</small></span></Link>
+            <Link className="row-main" href={s.path}><Ticket door={s.door ?? null} /><span className="row-text"><b>{s.name}</b><small>{s.day ? `${dateText(s.day)} ${hourText(s.hour ?? 19)} 약속` : s.where}</small></span></Link>
             <button onClick={() => { toggleStore(s); refresh(); }} aria-label={`${s.name} 저장 풀기`} style={{ minWidth: 44, minHeight: 44 }}><Icon name="close" size={18} /></button>
           </li>
         ))}

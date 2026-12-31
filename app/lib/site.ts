@@ -3,6 +3,7 @@ import type { CurbKind, LinesMeta } from './curb';
 import type { ZoneKind } from './fines';
 import type { Lot, Zone } from './judge';
 import type { Cand, Cover, Place, Pos, WeekQ } from './types';
+import type { Weekend } from './when';
 
 // 목록의 한 줄
 export type StoreLine = {
@@ -50,6 +51,15 @@ export type Facts = {
   byLeaf: Record<string, { questions: number; answers: number; park: number; ban: number; stores: number; placed: number; near: number }>;
 };
 
+// 첫 화면에 바로 놓는 것
+export type FrontRow = { slug: string; name: string; where: string; won: number; why: string; ai: number; m4: number; q: { slug: string; text: string }; say?: string };   // say: AI가 주차에 대해 한 말
+export type Front = {
+  slug: string; day: string; hour: number; weekend: Weekend;            // 오늘의 가게, 고른 날(한국 시간), 처음 보여 줄 약속 시간, 그 둘레 주차장의 토요일·공휴일 시간
+  pool: number;                                                         // 오늘의 가게가 될 수 있는 가게 수
+  rows: FrontRow[];                                                     // 이번 주 딱지: AI가 많이 추천했고 앞에 1분 단속 구역이 있는 가게
+  said: FrontRow[];                                                     // AI가 주차를 말하며 추천했는데 앞에 1분 단속 구역이 있는 가게
+};
+
 export type SiteData = {
   week: string; weeks: string[]; tag: string; shopsAsOf: string;
   models: { id: string; name: string; provider: string }[];
@@ -61,5 +71,6 @@ export type SiteData = {
   weekFacts: Record<string, Facts>;                                     // 저장된 주마다의 숫자
   sources: { tag: string; bakedAt: string; shops: { lines: number; stores: number; big: number; sgg: number }; covered: Record<string, number> } & Record<string, { file: string; rows: number; used: number; newest: string; oldest: string }>;
   featured: string;
+  front: Front;
   lines?: LinesMeta | null;                                             // 길가의 황색선 자료(지금은 서울시 차선 자료). 묶음 파일이 없으면 null
 };

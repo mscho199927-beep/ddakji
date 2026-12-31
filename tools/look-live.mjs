@@ -21,7 +21,12 @@ for (const p of pages) {
   if (/name="robots" content="[^"]*noindex/.test(html)) bad.push(`${p} 검색을 막고 있다`);
   console.log(`- ${decodeURIComponent(p)} 열림: ${title} (공유 그림 ${(size / 1024).toFixed(0)}KB)`);
 }
-for (const f of ['/sitemap.xml', '/robots.txt']) { const r = await get(SITE + f); if (!r.ok) bad.push(`${f} ${r.status}`); console.log(`- ${f} ${r.ok ? '열림' : r.status}`); }
+// 첫 화면: 심사위원과 검색엔진이 읽는 HTML에 오늘의 딱지가 다 들어 있는지
+const home = await (await get(`${SITE}/?t=${Date.now()}`)).text(), said = home.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const links = (home.match(/href="https:\/\/www\.genrank\.com\//g) ?? []).length, today = home.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+for (const [what, ok] of [['글자가 2,500자보다 적다', said.length >= 2500], ['GenRank.com 원본 링크가 20개보다 적다', links >= 20], ['휴대폰 규칙이 없다', /<style>[^<]*폭마다 바뀌는 배치/.test(home)], ['길찾기 링크가 없다', home.includes('map.kakao.com/link/to/')], ['캘린더 링크가 없다', home.includes('calendar.google.com')], ['보내기 링크가 없다', home.includes('sent=1')], ['안 될 때의 말이 없다', said.includes('지도를 불러오지 못했어요') && said.includes('다시 불러오기')]]) if (!ok) bad.push(`첫 화면: ${what}`);
+console.log(`- 첫 화면: "${today}" 글자 ${said.length.toLocaleString()}자, GenRank.com 원본 링크 ${links}개`);
+for (const f of ['/sitemap.xml', '/robots.txt', '/phone.css']) { const r = await get(SITE + f); if (!r.ok) bad.push(`${f} ${r.status}`); console.log(`- ${f} ${r.ok ? '열림' : r.status}`); }
 const cut = await get(`${SITE}/data/${TAG}/lines.pack`, { headers: { Range: 'bytes=0-99' } }), got = cut.ok ? (await cut.arrayBuffer()).byteLength : 0;
 if (cut.status !== 206 || got !== 100) bad.push(`묶음 파일을 조각으로 못 받는다 (${cut.status}, ${got})`);
 console.log(`- 묶음 파일 조각 받기 ${cut.status}, ${got}바이트`);

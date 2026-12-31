@@ -1,0 +1,84 @@
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_COND } from '@/lib/fines';
+import { isStale, watch } from '@/lib/load';
+import { nextVisit } from '@/lib/local';
+import { ticketText } from '@/lib/send';
+import type { StorePage } from '@/lib/site';
+import { verdict } from '@/lib/verdict';
+import { searchAreas } from '@/lib/search';
+import { pickFront } from '../../tools/front';
+
+const facts = { known: true, wait: false, pos: 'building' as const, hit: null, line: 0 as const, missing: [], cond: DEFAULT_COND };
+const hit = (k: 'hydrant' | 'bus' | 'school') => ({ k, gap: 5, p: [127, 37.5] as [number, number] });
+
+describe('딱지에 적는 말', () => {
+  it('소방시설은 8만 원이고, 표지가 없으면 4만 원이라고 함께 적는다', () => {
+    const v = verdict({ ...facts, hit: hit('hydrant') });
+    expect([v.won, v.tone, v.title, v.note]).toEqual([8, 'fine', '소방시설 5m 안', '빨간 선·표지가 없으면 4만 원이에요.']);
+    expect(verdict({ ...facts, hit: hit('hydrant'), cond: { ...DEFAULT_COND, vehicle: 'van' } }).note).toContain('5만 원');
+  });
+  it('버스정류소에는 표지 조건을 적지 않는다', () => { expect(verdict({ ...facts, hit: hit('bus') }).note).toBe(''); });
+  it('어린이 보호구역은 구역 안일 때만의 값이다', () => { expect(verdict({ ...facts, hit: hit('school') }).tone).toBe('maybe'); });
+  it('건물 기준인 가게에는 문 앞이라고 쓰지 않는다', () => { for (const h of [hit('hydrant'), hit('bus'), null]) expect(JSON.stringify(verdict({ ...facts, hit: h }))).not.toContain('문 앞'); });
+  it('금지 구역이 안 보이거나 위치를 모를 때도 할 말이 있다', () => {
+    expect(verdict(facts).tone).toBe('none');
+    expect(verdict({ ...facts, known: false }).tone).toBe('ask');
+    expect(verdict({ ...facts, wait: true }).tone).toBe('wait');
+  });
+  it('보내는 글에는 가게와 값, 댈 곳만 담는다', () => {
+    expect(ticketText({ name: '오구반점', v: verdict({ ...facts, hit: hit('hydrant') }), lot: '청계2(북2) 주차장, 걸어서 4분' })).toBe('오구반점 앞 길가에 대면 딱지 8만 원이에요. 대신 청계2(북2) 주차장, 걸어서 4분에 대세요.');
+  });
+});
+
+describe('느릴 때와 못 받았을 때', () => {
+  it('3초가 넘으면 알리고 15초가 넘으면 그만둔다', async () => {
+    vi.useFakeTimers();
+    const slow = vi.fn(), never = watch(new Promise(() => undefined), slow), failed = expect(never).rejects.toThrow('timeout');
+    await vi.advanceTimersByTimeAsync(2900); expect(slow).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200); expect(slow).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(12000); await failed;
+    vi.useRealTimers();
+  });
+  it('제때 오면 느리다고 하지 않는다', async () => { const slow = vi.fn(); expect(await watch(Promise.resolve(7), slow)).toBe(7); expect(slow).not.toHaveBeenCalled(); });
+  it('열이틀이 지나면 지난 자료로 본다', () => {
+    expect(isStale('2026-12-27', Date.parse('2027-01-05T00:00:00+09:00'))).toBe(false);
+    expect(isStale('2026-12-27', Date.parse('2027-01-09T00:00:00+09:00'))).toBe(true);
+  });
+});
+
+describe('첫 화면에 먼저 나오는 가게', () => {
+  const s = (key: string, day?: string) => ({ key, name: key, path: `/e/${key}/`, at: 0, day });
+  it('다가오는 약속이 먼저, 지난 약속은 건너뛴다', () => {
+    expect(nextVisit([s('저장만'), s('지난', '2026-12-01'), s('나중', '2027-02-01'), s('먼저', '2027-01-02')], '2026-12-31')?.key).toBe('먼저');
+    expect(nextVisit([s('지난', '2026-12-01'), s('저장만')], '2026-12-31')?.key).toBe('저장만');
+    expect(nextVisit([s('지난', '2026-12-01')], '2026-12-31')).toBeNull();
+  });
+  const page = (i: number, over: Partial<StorePage> = {}): StorePage => ({
+    slug: `s${i}`, name: `가게${i}`, region: { slug: `r${i % 9}`, name: '구' }, leaf: 'places-dining', where: '서울', place: { how: 'name', lng: 127, lat: 37.5, sgg: 11140, dong: '', shop: '' } as StorePage['place'],
+    ai: 4, total: 6, m4: 30 - i, t4: 24, from4: '', week: '2026-12-27', qs: [{ slug: 'q', text: '맛집', leaf: 'places-dining', by: [], park: i % 5 ? [] : ['주차도 가능하고 자리가 넓은 곳이에요.'] }],
+    door: { amount: 8, kind: 'hydrant', gap: 5 }, cover: {}, zones: [], lots: [{ p: [127, 37.5], n: '공영', pub: 1, fee: 0, hours: '00:00~23:59', d: 100 }], asOf: {}, mates: [], page: true, ...over,
+  });
+  const all = Array.from({ length: 20 }, (_, i) => page(i));
+  it('같은 날에는 같은 가게, 다음 날에는 다른 가게가 나온다', () => {
+    const a = pickFront(all, '2027-01-05', {}), b = pickFront(all, '2027-01-06', {});
+    expect(pickFront([...all].reverse(), '2027-01-05', {}).slug).toBe(a.slug);
+    expect(b.slug).not.toBe(a.slug);
+    expect([a.pool, a.hour, a.rows.length, a.said.length]).toEqual([20, 19, 6, 3]);
+    expect(a.rows.some(r => r.slug === a.slug)).toBe(false);
+  });
+  it('저녁에 여는 주차장이 없으면 낮 12시로 시작하고, 둘 다 없으면 고르지 않는다', () => {
+    const lots = (hours: string) => ({ lots: [{ p: [127, 37.5] as [number, number], n: '공영', pub: 1 as const, fee: 0, hours, d: 100 }] });
+    expect(pickFront([page(1, lots('09:00~18:00'))], '2027-01-05', {}).hour).toBe(12);
+    expect(pickFront([page(1, lots('00:00~06:00')), page(2)], '2027-01-05', {}).slug).toBe('s2');
+  });
+  it('구역이 건물에서 먼 가게는 앞이라고 하지 않는다', () => { expect(pickFront([page(1, { door: { amount: 8, kind: 'hydrant', gap: 25 } }), page(2)], '2027-01-05', {}).slug).toBe('s2'); });
+});
+
+describe('동네 이름으로 찾기', () => {
+  const areas: Parameters<typeof searchAreas>[0] = [['seoul-jung', '서울 중구', 186, ['을지로', '명동', '중구']], ['busan', '부산', 262, ['부산', '남포동']], ['gg-suwon', '경기 수원시', 300, ['수원', '행궁동']]];
+  it('부르는 이름으로도 그 지역을 찾는다', () => {
+    expect(searchAreas(areas, '을지로')[0][0]).toBe('seoul-jung');
+    expect(searchAreas(areas, '수원 맛집')[0][0]).toBe('gg-suwon');
+    expect(searchAreas(areas, '스타벅스')).toEqual([]);
+  });
+});

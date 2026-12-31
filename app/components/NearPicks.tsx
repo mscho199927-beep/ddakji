@@ -3,6 +3,7 @@
 // 위치는 이 기기 안에서 거리 계산에만 쓴다. AI 추천 가게 목록(ai-index.json)을 통째로 받아 기기에서 고르므로 위치가 밖으로 나가지 않는다.
 import { useEffect, useMemo, useState } from 'react';
 import { meters, type LngLat } from '@/lib/geo';
+import { SAY } from '@/lib/load';
 import { getNear, setNear } from '@/lib/local';
 import { siteJson } from '@/lib/pack';
 import type { StoreLine } from '@/lib/site';
@@ -70,7 +71,7 @@ export default function NearPicks({ total }: { total: number }) {
         {KINDS.map(([k, label]) => <button key={k} className="pill" aria-pressed={kind === k} onClick={() => { setKind(k); setMore(false); }}>{label}</button>)}
       </div>
       <ul className="rows">{got.picks.map(s => <StoreRow key={s.slug} s={s} total={total} sub={far(s.d)} />)}</ul>
-      {!got.picks.length && <p className="sub gap">가까운 곳에 AI가 추천한 가게가 없어요. 아래에서 지역을 골라 보세요.</p>}
+      {!got.picks.length && <p className="sub gap">{SAY.nearNone}</p>}
       {!more && got.picks.length >= FIRST && <button className="more" onClick={() => setMore(true)}><span>더 보기</span><Icon name="down" size={18} /></button>}
     </section>
   );
@@ -78,15 +79,14 @@ export default function NearPicks({ total }: { total: number }) {
     <section className="near">
       {view.kind === 'busy' ? (<>
         <h2 className="h-read">내 주변 AI 추천 가게</h2>
-        <ul className="rows skel gap" aria-label="가까운 가게를 찾는 중이에요">
+        <ul className="rows skel gap" aria-label={SAY.listWait}>
           {[[44, 60], [58, 46], [40, 54]].map(([a, b], i) => <li className="row" key={i}><span className="row-main"><span className="row-text"><i className="sk" style={{ width: `${a}%` }} /><i className="sk sk-s" style={{ width: `${b}%` }} /></span></span></li>)}
         </ul>
-      </>) : (<>
-        <button className="btn near-go" onClick={locate}><Icon name="locate" size={20} />{view.kind === 'idle' ? '내 주변에서 찾기' : '내 주변에서 다시 찾기'}</button>
-        <p className="dim near-note" role="status">
-          {view.kind === 'denied' ? '위치를 쓸 수 없어요. 브라우저에서 위치를 허용하거나 아래에서 지역을 골라 주세요.' : view.kind === 'fail' ? '위치를 찾지 못했어요. 다시 해 보거나 아래에서 지역을 골라 주세요.' : '위치는 이 기기 안에서 거리 계산에만 써요.'}
-        </p>
-      </>)}
+      </>) : (
+        <button className="near-go" onClick={locate}><Icon name="locate" size={18} />{view.kind === 'idle' ? '내 주변에서 찾기' : '내 주변에서 다시 찾기'}</button>
+      )}
+      <p className="dim near-note" role="status" hidden={view.kind !== 'denied'}>{SAY.nearDenied}</p>
+      <p className="dim near-note" role="status" hidden={view.kind !== 'fail'}>{SAY.nearFail}</p>
     </section>
   );
 }

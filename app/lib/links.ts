@@ -15,6 +15,9 @@ export const qPath = (slug: string) => `/q/${encodeURIComponent(slug)}/`;
 export const rPath = (slug: string) => `/r/${encodeURIComponent(slug)}/`;
 export const cPath = (key: string) => `/c/${encodeURIComponent(key)}/`;
 
+// 보낸 딱지: 가게 주소에 받은 것이라는 표시와 약속 시간만 붙인다. 이름이나 연락처는 담지 않는다.
+export const sentPath = (path: string, when: string) => `${path}${path.includes('?') ? '&' : '?'}sent=1&d=${when}`;
+
 // GenRank.com의 원본 페이지. 목록 주소가 아니라 그 가게, 그 질문으로 보낸다.
 export const genrankEntity = (slug: string) => `https://www.genrank.com/ko-kr/e/${encodeURIComponent(slug)}`;
 export const genrankQuestion = (slug: string) => `https://www.genrank.com/ko-kr/q/${encodeURIComponent(slug)}`;
@@ -26,12 +29,12 @@ export const GENRANK = 'https://www.genrank.com/ko-kr';
 export const kakaoRoute = (name: string, lng: number, lat: number) => `https://map.kakao.com/link/to/${encodeURIComponent(name)},${lat},${lng}`;
 export const kakaoMap = (name: string, lng: number, lat: number) => `https://map.kakao.com/link/map/${encodeURIComponent(name)},${lat},${lng}`;
 
-// 캘린더: 가기 전날 저녁 8시에 30분짜리 일정
+// 캘린더: 알려 줄 때(가기 전날 저녁 8시)에 30분짜리 일정을 넣는다
 function stamp(d: Date) { return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
-export function calendar(title: string, details: string, url: string, when: Date) {
+export function calendar(title: string, details: string, url: string, when: Date, now = Date.now()) {
   const start = new Date(when), end = new Date(when.getTime() + 30 * 60000);
   const google = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${stamp(start)}/${stamp(end)}&details=${encodeURIComponent(`${details}\n${url}`)}`;
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ddakji//KO', 'BEGIN:VEVENT', `UID:${stamp(start)}-${Math.abs(hash(title))}@ddakji`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ddakji//KO', 'BEGIN:VEVENT', `UID:${stamp(start)}-${Math.abs(hash(title))}@ddakji`, `DTSTAMP:${stamp(new Date(now))}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
     `SUMMARY:${title.replace(/[,;]/g, ' ')}`, `DESCRIPTION:${details.replace(/[,;]/g, ' ').replace(/\n/g, '\\n')}`, `URL:${url}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:주차할 곳 확인', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   return { google, ics };
 }

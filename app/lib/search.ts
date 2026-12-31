@@ -8,18 +8,18 @@ import { SIDO_SHORT, shortSido } from './regions';
 import type { StoreLine } from './site';
 import { lineOf } from './storeData';
 import { norm } from './text';
-import type { AiIndex, NameRow, Regions, ShopRow } from './types';
+import type { AiIndex, Area, NameRow, Regions, ShopRow } from './types';
 
 export type ShopHit = { name: string; cat: string; sgg: number; where: string; dong: string; lng: number; lat: number; big: boolean };
-export type Base = { index: AiIndex; regions: Regions; cats: string[]; aliases: Record<string, string>; sggName: Map<number, string>; words: Map<string, number[]>; sidoWords: Map<string, string> };
+export type Base = { index: AiIndex; areas: Area[]; regions: Regions; cats: string[]; aliases: Record<string, string>; sggName: Map<number, string>; words: Map<string, number[]>; sidoWords: Map<string, string> };
 export const MAX_CHUNKS = 12;       // 이름순 조각이 이보다 많이 걸리면 받지 않고 지역을 고르게 한다
 const LIMIT = 60;
 
 const GENERIC_GU = new Set(['중', '동', '서', '남', '북', '강서', '고성']);     // 여러 시도에 같은 이름이 있는 곳은 시도와 함께 쳤을 때만 지역으로 본다
 
 export async function loadBase(): Promise<Base> {
-  const [index, regions, cats, aliases] = await Promise.all([
-    siteJson<AiIndex>('ai-index.json'), packJson<Regions>('regions.json'), packJson<string[]>('cats.json'), siteJson<Record<string, string>>('aliases.json').catch(() => ({})),
+  const [index, regions, cats, aliases, areas] = await Promise.all([
+    siteJson<AiIndex>('ai-index.json'), packJson<Regions>('regions.json'), packJson<string[]>('cats.json'), siteJson<Record<string, string>>('aliases.json').catch(() => ({})), siteJson<Area[]>('areas.json').catch(() => []),
     packIndex('names'), packIndex('shops'),
   ]);
   const sggName = new Map<number, string>(), words = new Map<string, number[]>(), sidoWords = new Map<string, string>();
@@ -31,7 +31,7 @@ export async function loadBase(): Promise<Base> {
       for (const part of g.name.split(' ')) { add(part, g.code); const bare = part.replace(/(시|군|구)$/, ''); if (bare !== part && !GENERIC_GU.has(bare)) add(bare, g.code); }
     }
   }
-  return { index, regions, cats, aliases, sggName, words, sidoWords };
+  return { index, regions, cats, aliases, areas, sggName, words, sidoWords };
 }
 // 줄임말 표에 있는 낱말이면 찾을 말을 하나 더한다. "CU" -> "씨유"
 export function variants(base: Base, q: string): string[] {
@@ -41,6 +41,14 @@ export function variants(base: Base, q: string): string[] {
   const whole = base.aliases[norm(q)];
   if (whole && !out.includes(whole)) out.push(whole);
   return out;
+}
+
+// 동네 이름을 쳤을 때: 그 이름으로 부르는 지역의 AI 추천 목록으로 보낸다. "을지로"는 서울 중구, "남포동"은 부산
+export function searchAreas(areas: Area[], q: string): Area[] {
+  const k = norm(q).replace(/맛집$|카페$/, '');
+  if (k.length < 2) return [];
+  const hit = (w: string) => { const x = norm(w); return x === k || x.startsWith(k) || (x.length >= 2 && k.startsWith(x) && k.length - x.length <= 1); };
+  return areas.filter(a => [a[1], ...a[1].split(' '), ...a[3]].some(hit)).sort((a, b) => b[2] - a[2]).slice(0, 4);
 }
 
 export function searchAi(base: Base, q: string): StoreLine[] {

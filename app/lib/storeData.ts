@@ -62,3 +62,9 @@ export async function loadShop(q: URLSearchParams): Promise<StoreData | null> {
     zones: [], lots: [], cover: null, asOf: {}, shopsAsOf: regions?.asOf ?? '', cands: [], ai: null, near,
   };
 }
+
+// 저장해 둔 가게의 주소(/e/…/, /s/?e=…, /s/?n=…)로 그 가게의 자료를 만든다
+export async function loadPath(path: string): Promise<StoreData | null> {
+  const u = new URL(path, 'http://local'), slug = u.pathname.startsWith('/e/') ? decodeURIComponent(u.pathname.split('/')[2] ?? '') : u.searchParams.get('e');
+  return slug ? loadAiStore(slug) : loadShop(u.searchParams);
+}

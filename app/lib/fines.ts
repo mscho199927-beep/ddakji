@@ -7,6 +7,7 @@ export type Cond = { vehicle: 'car' | 'van'; time: 'day' | 'night'; stay: 'short
 export const FINES_AS_OF = '2021-05-11';
 export const DEFAULT_COND: Cond = { vehicle: 'car', time: 'day', stay: 'short' };
 
+// 소방시설 둘레 8만 원은 빨간 선이나 금지 표지가 있는 곳의 금액이고, 없는 곳은 4만 원이다. 자료에 표지가 있는지가 없어서 화면에 조건을 함께 적는다(verdict.ts).
 const BASE: Record<ZoneKind, number> = { bus: 4, cross: 4, hydrant: 8, school: 12 };   // 승용차, 8~20시, 2시간 안
 
 export function amount(kind: ZoneKind, c: Cond = DEFAULT_COND): number {

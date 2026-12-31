@@ -1,0 +1,53 @@
+// 한 줄 답과 딱지에 적는 말을 정한다. 가게 화면, 첫 화면의 딱지, 받은 딱지가 이 파일 하나를 함께 쓴다.
+import { LINE_NAME, LINE_RULE, lineAmount, type CurbKind } from './curb';
+import { ZONE_NAME, ZONE_RULE, ZONE_WHY, amount, type Cond, type ZoneKind } from './fines';
+import type { Hit } from './judge';
+import type { Pos } from './types';
+
+export type Tone = 'fine' | 'maybe' | 'none' | 'ask' | 'wait';    // 딱지의 모양: 과태료 자리, 구역 안이면, 금지 구역 안 보임, 위치 모름, 살펴보는 중
+export type Verdict = {
+  won: number;                                                    // 만 원. 0이면 값이 없다
+  head: [string, string]; why: string; short: string;
+  tone: Tone; title: string; rule: string; note: string;          // 딱지에 적는 세 줄: 어떤 자리인가, 규칙, 조건
+};
+export type Facts = {
+  known: boolean; wait: boolean; pos: Pos | null; hit: Hit | null;
+  line: CurbKind | 0; when?: string; missing: string[]; cond: Cond;
+};
+
+// 소방시설 둘레는 빨간 선이나 금지 표지가 있는 곳만 8만 원이고, 없으면 일반 금액이다. 자료에는 표지가 있는지가 없어서 조건을 함께 적는다.
+export const hydrantNote = (won: number) => `빨간 선·표지가 없으면 ${won - 4}만 원이에요.`;
+
+export function verdict(f: Facts): Verdict {
+  const { hit, line, pos, cond } = f, door = pos === 'door';
+  const where = door ? (hit && hit.gap > 15 ? '가게 문에서 30m 안' : '가게 문 앞') : '가게 건물 둘레';
+  const curb = line === 3 ? (door ? '가게 문 앞 길은' : '가게 옆 길은') : door ? '가게 문 앞 길가에' : '가게 옆 길가에';
+  if (!f.known) return { won: 0, head: ['가게 위치를', '아직 찾지 못했어요'], why: '', short: '위치 확인 안 됨', tone: 'ask', title: '가게 위치를 아직 찾지 못했어요', rule: '지도에서 자리를 직접 고르면 그 둘레를 보여 드려요.', note: '' };
+  if (f.wait) return { won: 0, head: ['가게 둘레를', '살펴보는 중이에요'], why: '', short: '살펴보는 중', tone: 'wait', title: '가게 둘레를 살펴보는 중이에요', rule: '', note: '' };
+  if (hit) {
+    const won = amount(hit.k, cond);
+    if (hit.k === 'school') return {
+      won, head: ['가게 근처에', '어린이 보호구역이 있어요'], why: `가게 앞이 구역 안이면 과태료가 ${won}만 원이에요. 표지판과 노면 표시로 확인하세요.`,
+      short: `근처에 어린이 보호구역, 구역 안이면 과태료 ${won}만 원`,
+      tone: 'maybe', title: '어린이 보호구역 근처', rule: '가게 앞이 구역 안이면 이 금액이에요.', note: cond.time === 'day' ? '8~20시에는 과태료가 세 배예요.' : '20~8시에는 일반 금액이에요.',
+    };
+    const note = hit.k === 'hydrant' ? hydrantNote(won) : '';
+    return { won, head: [`${where}에`, `과태료 ${won}만 원 자리가 있어요`], why: [ZONE_RULE[hit.k], note].filter(Boolean).join(' '), short: `${where} ${ZONE_NAME[hit.k]} 구역, 과태료 ${won}만 원`, tone: 'fine', title: ZONE_WHY[hit.k as ZoneKind], rule: '1분만 세워도 신고 대상이에요.', note };
+  }
+  if (line) {
+    const won = lineAmount(cond), at = f.when ? `${f.when}에 ` : '';
+    if (line === 3) return {
+      won, head: [curb, '주정차 금지 구간이에요'], why: `${at}세우면 과태료 ${won}만 원이에요. 금지 시간은 현장의 표지판이 먼저예요.`, short: `${curb} 주정차 금지 구간${f.when ? `(${f.when})` : ''}, 과태료 ${won}만 원`,
+      tone: 'fine', title: '주정차 금지 구간', rule: f.when ? `${f.when}에 금지예요.` : '지자체가 정한 금지 구간이에요.', note: '금지 시간은 현장의 표지판이 먼저예요.',
+    };
+    const solid = line === 2;
+    return {
+      won, head: [curb, `${LINE_NAME[line]}이 있어요`],
+      why: solid ? `황색 실선 길가는 주정차 금지예요. 세우면 과태료 ${won}만 원이에요. 표지판에 허용 시간이 적혀 있으면 그 시간에는 세울 수 있어요.` : `황색 점선 길가는 주차 금지예요. 5분 안에 떠나는 정차만 되고, 주차하면 과태료 ${won}만 원이에요.`,
+      short: `${curb} ${LINE_NAME[line]}(${LINE_RULE[line]}), 과태료 ${won}만 원`,
+      tone: 'fine', title: `${LINE_NAME[line]} 길가`, rule: solid ? '주정차 금지예요.' : '주차 금지예요. 5분 안에 떠나는 정차만 돼요.', note: solid ? '표지판에 허용 시간이 있으면 그 시간에는 세울 수 있어요.' : '',
+    };
+  }
+  const no = f.missing.length ? `${f.missing.join(', ')} 자료는 이 지역에 없어요. ` : '';
+  return { won: 0, head: [`${where} 30m 안에`, '금지 구역이 안 보여요'], why: `${no}자료에 없는 금지 구역도 있으니 표지와 노면 표시를 확인하세요.`, short: '가까운 금지 구역 없음', tone: 'none', title: '30m 안에 금지 구역이 안 보여요', rule: '표지와 노면 표시는 도착해서 확인하세요.', note: no.trim() };
+}

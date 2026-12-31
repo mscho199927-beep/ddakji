@@ -1,0 +1,119 @@
+'use client';
+// 첫 화면의 딱지. 열자마자 가게 한 곳의 답이 나온다: 차가 가게 앞 길가로 달려와 서면 딱지가 붙고, 딱지를 뒤집으면 대신 댈 곳이 나온다.
+// 약속에 담아 둔 가게가 있으면 그 가게가 먼저, 없으면 빌드 때 고른 오늘의 가게가 나온다. 글과 링크는 빌드 때 HTML에 들어가고 지도는 그 뒤에 얹는다.
+import dynamic from 'next/dynamic';
+import { useEffect, useState } from 'react';
+import { DEFAULT_COND, ONE_MINUTE, type Cond } from '@/lib/fines';
+import { walkMin, type LngLat } from '@/lib/geo';
+import { lotName } from '@/lib/judge';
+import { SAY, SLOW_MS } from '@/lib/load';
+import { absolute, calendar, genrankEntity, genrankQuestion, kakaoMap, kakaoRoute, sentPath } from '@/lib/links';
+import { getCond, getPin, getStores, keepStore, nextVisit } from '@/lib/local';
+import { sendTicket } from '@/lib/send';
+import { loadAiStore, loadPath } from '@/lib/storeData';
+import { useAppoint } from '@/lib/useAppoint';
+import { useAround } from '@/lib/useAround';
+import { condAt, dayText, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
+import BigTicket from './BigTicket';
+import MiniMap from './MiniMap';
+import type { StoreData } from './StoreView';
+import WhenSheet from './WhenSheet';
+import { Icon } from './ui';
+
+const DoorMap = dynamic(() => import('./DoorMap'), { ssr: false });
+
+export default function HomeTicket({ data, first, builtDay, weekend }: { data: StoreData; first: When; builtDay: string; weekend: Weekend }) {
+  const [mine, setMine] = useState<{ data: StoreData; day?: string } | null>(null);        // 약속에 담아 둔 가게
+  const [guest, setGuest] = useState<StoreData | null>(null);                             // 주소에 ?e={slug} 가 있으면 그 가게로 첫 화면을 연다
+  const [other, setOther] = useState(false);                                              // 담아 둔 가게 대신 오늘의 가게를 보고 있는가
+  const { now, today, when: asked, setWhen, table } = useAppoint(first, builtDay, weekend);
+  const [base, setBase] = useState<Cond>(DEFAULT_COND);
+  const [pin, setPin] = useState<LngLat | null>(null);
+  const [on, setOn] = useState(false);                                                    // 지도를 부르기 시작했는가
+  const [ready, setReady] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [fail, setFail] = useState(false);
+  const [turn, setTurn] = useState(0);                                                    // 지도를 다시 부른 횟수
+  const [tilt, setTilt] = useState(false);
+  const [sensor, setSensor] = useState(false);
+  const [back, setBack] = useState(false);
+  const [hit, setHit] = useState(0);
+  const [hint, setHint] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [said, setSaid] = useState('');
+
+  const cur = guest ?? (mine && !other ? mine.data : data), when = asked ?? first, cond = condAt(base, when);
+  const a = useAround(cur, pin, cond, on), { v, center } = a, alt = lotFor(a.lots, when, table);
+
+  useEffect(() => {
+    setBase(getCond());
+    const slug = new URLSearchParams(location.search).get('e'), next = slug ? null : nextVisit(getStores(), new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10));
+    if (slug) loadAiStore(slug).then(setGuest).catch(() => undefined);
+    if (next) loadPath(next.path).then(d => { if (!d) return; setMine({ data: d, day: next.day }); if (next.day) setWhen({ day: next.day, hour: next.hour ?? 19 }); }).catch(() => undefined);
+    if (new URLSearchParams(location.search).get('demo') === 'nomap') { setFail(true); return; }
+    const go = () => setOn(true), idle = window.requestIdleCallback as typeof window.requestIdleCallback | undefined;                       // 글이 먼저 보이고, 손이 비면 지도를 부른다
+    const t = idle ? idle(go, { timeout: 1200 }) : window.setTimeout(go, 300);
+    return () => { if (idle) cancelIdleCallback(t); else clearTimeout(t); };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPin(getPin(cur.key) ?? null); setReady(false); setBack(false); }, [cur.key]);
+  useEffect(() => {
+    setSlow(false);
+    if (!on || ready || fail) return;
+    const t = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(t);
+  }, [on, ready, fail, turn, cur.key]);
+
+  const again = () => { setFail(false); setReady(false); setOn(true); setTurn(t => t + 1); };
+  const stand = async () => {                                                              // 휴대폰에서는 세우는 만큼 지도가 일어서고, 기울기를 못 읽으면 입체로만 바꾼다
+    if (tilt) { setSensor(false); setTilt(false); return; }
+    setTilt(true);
+    const E = typeof DeviceOrientationEvent === 'undefined' ? null : (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> });
+    if (!E || !matchMedia('(pointer: coarse)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try { if (!E.requestPermission || (await E.requestPermission()) === 'granted') setSensor(true); } catch { /* 허락하지 않으면 입체로만 본다 */ }
+  };
+  const lotSay = alt ? `${lotName(alt.lot.n)}, 걸어서 ${walkMin(alt.lot.d)}분` : '', hours = alt ? hoursText(alt, when) : '';
+  const cal = calendar(`${cur.name} 가는 날: ${alt ? `${lotName(alt.lot.n)}에 대기` : '주차할 곳 확인'}`, `${whenText(when, today)}. ${v.short}.${lotSay ? ` 대신 댈 곳: ${lotSay}.` : ''}`, absolute(cur.path), remind(when, now).at, now);
+  const keep = () => { keepStore({ key: cur.key, name: cur.name, path: cur.path, where: cur.sub, door: v.won, at: Date.now(), day: when.day, hour: when.hour }); setSaid('이 휴대폰에 담아 뒀어요. 다음에 열면 맨 위에 나와요'); };
+  const send = async () => setSaid(await sendTicket({ name: cur.name, v, lot: lotSay, url: absolute(sentPath(cur.path, formatWhen(when))) }));
+
+  const q = cur.ai?.qs[0], own = !!mine && !other && !guest;
+  const head: [string, string] = [
+    own ? `${mine!.day ? `${dayText(mine!.day, today)} 가는` : '담아 둔'} ${cur.name},` : `AI가 추천한 ${cur.name},`,
+    v.tone === 'fine' ? `앞에 대면 딱지 ${v.won}만 원` : v.tone === 'maybe' ? '앞이 어린이 보호구역일 수 있어요' : v.tone === 'none' ? '앞에 금지 구역이 안 보여요' : v.tone === 'ask' ? '위치를 아직 찾지 못했어요' : '앞을 살펴보는 중이에요',
+  ];
+  return (
+    <section className="tdy" aria-label={own ? '내 약속의 딱지' : '오늘의 딱지'}>
+      <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
+      <p className="tdy-sub">약속 전날 밤, 차를 가져갈 사람이 미리 받아 보는 딱지예요.{mine && <> <button onClick={() => setOther(o => !o)}>{other ? '내 약속 보기' : '오늘의 딱지 보기'}</button></>}</p>
+
+      <div className={`map-wrap tdy-map${ready && !fail ? ' live' : ''}`}>
+        <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} />
+        {on && !fail && center && !a.loading && (
+          <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={37} lift={innerWidth < 360 ? 74 : 96} bare
+            arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} onArrive={() => { setHit(h => h + 1); setHint(true); }} onReady={() => setReady(true)} onFail={() => setFail(true)} onCar={() => setHint(false)} />
+        )}
+        <div className="map-ui l"><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(when, today)}</button></div>
+        <div className="map-ui r" hidden={!ready || fail}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name="cube" size={18} />{tilt ? '눕히기' : <><span className="by-touch">세워 보기</span><span className="by-mouse">입체로 보기</span></>}</button></div>
+        <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
+        <div className="net net-fail" role="alert" hidden={!fail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>
+        <p className="map-hint" hidden={!ready || fail || !hint}>지도를 누르면 차가 그리로 가고 딱지가 붙어요</p>
+      </div>
+
+      <BigTicket v={v} alt={alt} when={when} back={back} onFlip={() => setBack(b => !b)} hit={hit} noLot={!!a.cover && !a.cover.lot} />
+      <p className="tdy-src">
+        {cur.ai ? <>
+          <a href={genrankEntity(cur.ai.slug)} target="_blank" rel="noopener">GenRank.com: AI {cur.ai.ai}곳이 4주 동안 {cur.ai.m4}번 추천</a>
+          {q && <> · <a href={genrankQuestion(q.slug)} target="_blank" rel="noopener">“{q.text}”</a></>} · <time dateTime={cur.ai.week}>{cur.ai.week}</time> 측정
+        </> : 'AI 추천 목록에는 없는 가게예요.'}
+      </p>
+
+      <div className="tdy-do">
+        <a className="btn" href={alt ? kakaoRoute(lotName(alt.lot.n), alt.lot.p[0], alt.lot.p[1]) : center ? kakaoMap(cur.name, center[0], center[1]) : cur.path} target="_blank" rel="noopener">{!alt ? '주변 주차장 찾기' : alt.open === false ? '주차장 위치 보기' : '주차장 길찾기'}</a>
+        <a className="act" href={cal.google} target="_blank" rel="noopener" onClick={e => { e.preventDefault(); setSheet(true); }}><Icon name="calendar" size={20} />약속에 담기</a>
+        <a className="act" href={absolute(sentPath(cur.path, formatWhen(when)))} onClick={e => { e.preventDefault(); send(); }}><Icon name="share" size={20} />보내기</a>
+      </div>
+      <p className="tdy-said" role="status">{said}</p>
+      {sheet && <WhenSheet when={when} today={today} now={now} v={v} spot={[lotSay, hours].filter(Boolean).join(' · ')} cal={cal} name={cur.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
+    </section>
+  );
+}

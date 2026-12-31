@@ -9,18 +9,22 @@
   "scripts": {
     "dev": "next dev app",
     "build": "next build app",
+    "start": "node tools/serve-out.mjs",
     "typecheck": "tsc -p app --noEmit && tsc -p tools --noEmit",
     "test": "vitest run",
     "fonts": "node tools/copy-fonts.mjs",
+    "data": "tsx tools/get-data.ts",
     "bake:shops": "node --max-old-space-size=6144 --import tsx tools/bake-shops.ts",
     "bake:grid": "tsx tools/bake-grid.ts",
     "bake:lines": "tsx tools/bake-lines.ts",
+    "bake:weekend": "tsx tools/bake-weekend.ts",
     "genrank:fetch": "tsx tools/fetch-genrank.ts",
     "genrank:match": "tsx tools/match-address.ts",
     "genrank:bake": "tsx tools/bake-ai.ts",
     "og": "tsx tools/bake-og.ts",
     "check:site": "tsx tools/check-site.ts",
-    "weekly": "npm run genrank:match && npm run genrank:bake && npm run og && npm run build && npm run check:site"
+    "check:phone": "node tools/phone-check.mjs",
+    "weekly": "npm run fonts && npm run genrank:match && npm run genrank:bake && npm run og && npm run build && npm run check:site"
   },
   "dependencies": {
     "fflate": "^0.8.4",
@@ -36,6 +40,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/yauzl": "^3.4.0",
+    "playwright-core": "^1.66.1",
     "sharp": "^0.35.6",
     "tsx": "^4.23.18",
     "typescript": "^5.9.3",

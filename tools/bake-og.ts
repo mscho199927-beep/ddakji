@@ -86,7 +86,7 @@ const ticketOf = (s: StorePage): Ticket => {
   return { small: '가까운 금지 구역', big: '없음', look: 'none' };
 };
 
-await save(ogHome, { title: 'AI가 추천한 맛집, 앞에 차 대도 될까요?', sub: `이번 주 AI ${f.models.length}곳이 추천한 맛집·카페 ${fmt(f.stores)}곳`, ticket: { small: '소방시설', big: '8만 원', look: 'has' } });
+await save(ogHome, { title: 'AI가 추천한 맛집, 앞에 대면 얼마?', sub: '차 가져가기 전날 밤, 미리 받아 보는 딱지', ticket: { small: '소방시설', big: '8만 원', look: 'has' } });
 for (const r of d.regions) await save(ogRegion(r.slug), { eyebrow: fullRegion(r), title: `AI가 추천한 가게 ${fmt(r.stores)}곳`, sub: '가게 앞에 차 대도 되는지 미리 보기', ticket: { small: '앞에 과태료 자리', big: `${fmt(r.near)}곳`, look: r.near ? 'has' : 'none' } });
 for (const q of Object.values(d.qs)) { const n = fined(q.stores), r = d.regions.find(x => x.slug === q.region.slug); await save(ogQuestion(q.slug), { eyebrow: r ? fullRegion(r) : q.region.name, title: `AI가 추천한 ${LEAF_NAME[q.leaf] ?? '가게'} ${q.stores.length}곳`, sub: '가게 앞에 차 대도 되는지 미리 보기', ticket: { small: '앞에 과태료 자리', big: `${n}곳`, look: n ? 'has' : 'none' } }); }
 for (const l of d.leaves) { const b = f.byLeaf[l.key]; if (b) await save(ogLeaf(l.key), { eyebrow: '전국', title: `AI가 추천한 ${l.name} ${fmt(b.stores)}곳`, sub: '어느 지역으로 가세요?', ticket: { small: '앞에 과태료 자리', big: `${fmt(b.near)}곳`, look: 'has' } }); }

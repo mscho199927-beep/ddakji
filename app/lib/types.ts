@@ -82,3 +82,6 @@ export const LEAF_NAME: Record<string, string> = {
   'places-dining-chinese': '중식',
   'places-dining-japanese': '일식',
 };
+
+// AI 추천을 측정하는 지역. words는 그 지역을 부르는 다른 이름(을지로, 남포동)이다. data/areas.json
+export type Area = [slug: string, name: string, stores: number, words: string[]];

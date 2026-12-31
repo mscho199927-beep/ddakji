@@ -2,7 +2,7 @@
 import { DEFAULT_COND, type Cond } from './fines';
 import type { LngLat } from './geo';
 
-export type SavedStore = { key: string; name: string; path: string; where?: string; door?: number | null; at: number; day?: string };
+export type SavedStore = { key: string; name: string; path: string; where?: string; door?: number | null; at: number; day?: string; hour?: number };   // day, hour: 약속 날짜와 시간
 export type SavedRegion = { slug: string; name: string; seen: string };   // seen: 마지막으로 본 측정 주
 
 function read<T>(key: string, fallback: T): T {
@@ -23,7 +23,13 @@ export function toggleStore(s: SavedStore) {
   write('stores', had ? all.filter(x => x.key !== s.key) : [s, ...all].slice(0, 100));
   return !had;
 }
-export function setDay(key: string, day: string) { write('stores', getStores().map(s => (s.key === key ? { ...s, day } : s))); }
+// 약속에 담기: 이미 저장한 가게면 날짜만 바꾸고 맨 앞으로 올린다
+export function keepStore(s: SavedStore) { write('stores', [s, ...getStores().filter(x => x.key !== s.key)].slice(0, 100)); }
+// 첫 화면에 먼저 보여 줄 가게: 다가오는 약속이 먼저, 약속이 없으면 마지막에 저장한 가게. 지난 약속은 건너뛴다.
+export function nextVisit(all: SavedStore[], today: string): SavedStore | null {
+  const coming = all.filter(s => s.day && s.day >= today).sort((a, b) => a.day!.localeCompare(b.day!) || (a.hour ?? 0) - (b.hour ?? 0));
+  return coming[0] ?? all.filter(s => !s.day)[0] ?? null;
+}
 
 export const getRegions = () => read<SavedRegion[]>('regions', []);
 export function toggleRegion(r: SavedRegion) {
