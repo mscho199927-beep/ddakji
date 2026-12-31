@@ -8,7 +8,7 @@
 
 센 낱말은 `tools/genrank.ts` 70번째 줄에, 센 방법은 첫 화면의 [어떻게 셌나요]에 있습니다.
 
-사이트 https://mscho199927-beep.github.io/ddakji/ · 시연 영상 https://youtu.be/4JYOVyklD9Q
+사이트 https://mscho199927-beep.github.io/ddakji/ · 시연 영상 https://youtu.be/4arglUZgIyQ
 
 ![첫 화면의 딱지, 쳐서 넘어가는 딱지, 받은 딱지, 일어선 골목](docs/screens.png)
 
