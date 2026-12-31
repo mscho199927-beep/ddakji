@@ -15,7 +15,7 @@ class Shot:
     def __init__(s, browser, name, geo=None):
         s.name, s.n, s.marks, s.rate, s.boxes = name, 0, [], 1, {}       # rate: 1보다 크면 그만큼 느리게 담는다. boxes: 영상에서 테두리를 두를 자리
         s.ctx = browser.new_context(viewport={'width': W, 'height': H}, device_scale_factor=DPR, has_touch=True, is_mobile=True, locale='ko-KR', timezone_id='Asia/Seoul', **({'geolocation': geo, 'permissions': ['geolocation']} if geo else {}))
-        s.ctx.grant_permissions(['accelerometer', 'gyroscope', 'magnetometer'] + (['geolocation'] if geo else []), origin='/'.join(SITE.split('/')[:3]))
+        s.ctx.grant_permissions(['accelerometer', 'gyroscope', 'magnetometer', 'clipboard-read', 'clipboard-write'] + (['geolocation'] if geo else []), origin='/'.join(SITE.split('/')[:3]))
         s.ctx.add_init_script(CLOCK)
         s.pg = s.ctx.new_page(); s.busy = set()
         s.pg.on('request', lambda r: s.busy.add(r)); s.pg.on('requestfinished', lambda r: s.busy.discard(r)); s.pg.on('requestfailed', lambda r: s.busy.discard(r))
@@ -33,7 +33,7 @@ class Shot:
             s.pg.wait_for_timeout(100)
         s.pg.wait_for_timeout(int(settle * 1000)); s.js('window.__film.hold()')
     def frame(s):
-        y = s.js(f'(window.__film.tick({1000 / FPS / s.rate}), window.scrollY)')          # 자르는 자리는 문서의 맨 위에서 잰다
+        y = s.js(f'(async () => {{ window.__film.tick({1000 / FPS / s.rate}); await window.__film.settle(); return window.scrollY; }})()')          # 자르는 자리는 문서의 맨 위에서 잰다
         for _ in range(60):                               # 지도 조각을 받는 중이면 기다렸다가 찍는다
             if not s.busy: break
             s.pg.wait_for_timeout(25)
@@ -76,7 +76,7 @@ TOP = lambda q, gap: f"document.scrollingElement.scrollTop + document.querySelec
 def home(b):                                               # 첫 화면: 차가 달려와 서고 딱지가 붙음 -> 약하게 치면 들썩임 -> 세게 치면 넘어가고 차가 댈 곳으로
     s = Shot(b, 'home'); s.start('/' + Q, CAR, '출발'); s.until("!!document.querySelector('.tk-in[data-hit]')", 8, '딱지'); s.roll(6.5)
     s.hand(0.185, 0.06, 'hop', '들썩'); s.roll(4.0)
-    s.hand(0.34, 0.05, 'over', '넘어감'); s.roll(0.17); s.still('fly'); s.rate = 1.35; s.until(GONE, 1.5); s.until(LOT, 9, '주차'); s.rate = 1; s.until(WHO, 5, '내림'); s.roll(3.0); s.end()
+    s.hand(0.34, 0.05, 'over', '넘어감'); s.roll(0.13); s.still('fly'); s.rate = 1.35; s.until(GONE, 1.5); s.until(LOT, 9, '주차'); s.rate = 1; s.until(WHO, 5, '내림'); s.roll(3.0); s.end()
 
 def find(b):                                               # 이름으로 찾아 가게 화면으로
     s = Shot(b, 'find'); s.open('/' + Q, settle=1.0); s.js(f"window.scrollTo(0, {TOP('.ask', 330)})"); s.wait(None, 0.4); s.roll(0.7)

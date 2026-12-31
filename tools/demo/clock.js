@@ -34,10 +34,10 @@
   real.every(() => { if (live) pump(); }, 8);
   real.every(() => { if (live) feel(now()); }, 16);
   const seen = new WeakMap();
-  function motion() {                                      // CSS 움직임도 같은 시계를 따르게 한다
+  function motion(fresh) {                                 // CSS 움직임도 같은 시계를 따르게 한다. fresh: 처음 보는 움직임은 지금 막 시작한 것으로 친다
     for (const a of document.getAnimations()) {
-      if (a.playState === 'finished') continue;
-      if (!seen.has(a)) { seen.set(a, t - (Number(a.currentTime) || 0)); a.pause(); }
+      if (a.playState === 'finished' && (!fresh || seen.has(a))) continue;
+      if (!seen.has(a)) { seen.set(a, fresh ? t : t - (Number(a.currentTime) || 0)); a.pause(); }
       const at = t - seen.get(a), end = a.effect?.getComputedTiming().endTime ?? Infinity;
       if (at >= end) a.finish(); else a.currentTime = at;
     }
@@ -47,6 +47,8 @@
   const film = window.__film = {
     live() { if (!live) { live = true; mark = real.now(); for (const a of document.getAnimations()) if (seen.has(a)) { seen.delete(a); a.play(); } } },
     hold() { if (live) { t = now(); live = false; motion(); } },
+    // 화면 부품이 새로 그리기를 기다렸다가, 새로 생긴 움직임을 처음 자리에 붙잡아 둔다. 그러지 않으면 화면을 담는 동안 진짜 시간으로 흘러가 앞부분이 사라진다
+    async settle() { for (let i = 0; i < 3; i++) await new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); }); motion(true); },
     tick(ms) { const n = Math.max(1, Math.round(ms / 16.7)), from = t; for (let i = 1; i <= n; i++) { t = from + (ms * i) / n; feel(t); } pump(); motion(); },
     hand(far, take = 0.19, stop = 0.05) { swing = { at: now(), far, take, stop }; },
     stand(from, to, ms) { stand = { at: now(), from, to, ms }; },
