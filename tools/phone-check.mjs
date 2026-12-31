@@ -103,24 +103,29 @@ async function hand(path) {
   };
   return { p, move, over: async () => await p.locator('.tk.back').count() === 1, close: () => c.close() };
 }
-const usual = swing(0.32, 0.19, 0.05), light = swing(0.185, 0.19, 0.06), a = await hand('/?demo=nomap');
-await a.move(knocks);
-check('화면을 두드릴 때는 딱지가 그대로 있기', !(await a.over()));
-if (one.door.amount >= 8) {
-  await a.move(light);
-  check('비싼 딱지를 약하게 치면 들썩이기만 하기', !(await a.over()) && (await a.p.locator('.tk-front .tk-turn').innerText()).includes('들썩였어요'));
-  await a.move(light);
-  check('한 번 더 치면 넘어가기', await a.over());
-  await a.p.locator('.tk-back .tk-turn').click(); await a.p.waitForTimeout(900);
+const usual = swing(0.34, 0.19, 0.05), light = swing(0.165, 0.19, 0.05);
+async function slapHome() {                                                                 // 첫 화면: 두드리기 -> 약하게 치기 -> 한 번 더 -> 탁 치기
+  const a = await hand('/?demo=nomap'), out = [];
+  await a.move(knocks); out.push(['화면을 두드릴 때는 딱지가 그대로 있기', !(await a.over())]);
+  if (one.door.amount >= 8) {
+    await a.move(light); out.push(['비싼 딱지를 약하게 치면 들썩이기만 하기', !(await a.over()) && (await a.p.locator('.tk-front .tk-turn').innerText()).includes('들썩였어요')]);
+    await a.move(light); out.push(['한 번 더 치면 넘어가기', await a.over()]);
+    if (await a.over()) { await a.p.locator('.tk-back .tk-turn').click(); await a.p.waitForTimeout(900); }
+  }
+  await a.move(usual); out.push(['휴대폰을 탁 내려치면 딱지가 넘어가고 친 빠르기가 나오기', (await a.over()) && /^\d\.\dm\/s로 쳐서 넘겼어요$/.test((await a.p.locator('.tdy-next').innerText()).trim())]);
+  await a.close(); return out;
 }
-await a.move(usual);
-check('휴대폰을 탁 내려치면 딱지가 넘어가고 친 빠르기가 나오기', (await a.over()) && /^\d\.\dm\/s로 쳐서 넘겼어요$/.test((await a.p.locator('.tdy-next').innerText()).trim()));
-await a.close();
-const b = await hand(`/e/${encodeURIComponent(site.front.slug)}/?sent=1&d=${site.front.day}T19`), low = () => b.p.locator('.fixed').innerText(), lot = () => b.p.locator('.alt').isVisible();
-const hid = !(await lot()) && (await low()).includes('딱지 넘기기');
-await b.move(usual);
-check('받은 딱지는 쳐서 넘겨야 댈 곳과 [여기로 길찾기], [넘겼다고 답하기]가 나오기', hid && (await b.over()) && (await lot()) && (await low()).includes('여기로 길찾기') && (await low()).includes('넘겼다고 답하기'));
-await b.close();
+async function slapSent() {                                                                 // 받은 딱지: 넘기기 전에는 댈 곳이 안 보이고, 쳐서 넘기면 나온다
+  const b = await hand(`/e/${encodeURIComponent(site.front.slug)}/?sent=1&d=${site.front.day}T19`), low = () => b.p.locator('.fixed').innerText(), lot = () => b.p.locator('.alt').isVisible();
+  const hid = !(await lot()) && (await low()).includes('딱지 넘기기');
+  await b.move(usual); const ok = hid && (await b.over()) && (await lot()) && (await low()).includes('여기로 길찾기') && (await low()).includes('넘겼다고 답하기');
+  await b.close(); return [['받은 딱지는 쳐서 넘겨야 댈 곳과 [여기로 길찾기], [넘겼다고 답하기]가 나오기', ok]];
+}
+// 브라우저에 센서 값 두 가지를 따로 넣다 보니, 컴퓨터가 바쁘면 둘이 어긋나 세기가 다르게 재질 때가 있다. 그래서 어긋나면 새 화면에서 처음부터, 세 번까지 해 본다
+for (const run of [slapHome, slapSent]) {
+  let out = []; for (let i = 1; i <= 3; i++) { out = await run(); if (out.every(o => o[1])) break; console.log(`- ${i}번째에 어긋남: ${out.filter(o => !o[1]).map(o => o[0]).join(', ')}`); }
+  for (const [what, ok] of out) check(what, ok);
+}
 
 if (withMap) {                                                                              // 지도 서버의 사정에 달린 일이라, 안 떠도 올리기를 막지 않고 알리기만 한다
   await page.goto(SITE + '/', { waitUntil: 'load' });

@@ -31,6 +31,23 @@ describe('내려치기', () => {
     for (const tilt of [0, 0.4, 0.9, 1.3]) for (const clip of [2, 4, 8]) for (const hz of [50, 60, 100]) expect(hits(wave(usual, { tilt, clip, hz })), `기울기 ${tilt}, ${clip}g, ${hz}번`).toHaveLength(1);
   });
   it('아이폰은 부호가 거꾸로지만 같은 값이 나온다', () => { expect(hits(wave(usual, { ios: true }))[0]).toBeCloseTo(hits(wave(usual))[0]!, 6); });
+  it('힘을 빼고 툭 떨구듯 쳐도 알아본다', () => {
+    const drop = (t: number) => (t > 1.6 && t < 1.78 ? G : t >= 1.78 && t < 1.83 ? -35 : 0);
+    for (const hz of [50, 60, 100]) { const got = hits(wave(drop, { hz })); expect(got, `${hz}번`).toHaveLength(1); expect(got[0]).toBeGreaterThan(1.3); }
+  });
+  it('가속도와 중력이 한 박자 어긋나 들어와도 빠르기가 부풀지 않는다', () => {
+    for (const late of [-1, 1]) for (const [down, name] of [[usual, '보통'], [light, '약하게']] as const) {
+      const rows = wave(down), slid = rows.map(([t, a], i): [number, Vec, Vec] => [t, a, (rows[i + late] ?? rows[i]!)[2]]), got = hits(slid);
+      expect(got, `${name} ${late}`).toHaveLength(1); expect(Math.abs(got[0]! - hits(rows)[0]!), `${name} ${late}`).toBeLessThan(0.1);
+    }
+  });
+  it('손목을 돌리며 쳐도 빠르기가 크게 깎이지 않는다', () => {
+    const rows = Array.from({ length: 180 }, (_, i): [number, Vec, Vec] => {
+      const t = i / 60, k = Math.max(0, Math.min(1, (t - 1.6) / 0.19)), tilt = 0.9 - 1.05 * (0.5 - 0.5 * Math.cos(PI * k)), d = usual(t), y = -Math.sin(tilt), z = -Math.cos(tilt);
+      return [t * 1000, { x: 0, y: y * d, z: z * d }, { x: 0, y: y * d - y * G, z: z * d - z * G }];
+    });
+    const got = hits(rows); expect(got).toHaveLength(1); expect(got[0]).toBeGreaterThan(hits(wave(usual))[0]! * 0.88);
+  });
   it('걸으면서 쳐도 알아본다', () => { expect(hits(wave(usual, { walk: 1.6 }))).toHaveLength(1); });
   it('두 번 치면 두 번 알아본다', () => { const a = usual, b = swing(0.32, 0.19, 0.05, 3.4); expect(hits(wave(t => a(t) + b(t), {}, 5))).toHaveLength(2); });
 });
