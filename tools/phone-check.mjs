@@ -69,7 +69,7 @@ const foot = layout.find(o => o.name === '[딱지 보내기]');
 if (foot.top + foot.h > 844) bad.push(`첫 화면 390px: 할 일 단추가 첫 화면 밖에 있다 (${foot.top + foot.h}px)`);
 
 // 눌러 보기
-const tried = [], check = (what, ok) => { tried.push([what, ok]); if (!ok) bad.push(`첫 화면: ${what}이 안 된다`); };
+const tried = [], check = (what, ok) => { tried.push([what, ok]); if (!ok) bad.push(`안 된다: ${what}`); };
 const text = q => page.locator(q).first().innerText();
 const go = () => page.locator('.tdy-do .btn:visible').innerText();
 const before = await go(); await page.locator('.tk-front .tk-turn').click(); await page.waitForTimeout(900);
@@ -92,6 +92,7 @@ const knocks = t => [0.4, 0.8, 1.2].some(c => t > c && t < c + 0.02) ? 7 : [0.4,
 async function hand(path) {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), p = await c.newPage(), cdp = await c.newCDPSession(p);
   await c.grantPermissions(['accelerometer', 'gyroscope', 'magnetometer'], { origin: `http://localhost:${PORT}` });
+  await p.route('https://tiles.openfreemap.org/**', r => r.abort());                       // 그래픽 카드가 없는 컴퓨터에서 지도를 그리면 바빠서 센서 값을 놓친다. 여기서는 몸짓만 본다
   const put = (type, reading) => cdp.send('Emulation.setSensorOverrideReadings', { type, reading });
   for (const type of ['accelerometer', 'linear-acceleration', 'gyroscope']) await cdp.send('Emulation.setSensorOverrideEnabled', { enabled: true, type, metadata: { available: true } });
   await put('gyroscope', xyz([0, 0, 0])); await put('linear-acceleration', xyz([0, 0, 0])); await put('accelerometer', xyz(up));
