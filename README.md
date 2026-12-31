@@ -2,7 +2,7 @@
 
 **주차 딱지를 진짜 딱지처럼 칩니다. 휴대폰을 쥐고 허공에 탁 내려치면, 화면 속 8만 원짜리 주차 딱지가 9,600원짜리로 넘어갑니다. 비싼 딱지일수록 무거워서 더 세게 쳐야 합니다.** AI가 추천한 맛집 앞에 차를 대면 얼마짜리 딱지가 붙는지 알려 주는 사이트입니다. 맛집을 고른 2030 직장인이 약속 전날 밤에 열어, 내일 차를 가져오는 친구에게 한 장 떼어 보냅니다. 단톡방에서 8만 원짜리를 받은 친구도 허공에 대고 휴대폰을 쳐야 값이 바뀝니다.
 
-**주차장을 찾거나 뽑아 주는 서비스가 아닙니다.** 운전하는 사람이 댈 곳을 찾을 때가 아니라, 가게를 정한 사람이 "거기 앞에 대면 8만 원"을 친구에게 미리 알려 줄 때 엽니다. 순위표나 AI 답 점검표, 챗봇도 아닙니다. 손으로 치는 딱지 한 장입니다.
+**주차장을 찾거나 뽑아 주는 서비스가 아닙니다.** 운전하는 사람이 댈 곳을 찾을 때가 아니라, 가게를 정한 사람이 "거기 앞에 대면 8만 원"을 친구에게 미리 알려 줄 때 엽니다. 순위표나 AI 답 점검표, 챗봇도 아닙니다.
 
 사이트 https://mscho199927-beep.github.io/ddakji/ · 시연 영상 https://youtu.be/4arglUZgIyQ
 
@@ -14,12 +14,12 @@
 
 - **치면 값이 바뀝니다.** 앞면은 과태료, 뒷면은 제대로 댔을 때 내는 값입니다. 움직임 센서로 재서 4만 원은 초속 1.1m, 8만 원은 1.4m, 12만 원은 1.7m로 쳐야 넘어가고, 약하면 들썩이기만 합니다. 넘어가면 탁 소리가 나고 휴대폰이 떨립니다(`app/lib/slap.ts`). 눌러도 넘어갑니다.
 - **세우면 일어섭니다.** 휴대폰을 세우면 지도 속 골목이 세운 만큼 일어섭니다(`app/components/DoorMap.tsx`).
-- **보내면 친구 휴대폰에 붙습니다.** 친구는 가입 없이 8만 원짜리부터 받고, 쳐서 넘겨야 싼 값과 [여기로 길찾기], [넘겼다고 답하기]가 나옵니다(`app/lib/send.ts`).
-- **고르면 바뀝니다.** 가는 때를 바꾸거나, 지도를 눌러 차를 옮기거나, 내가 갈 가게를 치면 딱지 값이 달라집니다(`app/lib/when.ts`, `app/lib/verdict.ts`).
+- **보내면 친구 휴대폰에 붙습니다.** 친구는 가입 없이 8만 원짜리부터 받고, 쳐서 넘겨야 싼 값과 [여기로 길찾기]가 나옵니다(`app/lib/send.ts`).
+- **고르면 바뀝니다.** 가는 때를 바꾸거나, 지도를 눌러 차를 옮기거나, 내가 갈 가게를 치면 딱지 값이 달라집니다(`app/lib/verdict.ts`).
 
 ## AI가 말하지 않은 것
 
-> **AI가 이번 주에 말하지 않은 딱지 값, 많게는 1억 1,836만 원.** AI 6곳은 맛집·카페 질문 339개에 2,034번 답했고 627번 주차를 말했지만, 주정차 금지나 과태료는 **한 번도** 말하지 않았습니다(질문에서 주차를 묻지는 않았습니다). 추천한 가게 가운데 위치를 정한 6,934곳을 공공 자료와 겹쳐 보니 1,908곳은 건물 30m 안에 1분만 세워도 신고되는 자리가 있습니다. 그 앞에 한 번씩 세웠을 때를 더한 값이고, 매주 다시 셉니다. 원본 GenRank.com: [지역별 식당](https://www.genrank.com/ko-kr/c/places-dining#regions) · [지역별 카페](https://www.genrank.com/ko-kr/c/places-cafes#regions) · 2026-12-27 측정
+> **AI가 이번 주에 말하지 않은 딱지 값, 많게는 1억 1,836만 원.** AI 6곳은 맛집·카페 질문 339개에 2,034번 답했고 627번 주차를 말했지만, 주정차 금지나 과태료는 **한 번도** 말하지 않았습니다(질문에서 주차를 묻지는 않았습니다). 추천한 가게의 위치를 공공 자료와 겹쳐 보니 1,908곳은 건물 30m 안에 1분만 세워도 신고되는 자리가 있습니다. 그 앞에 한 번씩 세웠을 때를 더한 값이고, 매주 다시 셉니다. 원본 GenRank.com: [지역별 맛집 질문](https://www.genrank.com/ko-kr/c/places-dining#regions) · 2026-12-27 측정
 
 > **딱지 한 장.** AI가 "주차도 가능합니다"라며 추천한 임병주 산동칼국수. 앞 길가는 소방시설 5m 안이라 1분만 세워도 신고 대상, **8만 원**(빨간 선이 없으면 4만 원). 탁 쳐서 넘기면 **9,600원**, 7만 400원을 덜 냅니다. [이 딱지 열기](https://mscho199927-beep.github.io/ddakji/e/임병주-산동칼국수-seoul-seocho/) · [GenRank.com: AI 1곳이 4주 동안 5번 추천](https://www.genrank.com/ko-kr/e/임병주-산동칼국수-seoul-seocho) · 2026-12-27 측정
 
@@ -38,17 +38,17 @@
 | 162px | 지도. 차가 달려와 서면 딱지가 붙습니다 | 높이 292px |
 | 426px | 노란 딱지 한 장. 값과 이유 | 높이 134px, 값 42px |
 | 628px | 검은 단추 하나, [친구에게 딱지 보내기] | 높이 56px |
-| 784px | "내가 갈 가게는 얼마일까요?" 입력 칸 하나 | 높이 56px |
 
-여섯 폭(320~1280px)에서 가로 넘침 0px, 누르는 칸 44px 이상, 글자 대비 4.5:1 이상입니다([잰 기록](docs/phone.md)).
+배치는 폭마다 바뀝니다. 320px에서는 제목 24px에 여백 16px, 390px에서는 27px에 22px, 430px부터는 제목 30px에 지도 336px, 768px부터는 가운데에 휴대폰 폭으로 섭니다. 여섯 폭 모두 가로 넘침 0px, 누르는 칸 44px 이상, 글자 대비 4.5:1 이상입니다([잰 기록](docs/phone.md), [화면 그림](docs/screens.png)).
 
 ```css
-:root { --ink: #0e0e10; --sub: #4a4e57; --line: #ecedef; --ticket: #ffd91c; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; --pad: 22px; }
+:root { --ink: #0e0e10; --ticket: #ffd91c; --zone: #f23f3a; --car: #2f6bff; --pad: 22px; }
 body { background: #fff; color: var(--ink); font-size: 15px; line-height: 1.5; word-break: keep-all; }
 .tdy-h { font-size: 27px; font-weight: 800; line-height: 1.28; letter-spacing: -0.035em; }
 .tk-face { display: grid; grid-template-columns: 98px 1fr; min-height: 134px; border: 1.6px solid var(--ink); border-radius: 18px; background: var(--ticket); }
 .btn { height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 17px; font-weight: 700; }
 @media (max-width: 359px) { :root { --pad: 16px; } .tdy-h { font-size: 24px; } }
+@media (min-width: 430px) { .tdy-h { font-size: 30px; } .tdy-map { height: 336px; } }
 ```
 
 ## GenRank.com 원본 링크, API, 실행
@@ -66,9 +66,9 @@ body { background: #fff; color: var(--ink); font-size: 15px; line-height: 1.5; w
 ```
 
 ```bash
-npm install && npm run data   # 공공 자료 묶음 (138MB)
-npm run weekly                # 저장된 측정분으로 만든다. 키 없이 된다
-npm start                     # http://localhost:4173
+npm install && npm run data   # 공공 자료 묶음
+npm run weekly   # 저장된 측정분으로 만든다. 키 없이 된다
+npm start        # http://localhost:4173
 ```
 
 키는 환경변수 `GENRANK_API_KEY`에서만 읽습니다. 브라우저와 저장소에는 없습니다.
