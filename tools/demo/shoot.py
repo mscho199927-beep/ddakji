@@ -15,6 +15,7 @@ class Shot:
     def __init__(s, browser, name, geo=None):
         s.name, s.n, s.marks, s.rate, s.boxes = name, 0, [], 1, {}       # rate: 1보다 크면 그만큼 느리게 담는다. boxes: 영상에서 테두리를 두를 자리
         s.ctx = browser.new_context(viewport={'width': W, 'height': H}, device_scale_factor=DPR, has_touch=True, is_mobile=True, locale='ko-KR', timezone_id='Asia/Seoul', **({'geolocation': geo, 'permissions': ['geolocation']} if geo else {}))
+        s.ctx.grant_permissions(['accelerometer', 'gyroscope', 'magnetometer'] + (['geolocation'] if geo else []), origin='/'.join(SITE.split('/')[:3]))
         s.ctx.add_init_script(CLOCK)
         s.pg = s.ctx.new_page(); s.busy = set()
         s.pg.on('request', lambda r: s.busy.add(r)); s.pg.on('requestfinished', lambda r: s.busy.discard(r)); s.pg.on('requestfailed', lambda r: s.busy.discard(r))
@@ -49,6 +50,9 @@ class Shot:
         s.js(f'window.__film.touch({x},{y})'); s.mark(what); s.roll(0.2); s.pg.mouse.click(x, y)
     def tap_on(s, loc, what='누름', dx=0.5):
         b = loc.bounding_box(); s.tap(b['x'] + b['width'] * dx, b['y'] + b['height'] / 2, what)
+    def still(s, name): open(os.path.join(out, f'still-{name}.png'), 'wb').write(base64.b64decode(s.cdp.send('Page.captureScreenshot', {'format': 'png', 'clip': {'x': 0, 'y': s.js('scrollY'), 'width': W, 'height': H, 'scale': 2}})['data']))
+    def hand(s, far, stop, seen, what):                   # 휴대폰을 내려친다. 센서 값만 넣고, 화면이 알아보고 움직인 때를 적는다
+        s.js(f'window.__film.hand({far}, 0.19, {stop})'); s.until(f"!!document.querySelector('.tk-in[data-air=\"{seen}\"]')", 1.2, what)
     def until(s, code, most=8, what=None):                # 그 일이 일어날 때까지 찍는다
         for _ in range(int(most * FPS)):
             s.frame()
@@ -69,13 +73,10 @@ WHO = "window.__film.state().who.on && window.__film.state().who.u >= 1"
 MAPBOX = "(() => { const r = document.querySelector('.map-wrap').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()"
 TOP = lambda q, gap: f"document.scrollingElement.scrollTop + document.querySelector('{q}').getBoundingClientRect().top - {gap}"
 
-def home(b):                                               # 첫 화면: 차가 달려와 서고 딱지가 붙음 -> 가는 때 바꾸기 -> 딱지 뒤집기 -> 차가 주차장으로
-    s = Shot(b, 'home'); s.start('/' + Q, CAR, '출발'); s.until("!!document.querySelector('.tk-in[data-hit]')", 8, '딱지'); s.roll(3.4)
-    s.tap_on(s.pg.locator('.tdy-map .chip').first, '때'); s.roll(1.2)
-    s.tap_on(s.pg.locator('.low-quick .pill').nth(2), '토요일'); s.roll(1.3)
-    s.tap_on(s.pg.locator('.low-head button'), '닫기'); s.roll(1.2)
-    s.tap_on(s.pg.locator('.tk-front .tk-turn'), '뒤집기'); s.rate = 1.35; s.until(GONE, 1.5); s.until(LOT, 9, '주차'); s.rate = 1; s.until(WHO, 5, '내림'); s.roll(2.4)
-    s.tap_on(s.pg.locator('.tk-back .tk-turn'), '되돌리기'); s.until(GONE, 1.5); s.until(TAG, 9, '다시 딱지'); s.roll(1.2); s.end()
+def home(b):                                               # 첫 화면: 차가 달려와 서고 딱지가 붙음 -> 약하게 치면 들썩임 -> 세게 치면 넘어가고 차가 댈 곳으로
+    s = Shot(b, 'home'); s.start('/' + Q, CAR, '출발'); s.until("!!document.querySelector('.tk-in[data-hit]')", 8, '딱지'); s.roll(6.5)
+    s.hand(0.185, 0.06, 'hop', '들썩'); s.roll(4.0)
+    s.hand(0.34, 0.05, 'over', '넘어감'); s.roll(0.17); s.still('fly'); s.rate = 1.35; s.until(GONE, 1.5); s.until(LOT, 9, '주차'); s.rate = 1; s.until(WHO, 5, '내림'); s.roll(3.0); s.end()
 
 def find(b):                                               # 이름으로 찾아 가게 화면으로
     s = Shot(b, 'find'); s.open('/' + Q, settle=1.0); s.js(f"window.scrollTo(0, {TOP('.ask', 330)})"); s.wait(None, 0.4); s.roll(0.7)
@@ -85,35 +86,30 @@ def find(b):                                               # 이름으로 찾아
     s.until("/오구반점/.test(document.querySelector('.results .rows:not(.skel) .row')?.innerText || '')", 6, '결과'); s.roll(1.5)
     s.tap_on(s.pg.locator('.results .rows .row a', has_text='오구반점').first, '가게', 0.4); s.roll(0.25); s.end()
 
-def store(b):                                              # 가게 화면: 차가 와서 서고, 두 자리에 세워 보고, 입체로 돌려 본다
+def store(b):                                              # 가게 화면: 차가 와서 서고, 두 자리에 세워 보고, 휴대폰을 세워 골목을 일으킨다
     s = Shot(b, 'store'); s.start(STORE + Q, CAR, '답'); s.until(TAG, 9, '도착'); s.roll(1.6)
     s.js(f"window.__film.scroll({TOP('.map-wrap', 150)}, 700)"); s.roll(1.0); s.mark('지도'); s.roll(1.2)
     def go(dx, dy, what, after):                           # 지도를 눌러 차를 보내고, 딱지가 붙을 때까지 조금 느리게 담는다
         s.tap(*s.js(f'window.__film.spot({dx},{dy})'), what); s.rate = 1.7; s.until(GONE, 1.5); s.until(TAG, 9, after); s.rate = 1
     go(*SPOT1, '길가', '딱지'); s.roll(1.5)
     go(*SPOT2, '금지', '딱지 둘'); s.roll(1.6)
-    s.tap_on(s.pg.get_by_role('button', name='입체'), '입체'); s.roll(0.9)
-    s.js('window.__film.fly({ bearing: -66 }, 5200, true)'); s.roll(5.2); s.end()
+    s.js('window.__film.stand(20, 20, 1)'); s.tap_on(s.pg.locator('.tilt-only .chip'), '세워 보기'); s.roll(1.2)
+    s.js('window.__film.stand(20, 74, 1500)'); s.mark('세우기'); s.roll(3.4); s.still('tilt'); s.roll(1.4); s.end()
 
-def sent(b):                                               # 보내기 -> 받은 사람이 여는 딱지
-    s = Shot(b, 'send'); s.open('/' + Q, "!!document.querySelector('.tk-in[data-hit]')", 1); s.js('window.__film.live()')
-    s.pg.locator('.tdy-map .chip').first.click(); s.pg.locator('.low-quick .pill').nth(2).click(); s.pg.keyboard.press('Escape'); s.wait(None, 5.5)          # 앞 장면에서 고른 때로 맞춰 두고 찍는다
-    link = s.pg.locator('.tdy-do .act').nth(1).get_attribute('href'); s.roll(0.6)
-    s.tap_on(s.pg.locator('.tdy-do .act').nth(1), '보내기'); s.roll(1.4); s.end()
-    path = '/e/' + link.split('/e/')[1]; s = Shot(b, 'sent'); s.start(path + ('&' + Q[1:] if Q else ''), CAR, '열기'); s.until("!!document.querySelector('.tk-in[data-hit]')", 9, '딱지'); s.roll(1.4)
-    s.tap_on(s.pg.locator('.tk-front .tk-turn'), '뒤집기'); s.rate = 1.35; s.until(GONE, 1.5); s.until(LOT, 9, '주차'); s.rate = 1; s.roll(2.0); s.end()
+def sent(b):                                               # 보내기 -> 받은 친구가 쳐서 넘기는 딱지
+    s = Shot(b, 'send'); s.open('/' + Q, "!!document.querySelector('.tk-in[data-hit]')", 6)
+    link = s.pg.locator('.tdy-do .btn').first.get_attribute('href'); s.roll(0.6)
+    s.tap_on(s.pg.locator('.tdy-do .btn').first, '보내기'); s.roll(1.6); s.end()
+    path = '/e/' + link.split('/e/')[1]; s = Shot(b, 'sent'); s.start(path + ('&' + Q[1:] if Q else ''), CAR, '열기'); s.until("!!document.querySelector('.tk-in[data-hit]')", 9, '딱지'); s.roll(3.2)
+    s.hand(0.34, 0.05, 'over', '넘어감'); s.roll(2.2); s.still('sent'); s.roll(2.6); s.end()
 
-def list_(b):                                              # 첫 화면 아래: 이번 주 딱지와 원본 링크, AI가 말하지 않은 것
+def list_(b):                                              # 첫 화면 아래: 이번 주 딱지 값과 원본 링크, AI가 말하지 않은 것
     s = Shot(b, 'list'); s.open('/' + Q, "!!document.querySelector('.tk-in[data-hit]')", 1.0); s.js(f"window.scrollTo(0, {TOP('.wk', 96)})"); s.wait(None, 0.4); s.box(s.pg.locator('.wk a[href*="genrank.com"]').first, '원본'); s.roll(2.6)
     s.mark('찾은 것'); s.js(f"window.__film.scroll({TOP('.find', 110)}, 1100)"); s.roll(3.6); s.end()
 
-def stills(b):                                             # README와 썸네일에 쓸 멈춘 화면
+def stills(b):                                             # README에 쓸 멈춘 첫 화면. 나머지 세 장은 위의 장면을 찍다가 남긴다
     ctx = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=2, has_touch=True, is_mobile=True, locale='ko-KR', timezone_id='Asia/Seoul'); pg = ctx.new_page(); pg.goto(SITE + '/' + Q, wait_until='load')
-    shot = lambda n: pg.screenshot(path=os.path.join(out, f'still-{n}.png'))
-    pg.wait_for_selector('.tk-in[data-hit]', timeout=60000, state='attached'); pg.wait_for_timeout(7000); shot('home')
-    pg.locator('.tdy-map .chip').first.click(); pg.wait_for_timeout(600); pg.locator('.low-quick .pill').nth(2).click(); pg.wait_for_timeout(700); shot('when'); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
-    pg.locator('.tk-front .tk-turn').click(); pg.wait_for_function(LOT, timeout=20000); pg.wait_for_timeout(3500); shot('lot')
-    pg.locator('.tk-back .tk-turn').click(); pg.wait_for_timeout(4500); pg.locator('.map-ui.r button').click(); pg.wait_for_timeout(3500); shot('tilt'); ctx.close()
+    pg.wait_for_selector('.tk-in[data-hit]', timeout=60000, state='attached'); pg.wait_for_timeout(7000); pg.screenshot(path=os.path.join(out, 'still-home.png')); ctx.close()
 
 with sync_playwright() as p:
     b = p.chromium.launch(env={**os.environ, 'LANGUAGE': 'ko_KR', 'LANG': 'ko_KR.UTF-8'}, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars'])
