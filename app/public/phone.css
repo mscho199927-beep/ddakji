@@ -104,7 +104,7 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .tk-in[data-air] { transition: none; }
 .tk-in[data-air='over'] { animation: tk-over 0.62s cubic-bezier(0.25, 0.6, 0.35, 1) both; }
 .tk-in[data-air='under'] { animation: tk-under 0.62s cubic-bezier(0.25, 0.6, 0.35, 1) both; }
-.tk-in[data-air='hop'] { animation: tk-hop 0.4s ease-out both; }
+.tk-in[data-air='hop'] { animation: tk-hop 0.5s ease-out both; }
 @keyframes tk-over {
   12% { transform: translateY(5px) scaleY(0.97); }
   46% { transform: translateY(calc(var(--high) * -1)) rotateX(96deg) rotateZ(-5deg); }
@@ -120,7 +120,7 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
   90% { transform: translateY(-3px) rotateX(360deg); }
   100% { transform: rotateX(360deg); }
 }
-@keyframes tk-hop { 35% { transform: translateY(-14px) rotateX(16deg) rotateZ(-1.5deg); } 75% { transform: translateY(2px); } 100% { transform: none; } }
+@keyframes tk-hop { 32% { transform: translateY(-18px) rotateX(27deg) rotateZ(-2deg); } 66% { transform: translateY(3px) rotateZ(0.5deg); } 82% { transform: translateY(-3px); } 100% { transform: none; } }
 .tk-dust { position: absolute; left: 6%; right: 6%; bottom: -5px; height: 10px; border: 1.6px solid #b9bec6; border-radius: 50%; opacity: 0; pointer-events: none; }
 .tk-dust[data-on] { animation: tk-dust 0.5s ease-out 0.48s both; }
 @keyframes tk-dust { 0% { opacity: 0.8; transform: scale(0.86, 0.4); } 100% { opacity: 0; transform: scale(1.13, 1.7); } }
