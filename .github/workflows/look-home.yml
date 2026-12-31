@@ -1,0 +1,30 @@
+# 올린 사이트의 첫 화면을 실제 지도 위에서 찍어 Release demo 에 올린다.
+name: look-home
+on:
+  push:
+    branches: [media]
+    paths:
+      - "look_home.py"
+      - ".github/workflows/look-home.yml"
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -q playwright
+          playwright install --with-deps chromium
+          sudo apt-get install -y -q fonts-noto-cjk > /dev/null
+      - run: python look_home.py out
+      - if: always()
+        run: |
+          (cd out && zip -q ../look-home.zip *)
+          gh release upload demo look-home.zip --clobber
