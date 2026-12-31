@@ -74,9 +74,10 @@ function name(t) {
   rise($('#name .logo span'), at(t, d, d + 0.45), 44); rise($('#name .tagline'), at(t, d + 0.35, d + 0.85), 28);
 }
 
-// 휴대폰 창. 휴대폰 꼴(phone), 첫 화면의 지도와 딱지만 크게(card), 가게 화면의 지도만 크게(map) 사이를 이어서 바뀐다. crop은 찍은 화면에서 보여 줄 자리(css px)
+// 휴대폰 창. 휴대폰 꼴(phone), 아래쪽이 보이게 올린 휴대폰(low), 첫 화면의 지도와 딱지만 크게(card), 가게 화면의 지도만 크게(map) 사이를 이어서 바뀐다. crop은 찍은 화면에서 보여 줄 자리(css px)
 const VIEW = {
   phone: { x: 1184, y: 58, w: 596, crop: [0, 0, 390, 844], r: 78, b: 13, drop: 34, dark: 0.17 },
+  low: { x: 1184, y: -95, w: 596, crop: [0, 0, 390, 844], r: 78, b: 13, drop: 34, dark: 0.17 },
   card: { x: 806, y: 30, w: 1000, crop: [0, 160, 390, 398], r: 46, b: 0, drop: 20, dark: 0.1 },
   map: { x: 802, y: 40, w: 1000, crop: [0, 150, 390, 390], r: 46, b: 0, drop: 20, dark: 0.1 },
 };

@@ -116,7 +116,7 @@ def stills(b):                                             # README와 썸네일
     pg.locator('.tk-back .tk-turn').click(); pg.wait_for_timeout(4500); pg.locator('.map-ui.r button').click(); pg.wait_for_timeout(3500); shot('tilt'); ctx.close()
 
 with sync_playwright() as p:
-    b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars'])
+    b = p.chromium.launch(env={**os.environ, 'LANGUAGE': 'ko_KR', 'LANG': 'ko_KR.UTF-8'}, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars'])
     for name, fn in (('stills', stills), ('home', home), ('find', find), ('store', store), ('sent', sent), ('list', list_)):
         if only and name not in only: continue
         t = time.time(); fn(b); print(name, '찍는 데', round(time.time() - t), '초', flush=True)
