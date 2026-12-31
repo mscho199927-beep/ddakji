@@ -106,6 +106,7 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .tk-in[data-air='under'] { animation: tk-under 0.62s cubic-bezier(0.25, 0.6, 0.35, 1) both; }
 .tk-in[data-air='hop'] { animation: tk-hop 0.5s ease-out both; }
 @keyframes tk-over {
+  0% { transform: none; }
   12% { transform: translateY(5px) scaleY(0.97); }
   46% { transform: translateY(calc(var(--high) * -1)) rotateX(96deg) rotateZ(-5deg); }
   82% { transform: translateY(3px) rotateX(180deg) rotateZ(1deg); }
