@@ -2,6 +2,10 @@
 name: demo-film
 on:
   workflow_dispatch:
+    inputs:
+      scenes:
+        description: "다시 찍을 장면 (쉼표로. 비우면 모두): stills,home,find,store,sent,list"
+        default: ""
   push:
     branches: [main]
     paths:
@@ -28,7 +32,13 @@ jobs:
           pip install -q playwright
           playwright install --with-deps chromium
           command -v ffmpeg || sudo apt-get install -y -q ffmpeg
-      - run: python tools/demo/shoot.py film | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 찍기
+        env:
+          SCENES: ${{ inputs.scenes }}
+        run: |
+          mkdir -p film
+          [ -z "$SCENES" ] || gh release download demo -p marks.json -D film      # 몇 장면만 찍을 때는 나머지 장면의 때를 이어 쓴다
+          python tools/demo/shoot.py film $SCENES | tee -a "$GITHUB_STEP_SUMMARY"
       - run: |
           ls -l film
           gh release view demo >/dev/null 2>&1 || gh release create demo --title "demo" --notes "시연 영상을 만들 때 쓴 음성과 화면 녹화"

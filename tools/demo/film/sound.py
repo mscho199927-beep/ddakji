@@ -21,13 +21,16 @@ def put(bus, x, at, gain=1.0, pan=0.0):
 meter = pyln.Meter(SR); loud = lambda x: meter.integrated_loudness(x)
 db = lambda v: 10 ** (v / 20)
 
-# 1. 음성: 빠르기를 맞추고, 낮은 웅웅거림을 걷고, 줄마다 크기를 똑같이 맞춘다
-voice = np.zeros((N, 2))
-for l in V['lines']:
-    raw = subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-i', l['wav'], '-af', f"atempo={V['tempo']}", '-ac', '1', '-f', 'f32le', '-'], capture_output=True, check=True, stdin=subprocess.DEVNULL, timeout=60).stdout
-    x = np.frombuffer(raw, dtype=np.float32).astype(float); x = resample_poly(x, SR // sf.info(l['wav']).samplerate, 1); x = band(x, 75); x = peakeq(peakeq(x, 220, 1, -1.5), 3600, 1, 1.5)
-    x = x * db(-17 - loud(np.pad(x, (0, max(0, SR // 2 - len(x))))))
-    x = np.tanh(x / 0.75) * 0.75; f = int(0.012 * SR); x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f); put(voice, x, l['at'])
+# 1. 음성: 낮은 웅웅거림을 걷고, 묶음마다 크기를 맞춘다. 줄마다 따로 맞추지 않아야 말의 세고 여림이 남는다. 가까운 방에서 말한 듯한 아주 옅은 울림을 더한다
+voice = np.zeros((N, 2)); takes = {}
+for l in V['lines']: takes.setdefault(l['wav'], []).append(l)
+for wav, ls in takes.items():
+    x, sr = sf.read(wav, dtype='float64'); x = x if sr == SR else resample_poly(x, SR, sr); x = band(x, 70); x = peakeq(peakeq(x, 220, 1, -1.0), 3600, 1, 1.2); x *= db(-17 - loud(x)); x = np.tanh(x / 0.78) * 0.78
+    for l in ls:
+        p = x[int(l['a'] * SR):int(l['b'] * SR)].copy(); f = int(0.012 * SR); p[:f] *= np.linspace(0, 1, f); p[-f:] *= np.linspace(1, 0, f); put(voice, p, l['at'])
+rt = np.arange(int(0.22 * SR)) / SR; near = np.stack([band(rng.standard_normal(len(rt)), 300, 5000) * np.exp(-rt / 0.045) for _ in range(2)], 1); near /= np.sqrt((near ** 2).sum(0))
+air = band(rng.standard_normal((N, 2)), None, 900, 1); air *= db(-64) / np.sqrt((air ** 2).mean())                # 말 사이가 뚝 끊겨 들리지 않게 깔아 두는 방 소리
+voice_dry = voice.copy(); voice = voice + np.stack([fftconvolve(voice[:, c], near[:, c])[:N] for c in (0, 1)], 1) * 0.07 + air
 
 # 2. 배경음: 전자 피아노, 퉁기는 소리, 낮은 음, 가벼운 북. 이름이 나오는 순간(drop)에 북이 들어온다
 drop, close = T['drop'], T['scenes']['outro']['start']; bars = round((close - drop) / 2.35); BAR = (close - drop) / bars; E = BAR / 8; intro = round((drop - T['scenes']['fact']['start']) / BAR)
@@ -73,20 +76,25 @@ music = band(kb, 90, 6500, 1) + pl + lowb + dr + room * 0.34
 gate = np.ones(N); g = int((drop - 1.6 * E) * SR); h = int((drop - 0.02) * SR); gate[g:h] = np.linspace(1, 0.12, h - g) ** 1.5                 # 이름이 나오기 직전에 숨을 죽인다
 rise = np.clip((tt - (drop - intro * BAR)) / 1.2, 0, 1); music *= (gate * rise * np.clip((END - tt) / 1.4, 0, 1))[:, None]
 music *= db(-25.5 - loud(music))
-env = uniform_filter1d(np.abs(voice).max(1), int(0.05 * SR)) > 0.012; duck = np.zeros(N); v = 0.0; up, down = 1 - np.exp(-1 / (0.07 * SR / 64)), 1 - np.exp(-1 / (0.38 * SR / 64))
+env = uniform_filter1d(np.abs(voice_dry).max(1), int(0.05 * SR)) > 0.012; duck = np.zeros(N); v = 0.0; up, down = 1 - np.exp(-1 / (0.07 * SR / 64)), 1 - np.exp(-1 / (0.38 * SR / 64))
 for i in range(0, N, 64): k = float(env[i:i + 64].any()); v += (k - v) * (up if k > v else down); duck[i:i + 64] = v
 music *= db(-6.5 * uniform_filter1d(duck, 512))[:, None]                    # 말하는 동안 6.5dB 낮춘다
 
 # 3. 효과음
 fx = np.zeros((N, 2)); slap = T['slap']
-t = np.arange(int(2.6 * SR)) / SR; speed = np.clip(1 - t / 2.1, 0, 1) ** 2; put(fx, band(rng.standard_normal(len(t)), 90, 620) * speed * np.minimum(1, t / 0.15), 0, 0.10, -0.25)                       # 차가 들어와 선다
+R0 = slap - 1.7; t = np.arange(int((R0 + 0.4) * SR)) / SR; speed = np.clip(1 - t / R0, 0, 1) ** 1.6; put(fx, band(rng.standard_normal(len(t)), 90, 620) * speed * np.minimum(1, t / 0.15), 0.2, 0.09, -0.25)                       # 차가 들어와 선다
 def thump(f0, f1, tau, vel): t = np.arange(int(0.5 * SR)) / SR; return vel * np.sin(2 * np.pi * (f1 * t + (f0 - f1) * 0.03 * (1 - np.exp(-t / 0.03)))) * np.exp(-t / tau)
 put(fx, thump(210, 58, 0.1, 1), slap, 0.5); put(fx, noise(0.12, 0.016, 900, 7000, 1), slap - 0.004, 0.42); put(fx, noise(0.3, 0.06, 250, 1600, 1), slap, 0.12)                                       # 딱지가 붙는다
 for x in T['taps']: put(fx, noise(0.03, 0.004, 1400, 5200, 1), x, 0.055); put(fx, thump(420, 260, 0.014, 1), x, 0.035)                                                                                   # 손가락이 닿는다
+for a, b in T['runs']:                                                                      # 지도 위에서 차가 달리는 소리. 떠날 때 커지고 설 때 잦아든다
+    t = np.arange(int(max(0.3, b - a) * SR)) / SR; u = t / t[-1]; put(fx, band(rng.standard_normal(len(t)), 100, 560) * np.minimum(1, u / 0.2) * np.minimum(1, (1 - u) / 0.35), a, 0.055, 0.25)
+for x in T['flip']:                                                                         # 딱지를 뒤집는 소리: 종이가 스치고 바닥에 닿는다
+    t = np.arange(int(0.34 * SR)) / SR; put(fx, band(rng.standard_normal(len(t)), 1800, 8200) * np.sin(np.pi * np.clip(t / 0.3, 0, 1)) ** 2, x + 0.02, 0.05, 0.2); put(fx, thump(230, 110, 0.03, 1), x + 0.34, 0.1)
+for x in T['lots']: put(fx, thump(320, 480, 0.05, 1), x, 0.07); put(fx, thump(480, 640, 0.06, 1), x + 0.09, 0.06)      # 주차장에 닿는 소리
 for x in T['stick']: put(fx, thump(190, 80, 0.05, 1), x, 0.16); put(fx, noise(0.06, 0.01, 1000, 6000, 1), x, 0.1)                                                                                       # 지도 위의 딱지
 put(fx, thump(120, 52, 0.16, 1), T['fact']['zero'], 0.34)                                                                                                                                             # 0번
 t = np.arange(int(0.9 * SR)) / SR; put(fx, band(rng.standard_normal(len(t)), 2500, 11000) * (t / 0.9) ** 3, drop - 0.92, 0.05); put(fx, noise(1.6, 0.35, 3500, 13000, 1), drop, 0.03)                 # 이름이 나올 때
-for z in T['zoom']: t = np.arange(int(0.7 * SR)) / SR; put(fx, band(rng.standard_normal(len(t)), 300, 1500) * np.sin(np.pi * t / 0.7) ** 2, z['at'] + 0.03, 0.016)                                           # 화면이 커지고 작아진다
+for z in T['view'][1:]: t = np.arange(int(0.7 * SR)) / SR; put(fx, band(rng.standard_normal(len(t)), 300, 1500) * np.sin(np.pi * t / 0.7) ** 2, z['at'] + 0.03, 0.016)                                           # 화면이 커지고 작아진다
 put(fx, thump(150, 70, 0.045, 1), T['door'], 0.17); put(fx, noise(0.07, 0.012, 400, 2600, 1), T['door'], 0.07)                                                                                          # 차 문
 
 mix = band(voice + music + fx, 28, None, 2); mix *= db(-14.6 - loud(mix))

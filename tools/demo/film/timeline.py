@@ -75,7 +75,7 @@ say = {
 T = dict(end=end, slap=slap, drop=drop, fact=F, scenes=S, say=say, outroSay=L['outro'], source=[f0 + 0.3, n0],
     view=[dict(at=0, to='phone'), dict(at=stamp - 1.2, to='card'), dict(at=t1 - 0.75, to='phone'), dict(at=t3 + 0.15, to='card'), dict(at=z4, to='phone'), dict(at=z5, to='map'), dict(at=z7, to='phone')],
     play=P, ring=dict(at=L['data'] + at('data', '젠랭크') - 0.1, end=t16 - 0.1, box=marks['list']['boxes']['원본']), clips={k: round(v['sec'] * 30) for k, v in marks.items()},
-    taps=[t1, t2, t3, t4, t7, t9, t10, t11, t12, t13, t14], stick=[stamp, u10, u11, c13 + 1.5], flip=[t4, t14], lots=[t5, t15], door=t6 + 0.9, lines=L)
+    taps=[t1, t2, t3, t4, t7, t9, t10, t11, t12, t13, t14], stick=[stamp, u10, u11, c13 + 1.5], flip=[t4, t14], lots=[t5, t15], runs=[[h0, stamp], [t4 + 0.2, t5], [t10 + 0.25, u10], [t11 + 0.25, u11], [t14 + 0.2, t15]], door=t6 + 0.9, lines=L)
 R = lambda o: {k: R(v) for k, v in o.items()} if isinstance(o, dict) else [R(v) for v in o] if isinstance(o, list) else round(o, 3) if isinstance(o, float) else o
 bad = [(P[i], P[i + 1]) for i in range(len(P) - 1) if P[i + 1][0] < P[i][0]]; assert not bad, ('때가 거꾸로 간다', bad)
 json.dump(R(T), open(os.path.join(out, 'timeline.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

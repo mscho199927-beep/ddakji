@@ -1,13 +1,7 @@
-# 시연 영상의 음성을 합성해 Release demo 에 올린다. 대사(tools/demo/script.json)나 voice.py 를 고치면 다시 돈다.
+# 시연 영상의 음성을 합성해 Release demo 에 올린다. 대사(tools/demo/script.json)의 묶음마다 네 번씩 읽히고, 쓸 것을 takes.json 에 적는다. 손으로만 돌린다.
 name: demo-voice
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "tools/demo/script.json"
-      - "tools/demo/voice.py"
-      - ".github/workflows/demo-voice.yml"
 permissions:
   contents: write
 defaults:
@@ -16,19 +10,12 @@ defaults:
 jobs:
   voice:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { engine: qwen, seed: 7 }
-          - { engine: qwen, seed: 21 }
-          - { engine: qwen, seed: 42 }
-          - { engine: qwen, seed: 77 }
-          - { engine: qwen, seed: 101 }
-          - { engine: qwen, seed: 202 }
-          - { engine: qwen, seed: 303 }
-          - { engine: qwen, seed: 404 }
+        take: [a, b, c, d]
+        how: [u1, u2, u3, c1]
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -37,11 +24,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: |
-          pip install -q soundfile numpy faster-whisper
-          if [ "${{ matrix.engine }}" = qwen ]; then pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu; pip install -q qwen-tts; else pip install -q supertonic; fi
-      - run: python tools/demo/voice.py ${{ matrix.engine }} ${{ matrix.seed }} out
+          pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q soundfile numpy faster-whisper voxcpm 'torchcodec<0.8'
+          curl -sSfL -o ref.wav "https://raw.githubusercontent.com/${{ github.repository }}/media/voice-g.wav"
+      - run: python tools/demo/voice.py ${{ matrix.take }} ${{ matrix.how }} ref.wav out
       - run: |
-          name=voice-${{ matrix.engine }}-${{ matrix.seed }}.zip
-          (cd out && zip -q "../$name" *)
-          gh release view demo >/dev/null 2>&1 || gh release create demo --title "demo" --notes "시연 영상을 만들 때 쓴 음성과 화면 녹화" || true
-          gh release upload demo "$name" --clobber
+          for f in out/*; do mv "$f" "out/say1-$(basename "$f")"; done
+          gh release upload demo out/* --clobber

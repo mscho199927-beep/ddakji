@@ -59,7 +59,7 @@ class Shot:
         os.replace(os.path.join(out, s.name + '.part.mp4'), os.path.join(out, s.name + '.mp4')); marks[s.name] = {'sec': round(s.n / FPS, 3), 'marks': s.marks, 'boxes': s.boxes}
         json.dump(marks, open(os.path.join(out, 'marks.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print(s.name, marks[s.name]['sec'], '초', flush=True)
 
-STORE = '/e/' + quote('오구반점-seoul-jung') + '/'; A = '&' if Q else '?'      # QUERY=?demo=roads 를 주면 지도 자료 없이 시험할 수 있다
+STORE = '/e/' + quote('오구반점-seoul-jung') + '/'      # QUERY=?demo=roads 를 주면 지도 자료 없이 시험할 수 있다
 SPOT1, SPOT2 = [[float(v) for v in os.environ.get(k, d).split(',')] for k, d in (('SPOT1', '8,-27'), ('SPOT2', '29,-25'))]   # 차를 세워 볼 두 자리: 가게에서 동쪽, 북쪽으로 몇 미터
 CAR = "!!document.querySelector('.car:not(.wait)')"
 TAG = "!!document.querySelector('.tagbox .tag')"
@@ -96,9 +96,11 @@ def store(b):                                              # 가게 화면: 차�
     s.js('window.__film.fly({ bearing: -66 }, 5200, true)'); s.roll(5.2); s.end()
 
 def sent(b):                                               # 보내기 -> 받은 사람이 여는 딱지
-    s = Shot(b, 'send'); s.open('/' + Q, "!!document.querySelector('.tk-in[data-hit]')", 6); s.roll(0.6)
+    s = Shot(b, 'send'); s.open('/' + Q, "!!document.querySelector('.tk-in[data-hit]')", 1); s.js('window.__film.live()')
+    s.pg.locator('.tdy-map .chip').first.click(); s.pg.locator('.low-quick .pill').nth(2).click(); s.pg.keyboard.press('Escape'); s.wait(None, 5.5)          # 앞 장면에서 고른 때로 맞춰 두고 찍는다
+    link = s.pg.locator('.tdy-do .act').nth(1).get_attribute('href'); s.roll(0.6)
     s.tap_on(s.pg.locator('.tdy-do .act').nth(1), '보내기'); s.roll(1.4); s.end()
-    s = Shot(b, 'sent'); s.start(STORE + Q + A + 'sent=1&d=2027-01-02T12', CAR, '열기'); s.until("!!document.querySelector('.tk-in[data-hit]')", 9, '딱지'); s.roll(1.4)
+    path = '/e/' + link.split('/e/')[1]; s = Shot(b, 'sent'); s.start(path + ('&' + Q[1:] if Q else ''), CAR, '열기'); s.until("!!document.querySelector('.tk-in[data-hit]')", 9, '딱지'); s.roll(1.4)
     s.tap_on(s.pg.locator('.tk-front .tk-turn'), '뒤집기'); s.rate = 1.35; s.until(GONE, 1.5); s.until(LOT, 9, '주차'); s.rate = 1; s.roll(2.0); s.end()
 
 def list_(b):                                              # 첫 화면 아래: 이번 주 딱지와 원본 링크, AI가 말하지 않은 것
