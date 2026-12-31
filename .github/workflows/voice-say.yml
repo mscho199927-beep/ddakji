@@ -1,0 +1,36 @@
+# 고른 목소리로 시연 영상의 대사를 읽혀 Release demo 에 올린다. 묶음마다 네 번씩 읽히고 나중에 고른다.
+name: voice-say
+on:
+  push:
+    branches: [media]
+    paths:
+      - "say.json"
+      - "voice_say.py"
+      - ".github/workflows/voice-say.yml"
+permissions:
+  contents: write
+jobs:
+  say:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        take: [a, b, c, d]
+        how: [u1, u2, u3, c1]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q soundfile numpy faster-whisper voxcpm 'torchcodec<0.8'
+      - run: python voice_say.py ${{ matrix.take }} ${{ matrix.how }} out
+      - if: always()
+        run: |
+          [ -n "$(ls out 2>/dev/null)" ] || exit 0
+          for f in out/*; do mv "$f" "out/say1-$(basename "$f")"; done
+          gh release upload demo out/* --clobber
