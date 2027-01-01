@@ -80,7 +80,6 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .tdy-map .maplibregl-ctrl-bottom-right { top: calc(var(--map) - 44px); right: auto; bottom: auto; left: 0; }
 .tdy-map .map-zoom { top: 64px; }
 .tdy-map .net { top: calc(var(--map) - 52px); bottom: auto; }
-.tdy-map .net-fail { top: calc(var(--map) - 76px); }
 @media (pointer: fine) { .by-touch { display: none; } }
 /* 지도를 기다리는 동안의 그림: 지도가 늦으면 차가 들어와 서고 딱지가 붙는다 */
 .mm-car { animation: mm-drive 1.5s cubic-bezier(0.3, 0.7, 0.2, 1) 1.6s both; }
@@ -89,10 +88,10 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 @keyframes mm-stick { from { opacity: 0; } to { opacity: 1; } }
 /* 느릴 때와 못 받았을 때 */
 .net { position: absolute; left: 50%; bottom: 42px; z-index: 6; transform: translateX(-50%); padding: 8px 16px; border-radius: 99px; background: rgba(14, 14, 16, 0.82); color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.net-fail { left: 12px; right: 12px; bottom: 36px; transform: none; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 16px; background: #fff; color: var(--sub); box-shadow: 0 1px 6px rgba(14, 14, 16, 0.2); white-space: normal; }
-.net-fail span { flex: 1; }
+.net-fail { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 8px 8px 8px 16px; border-radius: 16px; background: var(--fill); color: var(--sub); font-size: 14px; } /* 지도 그림을 가리지 않게 딱지 아래에 둔다 */
 .net-fail b { display: block; color: var(--ink); }
-.net[hidden], .map-ui[hidden] { display: none; }
+.net-fail .pill { flex: none; background: #fff; }
+.net[hidden], .net-fail[hidden], .map-ui[hidden] { display: none; }
 
 /* ---- 딱지 한 장 ----
    종이 딱지처럼 통째로 노랗고, 넘기면 통째로 초록이 된다. 왼쪽은 떼어 내는 조각(값), 오른쪽은 이유. [딱지 넘기기]를 누르거나 휴대폰을 탁 내려치면 넘어간다. */
@@ -240,7 +239,6 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 @media (max-width: 359px) {
   .page-store { --map: 232px; } /* 딱지 전체가 아래의 단추 줄 위에 들어오게 */
   .tdy-do, .got-do { grid-template-columns: 1fr 88px; }
-  .tdy-map .net-fail { top: calc(var(--map) - 96px); }
   .tk-foot i { display: none; } /* "허공에 쳐서 넘기기"를 "탁 쳐서 넘기기"로 */
   .tk-ask::before { content: '탁\00a0'; }
   .tk-turn span { padding: 0 8px; }

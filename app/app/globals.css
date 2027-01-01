@@ -173,7 +173,7 @@ details.fold > .rows .row:last-child { border-bottom: 0; }
 /* 지도 위의 표식 */
 .mk { z-index: 2; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 4px; border-radius: 99px; background: #fff; font-size: 12px; font-weight: 800; box-shadow: 0 1px 3px rgba(14, 14, 16, 0.2); white-space: nowrap; cursor: pointer; }
 .mk i { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--zone); color: #fff; }
-.mk-lot i { background: var(--lot); font-style: normal; font-size: 12px; font-weight: 800; }
+.mk-lot i { background: var(--turned); color: var(--ink); font-style: normal; font-size: 12px; font-weight: 800; }
 .mk-store { z-index: 3; height: 32px; padding: 0 12px; background: var(--ink); color: #fff; font-size: 14px; cursor: default; }
 .mk-pin { width: 18px; height: 18px; padding: 0; border-radius: 50%; background: var(--ink); border: 3px solid #fff; }
 .mk { transition: opacity 0.14s; }
@@ -211,7 +211,9 @@ details.fold > .rows .row:last-child { border-bottom: 0; }
 .tag-chip span { display: flex; flex-direction: column; }
 .tag-chip small { font-size: 12px; color: var(--dim); font-weight: 600; }
 .tag-chip b { font-size: 14px; }
-.tag-chip.one { height: 40px; }
+.tag-chip.one { height: 36px; padding: 0 12px 0 4px; gap: 4px; }
+.tag-chip.is-lot { background: var(--turned); } /* 댈 주차장의 이름표. 넘긴 딱지와 같은 초록이라 지도 위의 흰 단추와 헷갈리지 않는다 */
+.tag-chip.is-lot i { background: #fff; color: var(--ink); font-size: 14px; }
 .tag-chip.is-ok i { background: var(--turned); color: var(--ink); }
 .tag-chip.is-info i { background: var(--maybe); color: var(--ink); }
 .tag-chip i u.bar { display: block; width: 16px; height: 3.4px; border-radius: 2px; background: var(--curb); }
@@ -243,6 +245,7 @@ select.pill { appearance: none; border: 0; padding-right: 32px; background: var(
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .map.maplibregl-map { font-family: inherit; }                                  /* 지도 라이브러리의 기본 글꼴 대신, 지도 위의 딱지와 금액도 같은 글꼴로 */
 .maplibregl-ctrl-attrib { font-size: 12px; }
+.maplibregl-ctrl-attrib-button { opacity: 0.5; } /* 지도 출처를 펴는 표시. 가게 표식으로 보이지 않게 옅게 둔다 */
 .maplibregl-cooperative-gesture-screen { font-family: inherit; font-size: 16px; font-weight: 600; background: rgba(14, 14, 16, 0.55); padding: 20px; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {

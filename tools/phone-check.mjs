@@ -103,12 +103,14 @@ check('모은 딱지가 [내 딱지] 화면에 가게 이름과 함께 있기', 
 const hood = site.regions.find(r => r.slug === 'seoul-jung'), picks = JSON.parse(readFileSync(join(ROOT, 'app', 'out', 'data', 'today.json'), 'utf8')).hoods[hood.slug].map(x => site.stores[x].name);
 await page.goto(SITE + `/r/${hood.slug}/`, { waitUntil: 'load' }); await page.locator('.hood').click(); await page.waitForTimeout(200);
 await page.goto(SITE + '/', { waitUntil: 'load' }); await page.waitForFunction(() => /의 오늘 딱지예요/.test(document.querySelector('.tdy-sub')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => undefined);
-check('동네를 고르면 첫 화면에 그 동네의 오늘 딱지가 붙기', (await text('.tdy-sub')).includes('중구의 오늘 딱지예요') && picks.includes((await text('.tdy-h')).replace(/^AI가 추천한 /, '').split('\n')[0].trim()));
+check('동네를 고르면 첫 화면에 그 동네의 오늘 딱지가 붙기', (await text('.tdy-sub')).includes('중구의 오늘 딱지예요') && picks.includes((await text('.tdy-h')).replace(/^AI가 추천한 /, '').split('\n')[0].replace(/ 앞에$/, '').trim()));
 await page.evaluate(() => localStorage.clear());
 await page.goto(SITE + '/?demo=nomap', { waitUntil: 'load' }); await page.waitForTimeout(900);
 check('지도를 못 받았을 때 안내와 [다시 불러오기]', (await text('.net-fail')).includes('지도를 불러오지 못했어요') && await page.locator('.net-fail .pill').isVisible() && await page.locator('.tk-front').isVisible());
 await page.goto(SITE + '/?demo=stale', { waitUntil: 'load' }); await page.waitForTimeout(600);
-check('새 측정을 못 받았을 때 지난 답을 보여 준다고 알리기', await page.locator('.old').isVisible() && (await text('.old')).includes('새 측정을 아직 받지 못했어요'));
+check('새 측정을 못 받았을 때 지난 답을 보여 준다고 알리기', await page.locator('.old:not([hidden])').count() === 1 && (await text('.old:not([hidden])')).includes('새 측정을 아직 받지 못했어요'));
+await page.goto(SITE + '/?e=' + encodeURIComponent('없는가게-seoul-jung'), { waitUntil: 'load' }); await page.locator('.old:not([hidden])').waitFor({ timeout: 15000 }).catch(() => undefined);
+check('이번 주 자료에 없는 가게로 열면 알리고 오늘의 가게를 보여 주기', (await text('.old:not([hidden])')).includes('찾지 못했어요') && (await text('.tdy-h')).includes(one.name));
 await page.goto(SITE + '/search/?q=' + encodeURIComponent('없는가게이름'), { waitUntil: 'load' });
 await page.waitForFunction(() => /찾지 못했어요/.test(document.querySelector('.results')?.textContent ?? ''), null, { timeout: 20000 }).catch(() => undefined);
 check('못 찾았을 때 안내', (await text('.results')).includes('찾지 못했어요'));

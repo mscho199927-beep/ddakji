@@ -16,7 +16,7 @@ import { sendTicket } from '@/lib/send';
 import type { Hoods } from '@/lib/site';
 import { loadAiStore, loadPath } from '@/lib/storeData';
 import { useAppoint } from '@/lib/useAppoint';
-import { askLine } from '@/lib/verdict';
+import { askLines } from '@/lib/verdict';
 import { useAround } from '@/lib/useAround';
 import { condAt, dayText, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
 import BigTicket from './BigTicket';
@@ -39,6 +39,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
   const [ready, setReady] = useState(false);
   const [slow, setSlow] = useState(false);
   const [fail, setFail] = useState(false);
+  const [gone, setGone] = useState(false);                                                // 담아 둔 가게나 주소로 연 가게를 이번 주 자료에서 못 찾아, 오늘의 가게로 여는 중인가
   const [old, setOld] = useState(false);                                                  // GenRank.com API가 응답하지 않거나 새 측정이 늦어, 받아 둔 지난 답을 보여 주는 중인가
   const [turn, setTurn] = useState(0);                                                    // 지도를 다시 부른 횟수
   const [tilt, setTilt] = useState(false);
@@ -55,8 +56,8 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
   useEffect(() => {
     setBase(getCond()); setMany(getWon().length);
     const slug = new URLSearchParams(location.search).get('e'), day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), next = slug ? null : nextVisit(getStores(), day), hood = slug || next ? undefined : getRegions()[0];
-    if (slug) loadAiStore(slug).then(setGuest).catch(() => undefined);
-    if (next) loadPath(next.path).then(d => { if (!d) return; setMine({ data: d, day: next.day }); if (next.day) setWhen({ day: next.day, hour: next.hour ?? 19 }); }).catch(() => undefined);
+    if (slug) loadAiStore(slug).then(d => (d ? setGuest(d) : setGone(true))).catch(() => setGone(true));
+    if (next) loadPath(next.path).then(d => { if (!d) { setGone(true); return; } setMine({ data: d, day: next.day }); if (next.day) setWhen({ day: next.day, hour: next.hour ?? 19 }); }).catch(() => setGone(true));
     if (hood) siteJson<Hoods>('today.json').then(t => {                                    // 사흘치 가운데 오늘 것
       const list = t.hoods[hood.slug], one = list?.[Math.min(Math.max(Math.round((Date.parse(day) - Date.parse(t.day)) / 86400000), 0), list.length - 1)];
       return one ? loadAiStore(one) : null;
@@ -101,10 +102,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
   };
 
   const near = !!mine?.hood && !other && !guest, own = !!mine && !mine.hood && !other && !guest;
-  const head: [string, string] = [
-    own ? `${mine!.day ? `${dayText(mine!.day, today)} 가는` : '담아 둔'} ${cur.name}` : `AI가 추천한 ${cur.name}`,
-    askLine(v),
-  ];
+  const head = askLines(own ? `${mine!.day ? `${dayText(mine!.day, today)} 가는` : '담아 둔'} ${cur.name}` : `AI가 추천한 ${cur.name}`, v);
   return (
     <section className="tdy" aria-label={own ? '내 약속의 딱지' : near ? '우리 동네의 오늘 딱지' : '오늘의 딱지'}>
       <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
@@ -121,11 +119,12 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
         <div className="map-ui l"><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(when, today)}</button></div>
         <div className="map-ui r" hidden={!ready || fail}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name={tilt ? 'flat' : 'cube'} size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
         <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
-        <div className="net net-fail" role="alert" hidden={!fail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>
       </div>
       <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} /></div>
       </div>
+      <div className="net-fail" role="alert" hidden={!fail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>
       <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : many > 0 ? <><Link href="/saved/">내 딱지 {many}장</Link> · 내일은 새 딱지가 붙어요</> : '넘기면 댈 곳이 나와요. 내일은 새 딱지가 붙어요'}</p>
+      <p className="old" role="status" hidden={!gone}>{SAY.gone}</p>
       {data.ai && <p className="old" role="status" hidden={!old}>{SAY.stale(data.ai.week)}</p>}
 
       <div className="tdy-do">

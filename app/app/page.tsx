@@ -1,5 +1,5 @@
 // 첫 화면. 열자마자 답 하나가 나온다: AI가 추천한 가게 한 곳과, 그 앞에 차를 대면 붙는 딱지.
-//   위에서부터 오늘의 딱지, 내 가게를 넣는 칸 하나, AI가 이번 주에 말하지 않은 딱지 값, 그 근거, 다시 열 때.
+//   위에서부터 오늘의 딱지, 내 가게를 넣는 칸 하나, 이번 주 딱지 값, 그 근거, 다시 열 때.
 //   판정과 원본 링크, 근거는 모두 빌드 때 HTML에 들어간다. 지도는 그 뒤에 얹는다. 자세한 근거는 접어 두고 누를 때만 편다.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -56,7 +56,7 @@ export default function Home() {
       </section>
 
       <section className="wk">
-        <h2 className="h-sec">AI가 이번 주에 말하지 않은 딱지 값</h2>
+        <h2 className="h-sec">이번 주 딱지 값</h2>
         {bill && <p className="wk-sum"><small>많게는</small>{bigWon(bill.most)}</p>}
         <p className="sub">AI {f.models.length}곳이 추천한 가게 {n(f.near)}곳 앞에 한 번씩 세웠을 때예요.{gap !== 0 && ` 지난주보다 ${bigWon(Math.abs(gap))} ${gap > 0 ? '늘었어요' : '줄었어요'}.`}</p>
         <Sum week={d.week} />

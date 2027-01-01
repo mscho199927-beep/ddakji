@@ -1,6 +1,7 @@
 'use client';
 // 가게 둘레의 지도.
-// 금지 구역은 길가에 붙은 빨간 띠로 그린다(횡단보도는 길을 가로지르는 줄무늬). 입체에서는 가게 둘레의 것만 금액만큼 솟는다(1만 원에 0.4m).
+// 금지 구역은 길가에 붙은 빨간 띠로 그린다(횡단보도는 길을 가로지르는 줄무늬).
+// 선 차와 가게 둘레만 또렷하고 먼 곳은 옅어진다. 사람이 지도를 옮기거나 키우면 옅은 막을 걷어 모두 또렷하게 보여 준다.
 // 입체에서는 선 차에서 가게를 바라보게 지도를 돌리고, 가게와 차 둘레의 건물은 낮게 눌러 둘을 가리지 않는다. 가게가 든 건물은 따로 칠한다.
 // 차는 누른 곳까지 길을 따라 달려 그쪽 길가에 붙어 선다. 달리는 동안에는 아무것도 붙지 않고, 선 뒤에 그 자리의 값이 차 위에 붙는다.
 // 금액 말풍선은 평소에는 숨기고, 선 차 가까이의 구역과 마우스를 올린 구역에만 붙인다.
@@ -39,8 +40,7 @@ type Props = {
   onReady?: () => void; onFail?: () => void;
 };
 
-const M_PER_10K = 0.4;                    // 솟는 높이: 1만 원에 0.4m. 8만 원이면 3.2m라 길과 건물을 가리지 않는다
-const WALL_NEAR = 45;                     // 가게에서 이만큼(m) 안에 있는 구역만 세운다. 먼 것은 바닥에 둔다
+const VEIL = { clear: 26, fade: 40, steps: 9, dim: 0.085 };   // 가게와 차에서 clear(m)까지는 그대로, 거기서 fade(m)에 걸쳐 옅어진다. 흰 막 steps장을 겹친다
 const CHIPS = 56, MARK_H = 32;            // 지도 위쪽의 단추가 차지하는 높이, 선 차 곁에 붙는 까닭 표시의 높이(px)
 const CLEAR = 20;                         // 입체에서 가게와 차에서 이만큼(m) 안에 있는 건물은 낮게 누른다
 const FLAT = 5, THREE = 10;               // 지도 자료는 높이를 모르는 건물에 5m를 적어 둔다. 납작하게 보이지 않게 3층쯤(10m)으로 그린다
@@ -57,7 +57,7 @@ const TIP_NEAR = 32;                      // 선 차에서 이만큼 안에 있�
 const LINE_REACH = 6.5;                   // 차를 세운 길가에서 이만큼 안에 나란히 있는 황색선을 그 자리의 선으로 본다. 그린 길의 폭이 어림이라 넉넉히 잡는다
 const LINE_DATA = 150;                    // 이만큼 안에 황색선이 하나라도 있으면 그 둘레는 황색선 자료가 있는 곳으로 본다
 const BIG = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'];                                   // 걷는 길을 보여 줄 때도 이름을 남기는 큰길
-const C = { land: '#ECEEF1', road: '#FFFFFF', edge: '#D9DCE1', roof: '#FBFCFD', block: '#DCE1E8', wall: '#D3D7DD', water: '#D8E3EE', green: '#E1EAE2', zone: '#F23F3A', zoneEdge: '#D92D20', lot: '#06B85C', lotFill: '#BFEBD2', lotInk: '#087F47', car: '#2F6BFF', shop: '#C3CAD4', shopTop: '#9DA9B9', text: '#6B7078', curb: '#FFC400', curbEdge: '#A87400' };
+const C = { land: '#ECEEF1', road: '#FFFFFF', edge: '#D9DCE1', roof: '#FBFCFD', block: '#DCE1E8', haze: '#F1F3F6', wall: '#D3D7DD', water: '#D8E3EE', green: '#E1EAE2', zone: '#F23F3A', zoneEdge: '#D92D20', lot: '#06B85C', lotFill: '#BFEBD2', lotInk: '#087F47', car: '#2F6BFF', shop: '#C3CAD4', shopTop: '#9DA9B9', text: '#6B7078', curb: '#FFC400', curbEdge: '#A87400' };
 const TICKET = 'M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z';
 // 위에서 본 차. 머리가 위(북쪽)를 본다. 크기는 CSS가 정한다.
 const CAR = '<svg viewBox="0 0 28 52" aria-hidden="true">'
@@ -94,7 +94,7 @@ function style(lat: number): StyleSpecification {
   const drive = ['in', ['get', 'class'], ['literal', [...DRIVE]]] as never;
   return {
     version: 8,
-    light: { anchor: 'viewport', color: '#FFFFFF', intensity: 0.21, position: [1.25, 220, 38] },      // 벽이 짙은 회색으로 죽지 않게 빛을 고르게 준다
+    light: { anchor: 'viewport', color: '#FFFFFF', intensity: 0.17, position: [1.25, 220, 38] },      // 벽이 짙은 회색으로 죽지 않게 빛을 고르게 준다
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: { ofm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
     layers: [
@@ -106,7 +106,7 @@ function style(lat: number): StyleSpecification {
       { id: 'road', type: 'line', source: 'ofm', 'source-layer': 'transportation', filter: drive, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': C.road, 'line-width': width(0) } },
       { id: 'bldg', type: 'fill', source: 'ofm', 'source-layer': 'building', paint: { 'fill-color': C.roof, 'fill-outline-color': C.wall } },
       { id: 'bldg-3d', type: 'fill-extrusion', source: 'ofm', 'source-layer': 'building', layout: { visibility: 'none' },
-        paint: { 'fill-extrusion-color': C.block, 'fill-extrusion-height': tall('render_height', 7, []), 'fill-extrusion-base': tall('render_min_height', 0, []), 'fill-extrusion-vertical-gradient': true } },
+        paint: { 'fill-extrusion-color': C.block, 'fill-extrusion-height': tall('render_height', 7, []), 'fill-extrusion-base': tall('render_min_height', 0, []), 'fill-extrusion-vertical-gradient': false } },
       { id: 'road-name', type: 'symbol', source: 'ofm', 'source-layer': 'transportation_name', layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name:ko'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-padding': 8, 'symbol-spacing': 150 },
         paint: { 'text-color': C.text, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4 } },
     ],
@@ -277,14 +277,16 @@ export default function DoorMap(props: Props) {
     const s = st.current, map = s.map, mark = s.marks.find(m => m.getElement().classList.contains('mk-store'));
     if (!map || !mark || !s.pos || !s.car || s.moving) return;
     const node = mark.getElement(), w = node.offsetWidth, h = node.offsetHeight, p = map.project(now.current.center), c = map.project(s.pos), r = s.car.getElement().offsetWidth * 0.42;
-    const hits = (top: number) => Math.abs(p.x - c.x) < w / 2 + r && c.y + r > top && c.y - r < top + h;
-    const f = map.getContainer().getBoundingClientRect(), covered = (top: number) => chipsOf(map).some(q => p.x + w / 2 > q.left - f.left && p.x - w / 2 < q.right - f.left && top < q.bottom - f.top && top + h > q.top - f.top);
+    const hits = (top: number, dx = 0) => Math.abs(p.x + dx - c.x) < w / 2 + r && c.y + r > top && c.y - r < top + h;
+    const f = map.getContainer().getBoundingClientRect(), covered = (top: number, dx = 0) => p.x + dx - w / 2 < 4 || p.x + dx + w / 2 > f.width - 4 || chipsOf(map).some(q => p.x + dx + w / 2 > q.left - f.left && p.x + dx - w / 2 < q.right - f.left && top < q.bottom - f.top && top + h > q.top - f.top);
     const roof = s.solid && s.shop ? Math.round(s.shop * ppmAt(now.current.center[1], map.getZoom()) * Math.sin((map.getPitch() * Math.PI) / 180)) : 0, top = 10 + roof;       // 입체에서는 점과 이름표를 가게가 든 건물의 지붕 위에 띄운다
     const dot = s.marks.find(m => m.getElement().classList.contains('mk-dot')); if (dot && dot.getOffset().y !== -roof) dot.setOffset([0, -roof]);
     const up = [top, 10].find(t => !covered(p.y - t - h) && (s.solid || !hits(p.y - t - h)));                                // 단추에 가리지 않는 위쪽, 없으면 아래쪽, 둘 다 차에 가리면 차보다 위
-    if (s.way.length && !hits(p.y + 10) && onWay(map, p.x - w / 2, p.y + 10, w, h) < onWay(map, p.x - w / 2, p.y - 10 - h, w, h)) { if (mark.getOffset().y !== 10 + h) mark.setOffset([0, 10 + h]); return; }      // 걷는 길이 위에서 들어오면 이름표를 아래에
+    if (s.way.length && !hits(p.y + 10) && onWay(map, p.x - w / 2, p.y + 10, w, h) < onWay(map, p.x - w / 2, p.y - 10 - h, w, h)) { if (mark.getOffset().y !== 10 + h || mark.getOffset().x) mark.setOffset([0, 10 + h]); return; }      // 걷는 길이 위에서 들어오면 이름표를 아래에
+    const aside = Math.ceil(w / 2 + r + 2 - Math.abs(p.x - c.x)) * (p.x < c.x ? -1 : 1);                                    // 차에 닿으면 멀리 띄우지 않고 차의 반대쪽으로 조금 비켜 점 가까이에 둔다
+    if (up === undefined && !s.solid && Math.abs(aside) <= w / 2 - 8) for (const t of [-10, 10 + h]) if (!hits(p.y + t - h, aside) && !covered(p.y + t - h, aside)) { const o = mark.getOffset(); if (o.x !== aside || o.y !== t) mark.setOffset([aside, t]); return; }
     const y = up !== undefined ? -up : !hits(p.y + 10) ? 10 + h : !hits(p.y - 10 - h) ? -10 : Math.min(-10, Math.round(c.y - r - 4 - p.y));
-    if (mark.getOffset().y !== y) mark.setOffset([0, y]);
+    if (mark.getOffset().y !== y || mark.getOffset().x) mark.setOffset([0, y]);
   }
   // 차 위에 붙는 것이 가게 표식을 가리면 차 아래에 붙인다. 그래도 가린 말풍선은 숨겨 둔다. 다음 그림을 그리기 직전에 한 번만 잰다.
   function dodge() {
@@ -468,7 +470,6 @@ export default function DoorMap(props: Props) {
     const s = st.current, map = s.map, j = lot ? now.current.lots.findIndex(l => meters(l.p, lot.p) < 1) : -1; if (!map || !s.ready || s.only === j) return;
     s.only = j;
     for (const id of ['zone-fill', 'zone-line', 'bars', 'school-line', 'curb-edge', 'curb-solid', 'curb-dash-edge', 'curb-dash']) map.setLayoutProperty(id, 'visibility', lot ? 'none' : 'visible');
-    map.setLayoutProperty('zone-3d', 'visibility', lot || !s.solid ? 'none' : 'visible');
     for (const id of ['lot-fill', 'lot-line', 'lot-bays', 'lane-fill', 'lot-p']) map.setFilter(id, lot ? ['==', ['get', 'i'], j] : null);
     map.setFilter('road-name', lot ? ['in', ['get', 'class'], ['literal', BIG]] : null);
   }
@@ -480,11 +481,23 @@ export default function DoorMap(props: Props) {
   // 처음 보이는 범위의 배율. 입체로 일어서면 먼 곳까지 보이므로 그만큼 다가간다
   const fitZoom = () => { const { center } = now.current; return st.current.map?.cameraForBounds([offset(center, -view(), -view()), offset(center, view(), view())], { bearing: 0 })?.zoom ?? 17.4; };
   const closer = (pitch: number) => 0.45 * Math.min(1, pitch / 42);
-  // 입체에서 가게와 선 차 둘레의 건물을 낮게 누른다
+  // 가게와 선 차의 둘레만 또렷하게 두고 먼 곳을 옅게 한다. 가운데가 뚫린 흰 막을 여러 장 겹쳐 서서히 옅어진다. 사람이 지도를 옮기거나 키우면 걷는다
+  function veil(on: boolean) {
+    const s = st.current, map = s.map; if (!map || !s.ready || now.current.free) return;
+    const show = on && s.homed && !!s.pos && s.only < 0;
+    if (show) {
+      const [x, y] = xy(s.pos!), mid = ll([x / 2, y / 2]), r = Math.hypot(x, y) / 2 + VEIL.clear, far = ([[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]] as XY[]).map(([a, b]) => offset(mid, a * 1200, b * 1200));
+      data('veil', FC(Array.from({ length: VEIL.steps }, (_, i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [far, circle(mid, r + (VEIL.fade * i) / VEIL.steps, 64)] }, properties: {} }))));
+    }
+    map.setPaintProperty('veil', 'fill-opacity', show ? VEIL.dim : 0);
+  }
+  const roamed = () => { st.current.homed = false; veil(false); };
+  // 입체에서 가게와 선 차 둘레의 건물을 낮게 누르고, 먼 건물은 옅게 칠한다
   function clearing() {
     const s = st.current, map = s.map; if (!map || !s.ready) return;
     const at = [now.current.center, ...(s.pos ? [s.pos] : [])];
     map.setPaintProperty('bldg-3d', 'fill-extrusion-height', tall('render_height', 7, at)); map.setPaintProperty('bldg-3d', 'fill-extrusion-base', tall('render_min_height', 0, at));
+    map.setPaintProperty('bldg-3d', 'fill-extrusion-color', ['interpolate', ['linear'], ['distance', { type: 'MultiPoint', coordinates: at }], 25, C.block, 110, C.haze] as never);
   }
   // 가게가 든 건물을 받은 타일에서 찾아 따로 칠한다: 가게 자리를 품은 건물, 없으면 8m 안에서 가장 가까운 건물
   function paintShop() {
@@ -504,6 +517,7 @@ export default function DoorMap(props: Props) {
         if (d <= 8 && (!best || d < best.d)) best = { ring, d, h: Number(f.properties?.render_height) || FLAT };
       }
     }
+    data('plot', best || !map.areTilesLoaded() ? FC([]) : FC([poly(circle(now.current.center, 9, 48), {})]));                  // 건물 모양이 지도에 없는 가게는 자리에 옅은 원을 깐다
     if (!best) return;
     s.shop = best.h <= FLAT ? THREE : Math.max(7, Math.min(14, best.h)); const pts = best.ring.map(xy), cx = pts.reduce((n, p) => n + p[0], 0) / pts.length, cy = pts.reduce((n, p) => n + p[1], 0) / pts.length;
     const ring = pts.map(([x, y]) => { const d = Math.hypot(x - cx, y - cy) || 1; return ll([x + ((x - cx) / d) * 0.4, y + ((y - cy) / d) * 0.4]); });       // 같은 자리의 벽 둘이 겹쳐 얼룩지지 않게 40cm 크게 그린다
@@ -512,8 +526,8 @@ export default function DoorMap(props: Props) {
   // 차가 떠날 때: 붙어 있던 것을 뗀다
   function leave() {
     const s = st.current;
-    const was = s.onZone; s.moving = true; s.onZone = -1; if (was >= 0) drawZones();
-    showTag(null); clearTips(); s.way = []; data('walk', FC([]));
+    s.moving = true; s.onZone = -1;
+    showTag(null); clearTips(); s.way = []; data('walk', FC([])); veil(false);
     s.car?.getElement().classList.add('used');
   }
   // 차가 섰을 때: 그 자리의 값을 붙이고, 가까운 구역의 금액을 보여 주고, 바깥에 알린다
@@ -521,10 +535,10 @@ export default function DoorMap(props: Props) {
     const s = st.current; if (!s.pos || !s.ready) return;
     s.moving = false;
     const here = hit(s.pos), sentTo = s.lotAt && now.current.lots.find(l => meters(l.p, s.lotAt!) < 1), h: Hit = sentTo ? { zone: null, lot: sentTo, i: -1, line: 0, lined: here.lined } : here;
-    if (s.onZone !== h.i || s.solid) { s.onZone = h.i; drawZones(); }
+    s.onZone = h.i;
     showTag(h); showTips(h);
     s.way = h.lot ? smooth(walkWay(h.lot.p), 4).map(ll) : [];
-    data('walk', s.way.length ? FC([lineOf(s.way)]) : FC([])); quiet(h.lot);
+    data('walk', s.way.length ? FC([lineOf(s.way)]) : FC([])); quiet(h.lot); veil(!h.lot);
     if (s.solid) clearing();
     if (say && s.touched) now.current.onCar?.({ at: s.pos, zone: h.zone, lot: h.lot, line: h.line, when: h.when, lined: h.lined });
     dodge();
@@ -628,8 +642,8 @@ export default function DoorMap(props: Props) {
   }
   function show3d(on: boolean) {
     const s = st.current, map = s.map; if (!map || !s.ready) return;
-    if (on) { clearing(); drawZones(); }
-    for (const id of ['bldg-3d', 'shop-3d', 'zone-3d', 'car-3d', 'car-pad']) map.setLayoutProperty(id, 'visibility', on && !(id === 'zone-3d' && s.only >= 0) ? 'visible' : 'none');
+    if (on) clearing();
+    for (const id of ['bldg-3d', 'shop-3d', 'car-3d', 'car-pad']) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     for (const id of ['bldg', 'shop-fill', 'road-name']) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');      // 누운 길 이름은 일으킨 건물 위에 겹쳐 읽히지 않는다
     s.solid = on;
     s.car?.getElement().classList.toggle('solid', on);
@@ -662,13 +676,13 @@ export default function DoorMap(props: Props) {
   }
   function drawZones() {
     const s = st.current, map = s.map; if (!map || !s.ready) return;
-    const { zones, lots, cond } = now.current;
+    const { zones, lots } = now.current;
     const sure: unknown[] = [], bars: unknown[] = [], school: unknown[] = [];
     zones.forEach((z, i) => {
       if (!ONE_MINUTE.includes(z.k)) { school.push(poly(circle(z.p, RADIUS[z.k], 48), {})); return; }
-      const b = s.bands[i], h = i === s.onZone || Math.hypot(...xy(z.p)) > WALL_NEAR || (s.pos && b && Math.hypot(b.mid[0] - xy(s.pos)[0], b.mid[1] - xy(s.pos)[1]) < 14) ? 0.3 : amount(z.k, cond) * M_PER_10K;      // 차가 선 구역과 그 곁, 먼 구역은 눕혀 둔다. 솟은 채로 두면 입체에서 차와 길을 가린다
-      if (!b) { if (s.locked && !s.roads.length) sure.push(poly(circle(z.p, RADIUS[z.k], 32), { i, h, o: 0.55 })); return; }   // 길가에 닿지 않는 시설(길 한가운데, 건물 안)은 그리지 않는다. 길을 하나도 못 받았을 때만 원으로 그린다
-      for (const strip of b.strips) sure.push(poly(strip.poly.map(ll), { i, h, o: z.k === 'cross' ? 0.5 : 0.92 }));
+      const b = s.bands[i];
+      if (!b) { if (s.locked && !s.roads.length) sure.push(poly(circle(z.p, RADIUS[z.k], 32), { i, o: 0.55 })); return; }   // 길가에 닿지 않는 시설(길 한가운데, 건물 안)은 그리지 않는다. 길을 하나도 못 받았을 때만 원으로 그린다
+      for (const strip of b.strips) sure.push(poly(strip.poly.map(ll), { i, o: z.k === 'cross' ? 0.5 : 0.92 }));
       for (const bar of b.bars) bars.push(poly(bar.map(ll), {}));
     });
     data('zones', FC(sure)); data('bars', FC(bars)); data('school', FC(school));
@@ -702,7 +716,7 @@ export default function DoorMap(props: Props) {
   // 차가 화면 안에 있으면 차를 가운데 두고 키우고 줄인다
   function zoomBy(d: number) {
     const s = st.current, map = s.map; if (!map) return;
-    s.homed = false;
+    roamed();
     const p = s.pos ? map.project(s.pos) : null, c = map.getContainer();
     const around = s.pos && p && p.x > 0 && p.x < c.clientWidth && p.y > 0 && p.y < c.clientHeight ? s.pos : undefined;
     map.easeTo({ zoom: map.getZoom() + d, around, duration: reduced() ? 0 : 220 });
@@ -717,6 +731,7 @@ export default function DoorMap(props: Props) {
   function home() {
     const map = st.current.map; if (!map) return;
     st.current.homed = true;
+    if (!st.current.moving) veil(true);
     const { tilt } = now.current;
     map.easeTo({ center: focus(), zoom: fitZoom() + closer(tilt ? 50 : 0), pitch: tilt ? 50 : 0, bearing: tilt ? facing() : 0, duration: reduced() ? 0 : 400 });
   }
@@ -768,8 +783,8 @@ export default function DoorMap(props: Props) {
         if (!free) {
           roam(); fit();
           map.on('resize', () => { if (s.homed) fit(); });
-          map.on('dragstart', () => { s.homed = false; });
-          map.on('zoomstart', e => { if ((e as { originalEvent?: Event }).originalEvent) s.homed = false; });
+          map.on('dragstart', roamed);
+          map.on('zoomstart', e => { if ((e as { originalEvent?: Event }).originalEvent) roamed(); });
         }
         // 차를 처음 세워 두는 자리: 가게에서 가장 가까운 길의 가게 쪽 길가. 읽는 값은 가게의 것 그대로다.
         const parkAtShop = () => {
@@ -808,7 +823,7 @@ export default function DoorMap(props: Props) {
         map.on('load', () => {
           if (dead) return;
           const none = FC([]) as never;
-          for (const id of ['zones', 'bars', 'school', 'lots', 'bays', 'lanes', 'lotp', 'car', 'pad', 'nav', 'walk', 'curbs', 'shop', 'hold']) map.addSource(id, { type: 'geojson', data: none });
+          for (const id of ['zones', 'bars', 'school', 'lots', 'bays', 'lanes', 'lotp', 'car', 'pad', 'nav', 'walk', 'curbs', 'shop', 'plot', 'veil', 'hold']) map.addSource(id, { type: 'geojson', data: none });
           // 황색선: 실선은 이어진 선, 점선은 끊어진 선. 길가의 띠와 주차장보다 아래에 둔다.
           // 흰 길 위의 노란 선은 잘 안 보여서 짙은 테두리를 깔고 그 위에 노란 선을 얹는다.
           const curbW = (plus: number, k = 1) => ['interpolate', ['linear'], ['zoom'], 14, 1 * k + plus, 16, 2 * k + plus, 17.5, 3.2 * k + plus, 19, 5 * k + plus] as never;
@@ -823,6 +838,8 @@ export default function DoorMap(props: Props) {
           map.addLayer({ id: 'school-line', type: 'line', source: 'school', paint: { 'line-color': C.zone, 'line-opacity': 0.5, 'line-width': 1.2, 'line-dasharray': [2, 3] } }, 'bldg-3d');
           map.addLayer({ id: 'zone-fill', type: 'fill', source: 'zones', paint: { 'fill-color': C.zone, 'fill-opacity': ['get', 'o'] } }, 'bldg-3d');
           map.addLayer({ id: 'zone-line', type: 'line', source: 'zones', paint: { 'line-color': C.zoneEdge, 'line-width': 1 } }, 'bldg-3d');
+          map.addLayer({ id: 'veil', type: 'fill', source: 'veil', paint: { 'fill-color': '#FFFFFF', 'fill-opacity': 0, 'fill-antialias': false } }, 'bldg-3d');
+          map.addLayer({ id: 'plot', type: 'fill', source: 'plot', paint: { 'fill-color': C.shop, 'fill-opacity': 0.6, 'fill-antialias': false } }, 'curb-edge');
           map.addLayer({ id: 'shop-fill', type: 'fill', source: 'shop', paint: { 'fill-color': C.shop } }, 'curb-edge');                                     // 가게가 든 건물
           map.addLayer({ id: 'shop-3d', type: 'fill-extrusion', source: 'shop', layout: { visibility: 'none' }, paint: { 'fill-extrusion-color': C.shopTop, 'fill-extrusion-height': ['get', 'h'] } }, 'road-name');
           map.addLayer({ id: 'nav-line', type: 'line', source: 'nav', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': C.car, 'line-opacity': 0.55, 'line-width': 4 } }, 'bldg');
@@ -837,7 +854,6 @@ export default function DoorMap(props: Props) {
           map.addLayer({ id: 'walk-line', type: 'line', source: 'walk', layout: way, paint: { 'line-color': C.lot, 'line-width': 5 } });
           map.addLayer({ id: 'lot-p', type: 'symbol', source: 'lotp', layout: { 'text-field': 'P', 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 14, 11, 17, 17, 19, 26], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': C.lotInk, 'text-halo-color': C.lotFill, 'text-halo-width': 1 } });
           map.addLayer({ id: 'hold', type: 'symbol', source: 'hold', layout: { 'icon-image': ['get', 'name'], 'icon-offset': ['get', 'off'], 'icon-allow-overlap': true, 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport', 'icon-padding': 4 } });
-          map.addLayer({ id: 'zone-3d', type: 'fill-extrusion', source: 'zones', layout: { visibility: 'none' }, paint: { 'fill-extrusion-color': C.zone, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.86 } });
           map.addLayer({ id: 'car-3d', type: 'fill-extrusion', source: 'car', layout: { visibility: 'none' }, paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'] } });
           if (demo) {
             const g = [-140, -70, 0, 70, 140], lines: Road[] = [...g.map(v => ({ pts: [[-170, v], [170, v]] as XY[], cls: v === 0 ? 'secondary' : 'minor' })), ...g.map(v => ({ pts: [[v + 22, -170], [v + 22, 170]] as XY[], cls: 'minor' }))];

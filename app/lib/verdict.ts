@@ -10,8 +10,9 @@ export type Verdict = {
   head: [string, string]; why: string; short: string;
   tone: Tone; title: string; rule: string; note: string;          // 딱지에 적는 세 줄: 어떤 자리인가, 규칙, 조건
 };
-// 화면 제목의 둘째 줄: "오구반점 / 앞에 차 대면 딱지 8만 원". 첫 화면과 가게 화면이 함께 쓴다
-export const askLine = (v: Pick<Verdict, 'tone' | 'won'>) => (v.tone === 'fine' ? `앞에 차 대면 딱지 ${v.won}만 원` : v.tone === 'maybe' ? '앞이 어린이 보호구역일 수 있어요' : v.tone === 'none' ? '앞에 금지 구역이 안 보여요' : v.tone === 'ask' ? '위치를 아직 찾지 못했어요' : '앞을 살펴보는 중이에요');
+// 화면 제목 두 줄: "오구반점 앞에 / 차 대면 딱지 8만 원". 첫 화면과 가게 화면이 함께 쓴다. 이름이 길면 "앞에"를 아랫줄로 내려 세 줄이 되지 않게 한다
+const ASK: Record<Exclude<Tone, 'fine'>, string> = { maybe: '앞이 어린이 보호구역일 수 있어요', none: '앞에 금지 구역이 안 보여요', ask: '위치를 아직 찾지 못했어요', wait: '앞을 살펴보는 중이에요' };
+export const askLines = (name: string, v: Pick<Verdict, 'tone' | 'won'>): [string, string] => (v.tone !== 'fine' ? [name, ASK[v.tone]] : [...name].length <= 12 ? [`${name} 앞에`, `차 대면 딱지 ${v.won}만 원`] : [name, `앞에 차 대면 딱지 ${v.won}만 원`]);
 export type Facts = {
   known: boolean; wait: boolean; pos: Pos | null; hit: Hit | null;
   line: CurbKind | 0; when?: string; missing: string[]; cond: Cond;

@@ -18,7 +18,7 @@ import { sendReply, sendTicket } from '@/lib/send';
 import type { StoreLine, StorePage } from '@/lib/site';
 import { LEAF_NAME, type Cand, type Cover } from '@/lib/types';
 import { useAppoint } from '@/lib/useAppoint';
-import { askLine } from '@/lib/verdict';
+import { askLines } from '@/lib/verdict';
 import { KIND_ORDER, useAround } from '@/lib/useAround';
 import { condAt, firstWhen, formatWhen, hoursText, lotFor, remind, whenText } from '@/lib/when';
 import { Back } from './Back';
@@ -158,7 +158,7 @@ export default function StoreView({ data }: { data: StoreData }) {
           <h1 className="tdy-h">{data.name} 앞 딱지가<br />한 장 왔어요</h1>
           <p className="tdy-sub">{whenText(at, today)}, {data.sub}</p>
         </>) : (<>
-          <h1 className="tdy-h">{data.name}<br />{askLine(v)}</h1>
+          <h1 className="tdy-h">{askLines(data.name, v)[0]}<br />{askLines(data.name, v)[1]}</h1>
           <p className="tdy-sub">{data.sub}</p>
         </>)}
         {data.ai && <Origin of={data.ai} />}
@@ -187,12 +187,12 @@ export default function StoreView({ data }: { data: StoreData }) {
             <div className="map-ui r" hidden={!mapOn || mapFail}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name={tilt ? 'flat' : 'cube'} size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
             {pinning ? <p className="map-hint">가게 문 자리를 눌러 주세요</p> : sensor && <p className="map-hint lean">휴대폰을 세워 보세요</p>}
             <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
-            <div className="net net-fail" role="alert" hidden={!mapFail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={() => { setMapFail(false); setMapOn(false); setMapKey(k => k + 1); }}>{SAY.again}</button></div>
           </div>
           <div ref={tk}><BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} /></div>
         </div>
-        <p className="tdy-next" role="status">{said || (!sent ? '넘기면 댈 곳이 나와요' : back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : '넘기면 댈 곳이 나오고 내 딱지가 돼요')}</p>
-        <p className="legend">{back && alt ? <><span><i className="dot p" />초록 네모는 댈 주차장</span><span><i className="dot g" />초록 선은 가게까지 걷는 길</span></> : <><span><i className="dot z" />빨간 띠는 1분만 세워도 신고되는 길가</span>{mapLines.length > 0 && <><span><i className="dot y" />노란 선은 주정차 금지</span><span><i className="dot y dash" />점선은 주차 금지</span></>}<span><i className="dot p" />초록은 주차장</span></>}{zones.some(z => z.k === 'school') && <span><i className="dot s" />점선 안은 어린이 보호구역 근처</span>}{!mapFail && <span>지도를 누르면 차가 그리로 가요</span>}</p>
+        <div className="net-fail" role="alert" hidden={!mapFail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={() => { setMapFail(false); setMapOn(false); setMapKey(k => k + 1); }}>{SAY.again}</button></div>
+        <p className="tdy-next" role="status">{said || (!sent ? `넘기면 댈 곳이 나와요.${mapFail ? '' : ' 지도를 누르면 차가 그리로 가요'}` : back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : '넘기면 댈 곳이 나오고 내 딱지가 돼요')}</p>
+        <p className="legend">{back && alt ? <><span><i className="dot p" />댈 주차장</span><span><i className="dot g" />가게까지 걷는 길</span></> : <><span><i className="dot z" />1분만 세워도 신고</span>{mapLines.length > 0 && <><span><i className="dot y" />주정차 금지</span><span><i className="dot y dash" />주차 금지</span></>}<span><i className="dot p" />주차장</span></>}{zones.some(z => z.k === 'school') && <span><i className="dot s" />어린이 보호구역 근처</span>}</p>
         <p className="sr" aria-live="polite">{carSay}</p>
 
         {data.big && !pin && <button className="nudge" onClick={startPin}><span><b>가게가 많은 큰 건물이에요</b><small>문 자리를 찍으면 더 정확해져요</small></span><Icon name="right" size={18} /></button>}
