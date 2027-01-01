@@ -2,6 +2,10 @@
 name: phones
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "한 가지만: iphone, android, lighthouse (비우면 모두)"
+        default: ""
   push:
     branches: [main]
     paths:
@@ -22,6 +26,7 @@ jobs:
       - run: gh release view phones -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create phones -R "$GITHUB_REPOSITORY" --title "phones" --notes "올린 사이트를 아이폰 사파리와 안드로이드 크롬에서 연 화면, Lighthouse로 잰 값"
   iphone:
     needs: box
+    if: ${{ !inputs.only || inputs.only == 'iphone' }}
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -32,6 +37,7 @@ jobs:
         run: ls -l out && gh release upload phones out/* --clobber
   android:
     needs: box
+    if: ${{ !inputs.only || inputs.only == 'android' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -56,7 +62,8 @@ jobs:
         run: ls -l out && gh release upload phones out/* --clobber
   lighthouse:
     needs: box
-    runs-on: ubuntu-latest
+    if: ${{ !inputs.only || inputs.only == 'lighthouse' }}
+    runs-on: macos-latest          # 그래픽 장치가 있어 지도까지 그린 채로 잰다
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

@@ -29,7 +29,13 @@ sh('xcrun', 'simctl', 'status_bar', udid, 'override', '--time', '21:41', '--data
 def shot(name): sh('xcrun', 'simctl', 'io', udid, 'screenshot', '--type=png', os.path.join(OUT, f'iphone-{name}.png')); say(f'  찍음 {name}')
 
 # 1. 사람이 여는 대로: 주소를 눌러 사파리로 연다
-sh('xcrun', 'simctl', 'openurl', udid, SITE + '/'); time.sleep(45); shot('open')
+def keep(*a, times=8):                                     # 막 켠 시뮬레이터는 한동안 대답이 늦다. 될 때까지 다시 시킨다
+    for i in range(times):
+        try: return sh(*a, timeout=150)
+        except (RuntimeError, subprocess.TimeoutExpired) as e: say(f'  ({i + 1}번째 안 됨: {str(e)[-160:].strip()!r})'); time.sleep(20)
+    raise SystemExit('시뮬레이터가 대답하지 않는다')
+time.sleep(40); keep('xcrun', 'simctl', 'launch', udid, 'com.apple.mobilesafari'); time.sleep(15)
+keep('xcrun', 'simctl', 'openurl', udid, SITE + '/'); time.sleep(60); shot('open')
 
 # 2. 눌러 보고 재기
 sh('sudo', 'safaridriver', '--enable', check=False)
