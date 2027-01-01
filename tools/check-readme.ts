@@ -53,6 +53,9 @@ for (const [, path, title, about, og] of md.matchAll(/^\| `(\/[erqw]\/[^`]+)` \|
   same(meta(h, 'description').startsWith(about!), `${path}의 설명이 다르다: ${meta(h, 'description').slice(0, 80)}`); same(meta(h, 'og:image').endsWith(og!), `${path}의 공유 그림이 다르다: ${meta(h, 'og:image')}`);
 }
 for (const [path, title] of titles) { const got = /<title>([^<]*)/.exec(page(path))?.[1]?.replace(/&amp;/g, '&') ?? '없음'; same(got === title, `제목이 다르다: ${path} 는 "${got}"`); }
+const built = (/```ts\n([\s\S]*?)```/.exec(md)?.[1] ?? '').split('\n').filter(Boolean), store = read('app', 'app', 'e', '[slug]', 'page.tsx').split('\n').map(l => l.trim());      // 제목과 설명을 짓는 코드도 글자 그대로인가
+for (const line of built) same(store.includes(line), `app/app/e/[slug]/page.tsx에 그대로 있지 않은 줄: ${line}`);
+same(built.length >= 3, `README의 제목 짓는 코드가 ${built.length}줄뿐이다`);
 same(titles.length >= 6, `README에 적은 제목이 ${titles.length}개뿐이다`);
 seen.push(`제목 ${titles.length}개`);
 
