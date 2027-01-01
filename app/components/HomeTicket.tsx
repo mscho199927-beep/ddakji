@@ -43,7 +43,6 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
   const [sensor, setSensor] = useState(false);
   const [back, setBack] = useState(false);
   const [hit, setHit] = useState(0);
-  const [hint, setHint] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [said, setSaid] = useState('');
   const [many, setMany] = useState(0);                                                    // 넘겨서 내 것이 된 딱지 수
@@ -79,7 +78,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
   const api = useRef<MapApi | null>(null), away = useRef(false), lotAt = back && alt ? alt.lot.p : null;
   useEffect(() => {
     if (!ready || fail) return;
-    if (lotAt) { away.current = true; setHint(false); api.current?.driveTo(lotAt); }
+    if (lotAt) { away.current = true; api.current?.driveTo(lotAt); }
     else if (away.current) { away.current = false; api.current?.goBack(); }
   }, [lotAt?.[0], lotAt?.[1], ready, fail]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -115,14 +114,13 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
       <div className={`map-wrap tdy-map${ready && !fail ? ' live' : ''}`}>
         <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} />
         {on && !fail && center && !a.loading && (
-          <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={37} lift={innerWidth < 430 ? 74 : 96} bare
-            arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} onArrive={() => { setHit(h => h + 1); setHint(true); }} onReady={() => setReady(true)} onFail={() => setFail(true)} onCar={() => setHint(false)} api={x => { api.current = x; }} />
+          <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={37} lift={innerWidth < 360 ? 40 : innerWidth < 430 ? 54 : 96} bare
+            arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} onArrive={() => setHit(h => h + 1)} onReady={() => setReady(true)} onFail={() => setFail(true)} api={x => { api.current = x; }} />
         )}
         <div className="map-ui l"><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(when, today)}</button></div>
         <div className="map-ui r" hidden={!ready || fail}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name="cube" size={18} />{tilt ? '눕히기' : <><span className="by-touch">세워 보기</span><span className="by-mouse">입체로 보기</span></>}</button></div>
         <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
         <div className="net net-fail" role="alert" hidden={!fail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>
-        {ready && !fail && hint && <p className="map-hint">지도를 누르면 차가 그리로 가고 딱지가 붙어요</p>}
       </div>
 
       <BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} />

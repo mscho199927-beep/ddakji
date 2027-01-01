@@ -75,8 +75,6 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .tdy-map.live .mm { opacity: 0; }
 .tdy-map.live .map { opacity: 1; }
 .tdy-map .map-ui { top: 12px; }
-.tdy-map .map-hint { bottom: 32px; padding: 5px 12px; font-size: 12px; animation: hint-off 0.4s ease-in 5s forwards; }
-@keyframes hint-off { to { opacity: 0; } }
 .tdy-map .maplibregl-ctrl-bottom-right { bottom: 28px; }
 .by-mouse { display: none; }
 @media (pointer: fine) { .by-touch { display: none; } .by-mouse { display: inline; } }
