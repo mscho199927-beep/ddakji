@@ -1,6 +1,6 @@
 // 길 위의 계산: 가장 가까운 길, 길을 따라가는 경로, 금지 구역 띠
 import { describe, expect, it } from 'vitest';
-import { along, bandFor, buildGraph, curbOffset, curbStrips, cut, distToLine, link, nearestOnRoads, offsetLine, onBand, pathLength, ribbon, route, smooth, snapToCurbs, spread, stripWidth, widthOf, type Road, type XY } from '@/lib/roads';
+import { along, bandFor, buildGraph, curbOffset, curbStrips, cut, distToLine, link, nearestOnRoads, offsetLine, onBand, pathLength, ribbon, route, smooth, snapToCurbs, spread, stripWidth, unspur, widthOf, type Road, type XY } from '@/lib/roads';
 
 const road = (cls: string, ...pts: XY[]): Road => ({ pts, cls });
 // 동서로 난 큰길(y=0)과, 가운데(x=50)에서 북쪽으로 올라가는 골목. 큰길에는 그 자리에 꼭짓점이 없다.
@@ -155,5 +155,13 @@ describe('금지 구역 띠', () => {
     const half = snapToCurbs([{ pts: [[0, 0], [100, 0]], cls: 'primary', one: 1 }], [[10, 1], [90, 1]]);
     expect(half).toHaveLength(1);
     expect(half[0][0][1]).toBeCloseTo(-(20 * 0.6 / 2 - 0.2));                       // 달리는 방향의 오른쪽
+  });
+});
+
+describe('걷는 길 다듬기', () => {
+  it('갔다가 되돌아오는 짧은 곁가지는 빼고, 꺾이는 길은 그대로 둔다', () => {
+    expect(unspur([[0, 0], [30, 0], [42, 0], [30, 0], [30, 50]])).toEqual([[0, 0], [30, 0], [30, 50]]);
+    expect(unspur([[0, 0], [30, 0], [30, 20], [60, 20]])).toHaveLength(4);
+    expect(unspur([[0, 0], [60, 0], [0, 2]])).toHaveLength(3);                       // 긴 길을 되돌아오는 것은 남긴다
   });
 });

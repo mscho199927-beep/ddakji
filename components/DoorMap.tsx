@@ -15,7 +15,7 @@ import { LINE_NAME, lineAmount, type CurbKind, type CurbLine } from '@/lib/curb'
 import { ONE_MINUTE, RADIUS, ZONE_NAME, amount, type Cond, type ZoneKind } from '@/lib/fines';
 import { circle, fromXY, meters, nearestOnSegment, offset, toXY, type LngLat } from '@/lib/geo';
 import { lotShort, type Zone } from '@/lib/judge';
-import { along, BAND_REACH, bandFor, bestOn, buildGraph, curbOffset, curbSide, curbStrips, cut, distToLine, DRIVE, link, nearestOnRoads, onBand, onPaved, pathLength, ROAD_WIDTH, roadOf, route, smooth, snapToCurbs, SPLIT, spread, SPLIT_WIDTH, widthOf, within, type Band, type Graph, type OnRoad, type Road, type Strip, type XY } from '@/lib/roads';
+import { along, BAND_REACH, bandFor, bestOn, buildGraph, curbOffset, curbSide, curbStrips, cut, distToLine, DRIVE, link, nearestOnRoads, onBand, onPaved, pathLength, ROAD_WIDTH, roadOf, route, smooth, snapToCurbs, SPLIT, spread, SPLIT_WIDTH, unspur, widthOf, within, type Band, type Graph, type OnRoad, type Road, type Strip, type XY } from '@/lib/roads';
 import { leanPitch } from '@/lib/lean';
 import { C, CAR, CAR_LEN, CHIPS, NEARBY, RING, VEIL } from '@/lib/look';
 import { still } from '@/lib/slap';
@@ -491,7 +491,7 @@ export default function DoorMap(props: Props) {
   // 주차장에서 가게까지 걷는 길. 길을 따라 그리고, 길이 이어지지 않거나 너무 돌아가면 곧은 선으로 잇는다
   function walkWay(from: LngLat): XY[] {
     const s = st.current, a = xy(from), b: XY = [0, 0], na = nearestOnRoads(s.roads, a, 60), nb = nearestOnRoads(s.roads, b, 60), mid = s.graph && na && nb ? route(s.graph, na, nb) : null;
-    return mid && pathLength(mid) < Math.hypot(a[0], a[1]) * 2.2 + 40 ? [a, ...mid, b] : [a, b];
+    return mid && pathLength(mid) < Math.hypot(a[0], a[1]) * 2.2 + 40 ? unspur([a, ...mid, b]) : [a, b];
   }
   // 차가 주차장에 있을 때는 그 주차장과 걷는 길, 가게만 남긴다. 금지 구역, 황색선, 다른 주차장, 골목 이름은 감춘다
   function quiet(lot: MapLot | null) {

@@ -17,7 +17,7 @@ const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 // 공휴일. 주차장이 여닫는 시간을 볼 때만 쓴다. 일요일은 표에 없어도 공휴일로 본다.
 const HOLIDAYS = new Set(['2027-01-01', '2027-02-06', '2027-02-08', '2027-02-09', '2027-03-01', '2027-05-05', '2027-05-13', '2027-08-16', '2027-09-14', '2027-09-15', '2027-09-16', '2027-10-04', '2027-10-09', '2027-10-11', '2027-12-25', '2027-12-27']);
 export const dayKind = (day: string): DayKind => (HOLIDAYS.has(day) || dow(day) === 0 ? 'hol' : dow(day) === 6 ? 'sat' : 'week');
-export const KIND_NAME: Record<DayKind, string> = { week: '평일', sat: '토요일', hol: '일요일·공휴일' };
+export const KIND_NAME: Record<DayKind, string> = { week: '평일', sat: '토요일', hol: '일·공휴일' };
 
 export const firstWhen = (today: string): When => ({ day: addDays(today, 1), hour: 19 });       // 처음 값: 내일 저녁 7시. 전날 밤에 여는 화면이다
 export function hourText(h: number) {

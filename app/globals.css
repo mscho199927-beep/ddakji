@@ -220,6 +220,7 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .ask { margin-top: 20px; }
 .ask .search { margin-top: 0; color: var(--sub); font-weight: 600; }
 .tries { margin-top: 8px; } /* 가게마다 다른 딱지 셋 */
+.tries + .sum-src { margin-top: 8px; }
 .tries b { font-weight: 800; }
 
 /* AI가 이번 주에 말하지 않은 딱지 값: 큰 숫자 하나와 그런 가게 */
