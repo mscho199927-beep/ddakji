@@ -28,7 +28,7 @@
 
 ## GenRank.com API와 실행
 
-`tools/fetch-genrank.ts`가 새벽마다(`.github/workflows/weekly.yml`) `GET /api/v2/runs`로 새 측정이 끝났는지 보고, `GET /api/v2/regions`의 지역 75곳마다 `GET /api/v2/questions/results`로 추천한 가게와 AI가 한 말을 받습니다. 첫 화면의 가게와 추천 횟수, AI가 한 말은 이 응답에서 나오고, 딱지 값은 응답에 나온 가게마다 공공 자료를 겹쳐 매깁니다. 응답은 주마다 `data/genrank/`에 저장해 두고 씁니다. 키는 환경변수 `GENRANK_API_KEY`에서만 읽고 브라우저와 저장소에는 없습니다. 숫자와 가게마다 바로 곁에 GenRank.com 원본 링크와 측정 날짜가 붙습니다(첫 화면에 30개).
+`tools/fetch-genrank.ts`가 새벽마다(`.github/workflows/weekly.yml`) `GET /api/v2/runs`로 새 측정이 끝났는지 보고, `GET /api/v2/regions`의 지역 75곳마다 `GET /api/v2/questions/results`로 추천한 가게와 AI가 한 말을 받습니다. 첫 화면의 제목(AI가 추천한 ○○), 추천 횟수, AI가 한 말, 이번 주 딱지 값을 더한 가게 1,908곳이 모두 이 응답에서 나옵니다. 얼마인지는 그 가게 앞길의 공공 자료로 정합니다. 응답은 주마다 `data/genrank/`에 저장해 두고 씁니다. 키는 환경변수 `GENRANK_API_KEY`에서만 읽고 브라우저와 저장소에는 없습니다. 숫자와 가게마다 바로 곁에 GenRank.com 원본 링크와 측정 날짜가 붙습니다(첫 화면에 30개).
 
 ```bash
 npm install && npm run data   # 공공 자료 묶음
