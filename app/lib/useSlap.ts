@@ -1,6 +1,6 @@
 'use client';
 // 내려치기를 듣는다. 딱지가 화면에 보이는 동안만 듣는다.
-//   안드로이드는 움직임 값이 바로 오므로 묻지 않고 켠다. 아이폰은 허락이 있어야 오므로, 딱지를 처음 누를 때 함께 묻는다.
+//   안드로이드는 움직임 값이 바로 오므로 묻지 않고 켠다. 아이폰은 허락이 있어야 오므로, [허공에 쳐서 넘기기]를 눌렀을 때 묻는다.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { makeSlap, still } from './slap';
 

@@ -49,10 +49,8 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
     if (power >= (back || loose.current ? SLAP.swing : weightOf(v.won))) return flip(power);
     loose.current = true; setTell('들썩! 한 번 더'); move('hop', power);
   });
-  const push = () => {                                                                    // 누르면 언제나 넘어간다. 아이폰은 이때 움직임 허락도 함께 받는다
-    flip();
-    if (slap.state === 'ask') slap.ask().then(ok => ok && setTell('이제 탁 쳐도 돼요'));
-  };
+  const push = () => flip();                                                              // 누르면 언제나 넘어간다
+  const ask = () => slap.ask().then(ok => setTell(ok ? '이제 탁 쳐 보세요' : ''));            // 아이폰은 허락을 받아야 움직임을 읽는다. 딱지를 넘길 때 묻는 창이 뒷면을 가리지 않게, [허공에 쳐서 넘기기]를 눌렀을 때만 묻는다
   useEffect(() => { if (press) press.current = push; });
 
   // 할 일은 단추 하나로 보여 준다. 탁 쳐도 된다는 말은 그 옆에 작게 둔다
@@ -66,7 +64,9 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
           <div className="tk-body">
             <h2>{v.title}</h2>
             <p>{nb(v.rule)}{v.note && <><br />{nb(v.note)}</>}</p>
-            <div className="tk-foot">{turn('딱지 넘기기', !back)}{tell ? <small>{tell}</small> : (slap.state === 'on' || slap.state === 'ask') && <small className="by-touch hint">허공에 탁 쳐도 돼요</small>}</div>
+            <div className="tk-foot">{turn('딱지 넘기기', !back)}{tell ? <small>{tell}</small>
+              : slap.state === 'on' ? <small className="by-touch hint">허공에 탁 쳐도 돼요</small>
+              : slap.state === 'ask' && <button className="tk-ask by-touch hint" onClick={e => { e.stopPropagation(); ask(); }} tabIndex={back ? -1 : 0}>허공에 쳐서 넘기기</button>}</div>
           </div>
         </section>
         {(turned || back) && <section className="tk-face tk-back" aria-hidden={!back} aria-label="넘긴 딱지">

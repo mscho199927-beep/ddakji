@@ -13,11 +13,9 @@ const adb = (...a) => execFileSync('adb', a, { maxBuffer: 64e6 }), sh = (...a) =
 const nap = ms => new Promise(ok => setTimeout(ok, ms)), say = (...a) => console.log(...a);
 const shot = name => { writeFileSync(join(OUT, `android-${name}.png`), adb('exec-out', 'screencap', '-p')); say(`  찍음 ${name}`); };
 
-// 한국 시각, 밤 9시 41분의 깨끗한 상태 표시줄, 크롬의 첫 안내 건너뛰기
+// 화면이 꺼지지 않게, 크롬의 첫 안내와 알림·번역을 묻는 창이 뜨지 않게
 say('-', sh('getprop', 'ro.product.model'), '안드로이드', sh('getprop', 'ro.build.version.release'), '크롬', sh('dumpsys', 'package', CHROME).match(/versionName=(\S+)/)?.[1], sh('wm', 'size'), sh('wm', 'density'));
-sh('settings', 'put', 'system', 'screen_off_timeout', '1800000'); sh('settings', 'put', 'global', 'sysui_demo_allowed', '1');
-const bar = (...a) => sh('am', 'broadcast', '-a', 'com.android.systemui.demo', '-e', 'command', ...a);
-bar('enter'); bar('clock', '-e', 'hhmm', '2141'); bar('battery', '-e', 'level', '100', '-e', 'plugged', 'false'); bar('network', '-e', 'wifi', 'show', '-e', 'level', '4', '-e', 'fully', 'true'); bar('notifications', '-e', 'visible', 'false');
+sh('settings', 'put', 'system', 'screen_off_timeout', '1800000');
 sh('pm', 'grant', CHROME, 'android.permission.POST_NOTIFICATIONS'); say('  한국어로', sh('cmd', 'locale', 'set-app-locales', CHROME, '--locales', 'ko-KR') || '됨');      // 알림과 번역을 묻는 창이 화면을 가리지 않게
 sh('am', 'set-debug-app', '--persistent', CHROME); sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run --disable-features=Translate,TranslateUI --lang=ko-KR' > /data/local/tmp/chrome-command-line");
 sh('am', 'start', '-a', 'android.intent.action.VIEW', '-d', `${SITE}/`, CHROME);

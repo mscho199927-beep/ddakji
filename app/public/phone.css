@@ -149,6 +149,7 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .tk-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
 .tk-foot small { color: #33363d; font-size: 12px; white-space: nowrap; }
 .tk-turn { display: inline-flex; align-items: center; min-height: 44px; }
+.tk-ask { min-height: 44px; color: #33363d; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .tk-turn span { padding: 0 13px; border: 1.6px solid var(--ink); border-radius: 17px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 700; line-height: 31px; white-space: nowrap; }
 .tk-back .tk-turn span { background: none; color: var(--ink); }
 .got .tk { margin-top: 18px; }
@@ -220,7 +221,7 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
    360~429px이 기본이다. 여백, 제목, 지도의 크기는 맨 위의 값(--pad, --title, --map)이 바뀌고, 여기서는 나머지를 맞춘다. 768px부터는 가운데에 휴대폰 폭으로 둔다. */
 @media (max-width: 359px) {
   .tdy-do, .got-do { grid-template-columns: 1fr 88px; }
-  .tk-foot small.hint { display: none; }
+  .tk-foot .hint { display: none; }
   .wk-sum { font-size: 33px; }
   .tk-face { grid-template-columns: 82px 1fr; }
   .tk-face::before, .tk-face::after { left: 72px; }

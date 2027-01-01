@@ -38,6 +38,7 @@ time.sleep(40); keep('xcrun', 'simctl', 'launch', udid, 'com.apple.mobilesafari'
 keep('xcrun', 'simctl', 'openurl', udid, SITE + '/'); time.sleep(45)
 sh('xcrun', 'simctl', 'terminate', udid, 'com.apple.mobilesafari', check=False); time.sleep(5)              # 처음 켠 사파리는 안내 말풍선을 띄운다. 껐다 켜면 나오지 않는다
 keep('xcrun', 'simctl', 'openurl', udid, SITE + '/'); time.sleep(45); shot('open')
+keep('xcrun', 'simctl', 'openurl', udid, SITE + '/e/' + quote('오구반점-seoul-jung') + '/?sent=1'); time.sleep(40); shot('opensent')
 
 # 2. 눌러 보고 재기
 sh('sudo', 'safaridriver', '--enable', check=False)
@@ -72,7 +73,9 @@ try:
     AT = 'const b = document.querySelector(".tk-front .tk-turn").getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2; return [Math.round(x), Math.round(y), document.elementFromPoint(x, y).closest("button")?.className]'
     x, y, hit = run(AT); say('  단추 자리', x, y, hit); back = False
     def quick(ms): wd('POST', sid + '/actions', {'actions': [{'type': 'pointer', 'id': 'finger', 'parameters': {'pointerType': 'touch'}, 'actions': [{'type': 'pointerMove', 'duration': 0, 'x': x, 'y': y}, {'type': 'pointerDown', 'button': 0}, {'type': 'pause', 'duration': ms}, {'type': 'pointerUp', 'button': 0}]}]}); wd('DELETE', sid + '/actions')
-    for i, (how, go_tap) in enumerate([('누름', lambda: tap('.tk-front .tk-turn')), ('손가락 30ms', lambda: quick(30)), ('손가락 0ms', lambda: quick(0)), ('누름', lambda: tap('.tk-front .tk-turn')), ('손가락 60ms', lambda: quick(60)), ('코드로 누름', lambda: run('document.querySelector(".tk-front .tk-turn").click()'))]):
+    quick(0)                                               # 시뮬레이터의 첫 누름은 손가락이 몇 초 뒤에 떨어진다. 한 번 흘려보내고 시작한다
+    time.sleep(3); run('window.__t.splice(0); if (document.querySelector(".tk.back")) document.querySelector(".tk-back .tk-turn").click()'); time.sleep(2)
+    for i, (how, go_tap) in enumerate([('손가락', lambda: quick(0))] * 5 + [('코드', lambda: run('document.querySelector(".tk-front .tk-turn").click()'))]):
         try: go_tap(); time.sleep(1); shot('turn-1s'); time.sleep(6); back = run('return !!document.querySelector(".tk.back")')
         except RuntimeError as e: back = f'묻는 창이 떴다 {str(e)[-300:]}'
         try: seen = run('return window.__t.splice(0)')
@@ -80,8 +83,9 @@ try:
         say(f'  {how}:', back, json.dumps(seen, ensure_ascii=False)[:600])
         if back: saw['how'] = how; break
     saw['taps'] = i + 1
-    try: wd('GET', sid + '/alert/text') and say('  창:', wd('GET', sid + '/alert/text')); shot('alert'); wd('POST', sid + '/alert/accept', {}); time.sleep(3)
-    except RuntimeError: pass
+    try: saw['prompt'] = wd('GET', sid + '/alert/text')          # 넘긴 면을 가리는 창이 떠 있으면 안 된다
+    except RuntimeError: saw['prompt'] = None
+    say('  묻는 창:', saw['prompt'])
     saw['pages']['turn'] = run(MEASURE); shot('turn')
     say('  넘김:', saw['pages']['turn']['back'], '| 센서:', saw['pages']['turn']['slap'], '|', saw['pages']['turn']['text'][:260].replace('\n', ' / '))
     go('/e/' + quote('오구반점-seoul-jung') + '/?sent=1', 'sent'); go('/e/' + quote('오구반점-seoul-jung') + '/', 'store'); go('/search/?q=' + quote('을지로'), 'search', 4); go('/saved/', 'saved', 3); go('/q/places-dining--seoul-seocho/', 'question', 3)

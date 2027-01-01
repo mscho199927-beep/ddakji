@@ -155,6 +155,16 @@ for (const run of [slapHome, slapSent]) {
   for (const [what, ok] of out) check(what, ok);
 }
 
+{                                                                                           // 아이폰처럼 움직임을 읽는 데 허락이 필요한 기기. 묻는 창이 넘긴 면을 가리면 안 된다
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), p = await c.newPage(), asked = () => p.evaluate(() => window.asked);
+  await p.addInitScript(() => { window.asked = 0; DeviceMotionEvent.requestPermission = async () => { window.asked++; return 'granted'; }; });
+  await p.goto(SITE + '/?demo=nomap', { waitUntil: 'load' }); await p.waitForSelector('.tk-ask', { timeout: 8000 }).catch(() => undefined);
+  await p.locator('.tk-front .tk-turn').click(); await p.waitForTimeout(900); const quiet = await p.locator('.tk.back').count() === 1 && await asked() === 0;
+  await p.locator('.tk-back .tk-turn').click(); await p.waitForTimeout(900); const shown = await p.locator('.tk-ask').isVisible(); if (shown) await p.locator('.tk-ask').click(); await p.waitForTimeout(300);
+  check('아이폰에서는 딱지를 넘길 때 아무것도 묻지 않고, [허공에 쳐서 넘기기]를 눌렀을 때만 움직임 허락을 묻기', quiet && shown && await asked() === 1 && (await p.locator('.tk-front .tk-foot').innerText()).includes('이제 탁 쳐 보세요'));
+  await c.close();
+}
+
 if (withMap) {                                                                              // 지도 서버의 사정에 달린 일이라, 안 떠도 올리기를 막지 않고 알리기만 한다
   await page.goto(SITE + '/', { waitUntil: 'load' });
   await page.waitForSelector('.tk-in[data-hit]', { timeout: 45000 }).catch(() => undefined); await page.waitForTimeout(600);
