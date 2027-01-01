@@ -153,7 +153,8 @@ const svg = (name: keyof typeof ICONS, size = 14) => `<svg width="${size}" heigh
 const rest = () => new Promise<void>(ok => setTimeout(ok, 0));                            // 긴 일을 나눠 하려고 잠깐 쉰다. 느린 휴대폰에서 그 사이에 누른 것이 먹힌다
 const turn = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;                      // 각도 차이를 -180~180으로
 const kindIcon = (k: ZoneKind): keyof typeof ICONS => (k === 'hydrant' ? 'hydrant' : k === 'cross' ? 'cross' : k === 'school' ? 'school' : 'bus');
-const lotLabel = (n: string) => { const t = lotName(n).replace(/[&<>]/g, ''); return t.length > 13 ? `${t.slice(0, 12)}…` : t; };
+// 지도의 주차장 이름표. 앞에 P가 있으니 긴 이름은 "공영주차장" 같은 꼬리를 떼고, 그래도 길면 끝을 줄인다
+const lotLabel = (n: string) => { const full = lotName(n).replace(/[&<>]/g, ''), t = full.length > 12 ? full.replace(/\s*(공영|민영|노외|노상|부설|환승|공용)?\s*주차장$/, '') || full : full; return t.length > 13 ? `${t.slice(0, 12)}…` : t; };
 const feeShort = (fee: number | null) => (fee === null ? '요금 확인' : fee === 0 ? '무료' : `2시간 ${fee.toLocaleString()}원`);
 
 type Hit = { zone: ZoneKind | null; lot: MapLot | null; i: number; line: CurbKind | 0; when?: string; lined: boolean };   // i: 걸린 1분 구역의 번호. 없으면 -1
@@ -325,7 +326,8 @@ export default function DoorMap(props: Props) {
     const over = [...chipsOf(map), ...tips, ...(tk ? [{ left: tk.left - 6, right: tk.right + 6, top: tk.top - 10, bottom: tk.bottom + 6 }] : []),            // 지도 위의 단추와 금액표, 큰 딱지가 덮는 자리, 화면 끝에 걸쳐 잘릴 자리도 비운다
       { left: left - 22, right: left + 2, top, bottom }, { left: right - 2, right: right + 22, top, bottom }, { left, right, top: top - 22, bottom: top + 2 }];
     const red = s.only >= 0 ? [] : s.bands.flatMap(b => { const q = b ? map.project(ll(b.mid)) : null; return q && q.x > 0 && q.y > 0 && q.x < right - left && q.y < bottom - top ? [{ left: left + q.x - 10, right: left + q.x + 10, top: top + q.y - 10, bottom: top + q.y + 10 }] : []; }).slice(0, 40);      // 길 이름이 빨간 띠에 물리지 않게
-    const at = [s.pos, now.current.center], made = [...boxes, ...over, ...red].flatMap((b, i) => {
+    let last = { x: -99, y: -99 }; const way = s.way.map(p => map.project(p)).filter(q => q.x > 0 && q.y > 0 && q.x < right - left && q.y < bottom - top && Math.hypot(q.x - last.x, q.y - last.y) > 18 && !!(last = q)).map(q => ({ left: left + q.x - 12, right: left + q.x + 12, top: top + q.y - 12, bottom: top + q.y + 12 }));      // 걷는 길에 물려 반쯤 가리는 길 이름도 비킨다
+    const at = [s.pos, now.current.center], made = [...boxes, ...over, ...red, ...way].flatMap((b, i) => {
       const p = b && (i < 2 ? at[i] : mid(b)); if (!b || !p) return [];
       const c = map.project(p), w = Math.ceil((b.right - b.left) / 8) * 8, h = Math.ceil((b.bottom - b.top) / 8) * 8, name = `hold-${w}x${h}`;
       if (!map.hasImage(name)) map.addImage(name, { width: w, height: h, data: new Uint8Array(w * h * 4) });

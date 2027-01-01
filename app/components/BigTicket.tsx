@@ -30,6 +30,9 @@ type Props = {
 };
 export type Slap = { state: SlapState; ask: () => void };
 
+// 주차장 이름과 걷는 시간을 한 줄에. 이름이 길면 이름의 끝만 줄이고 걷는 시간은 남긴다
+export const LotWalk = ({ name, walk }: { name: string; walk: string }) => <span className="pair"><span className="one">{name}</span><span>, {walk}</span></span>;
+
 // 딱지 아래의 한 줄. 휴대폰이 움직임을 읽으면 쳐서도 넘어간다고 적는다. 아이폰은 허락이 있어야 읽으므로, 이 말을 눌렀을 때만 묻는다(딱지를 넘길 때 물으면 묻는 창이 뒷면을 가린다)
 export function HitHint({ slap, rest }: { slap: Slap | null; rest: string }) {
   const say = '휴대폰을 탁 내려쳐도 돼요';
@@ -41,8 +44,9 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
   const box = useRef<HTMLDivElement>(null), loose = useRef(false);
   const hours = alt && when ? hoursText(alt, when) : '';
   // 넘긴 면: 값을 알면 2시간 요금과 앞면보다 덜 내는 돈을, 모르면 주차장 이름을 크게 적는다
+  //   앞면과 높이가 같게 두 줄만 적는다: 주차장 이름(길면 끝을 줄인다)과 걷는 시간, 여는 시간
   const fee = alt && alt.open !== false ? alt.lot.fee : null, less = v.tone === 'fine' && fee !== null ? v.won * 10000 - fee : 0, walk = alt ? `걸어서 ${walkMin(alt.lot.d)}분` : '';
-  const lines = !alt ? [noLot ? SAY.noLotData : SAY.noLot] : [less > 0 ? `${lotName(alt.lot.n)}, ${walk}` : fee !== null ? walk : alt.open === false ? '' : feeText(null), hours].filter(Boolean);
+  const first = !alt ? (noLot ? SAY.noLotData : SAY.noLot) : less > 0 ? <LotWalk name={lotName(alt.lot.n)} walk={walk} /> : fee !== null ? walk : alt.open === false ? '' : feeText(null);
   const air = fly?.hit === hit ? fly : null;                                              // 차가 새로 와서 딱지를 찍으면 앞의 움직임은 잊는다
 
   useEffect(() => {
@@ -75,7 +79,7 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
           <p className="tk-stub">{v.won ? <><small>{v.tone === 'maybe' ? '구역 안이면' : v.most ? '세우면 최대' : '세우면'}</small><b>{v.won}<i>만 원</i></b></> : <b className="tk-word">{v.tone === 'none' ? '없음' : v.tone === 'ask' ? '?' : '…'}</b>}</p>
           <div className="tk-body">
             <h2>{icon && <i className="tk-why"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} /></i>}{v.title}</h2>
-            <p>{nb(v.rule)}{v.note && <><br />{nb(v.note)}</>}</p>
+            <p>{nb(v.rule)}{v.note && <><br />{nb(v.note).split('·표지').flatMap((t, i) => (i ? [<i key={i} className="wide">·표지</i>, t] : [t]))}</>}</p>
             <div className="tk-foot">{turn('딱지 넘기기', !back)}{tell && <small>{tell}</small>}</div>
           </div>
         </section>
@@ -84,7 +88,7 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
           <p className="tk-stub">{fee !== null ? <><small>2시간에</small><b className={fee >= 10000 ? 'tk-fee long' : 'tk-fee'}>{fee.toLocaleString()}<i>원</i></b></> : <><b className="tk-p">P</b>{walk && <small>{walk}</small>}</>}</p>
           <div className="tk-body">
             <h2>{!alt ? '가까운 주차장 자료가 없어요' : less > 0 ? `${moneyText(less)} 덜 내요` : lotName(alt.lot.n)}</h2>
-            <p>{lines[0]}{lines[1] && <><br />{lines[1]}</>}</p>
+            <p>{first}{first && hours && typeof first === 'string' && <br />}{hours}</p>
             <div className="tk-foot">{turn('앞면 보기', back)}{tell && <small>{tell}</small>}</div>
           </div>
         </section>}

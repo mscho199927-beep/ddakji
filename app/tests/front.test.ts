@@ -16,7 +16,7 @@ const hit = (k: 'hydrant' | 'bus' | 'school') => ({ k, gap: 5, p: [127, 37.5] as
 describe('딱지에 적는 말', () => {
   it('소방시설은 8만 원이고, 표지가 없으면 4만 원이라고 함께 적는다', () => {
     const v = verdict({ ...facts, hit: hit('hydrant') });
-    expect([v.won, v.tone, v.title, v.note]).toEqual([8, 'fine', '소방시설 5m 안', '빨간 선·표지가 없으면 4만 원이에요.']);
+    expect([v.won, v.tone, v.title, v.note]).toEqual([8, 'fine', '소방시설 5m 안', '빨간 선·표지 없으면 4만 원이에요.']);
     expect(verdict({ ...facts, hit: hit('hydrant'), cond: { ...DEFAULT_COND, vehicle: 'van' } }).note).toContain('5만 원');
   });
   it('버스정류소에는 표지 조건을 적지 않는다', () => { expect(verdict({ ...facts, hit: hit('bus') }).note).toBe(''); });

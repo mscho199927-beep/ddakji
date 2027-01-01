@@ -174,12 +174,15 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .tk-stub .tk-fee.long { font-size: 20px; }
 .tk-maybe .tk-front { --paper: var(--maybe); }
 .tk-none .tk-front, .tk-ask .tk-front, .tk-wait .tk-front { --paper: var(--fill); }
-.tk-body { display: flex; flex-direction: column; padding: 16px 16px 4px; }
+.tk-body { display: flex; flex-direction: column; min-width: 0; padding: 16px 16px 4px; }
 .tk-body h2 { display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 800; line-height: 1.3; }
 .tk-why { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--zone); color: #fff; } /* 지도의 빨간 표시와 같은 그림 */
 .tk-body p { color: var(--sub); font-size: 14px; margin-top: 4px; }
 .tk-foot { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: auto; }
 .tk-foot small { color: var(--sub); font-size: 12px; white-space: nowrap; }
+.pair { display: flex; white-space: nowrap; } /* 주차장 이름과 걷는 시간. 이름이 길면 이름의 끝만 줄인다 */
+.pair .one { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pair span + span { flex: none; white-space: pre; }
 .tk-turn { display: inline-flex; align-items: center; min-height: 44px; }
 .tk-turn span { padding: 0 12px; border: 1.6px solid var(--ink); border-radius: 99px; font-size: 14px; font-weight: 600; line-height: 31px; white-space: nowrap; }
 .got .tk-front .tk-turn span { background: var(--ink); color: #fff; } /* 받은 딱지에서는 넘기기가 첫째 할 일 */
@@ -281,6 +284,7 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
   .tk-turn span { padding: 0 8px; }
   .tk-stub b i { font-size: 14px; }
   .wk-src, .said-q { padding-left: 0; }
+  .wide { display: none; } /* 한 줄에 들어오게 덜 중요한 말은 뺀다 */
 }
 @media (min-width: 430px) {
   .tdy-sub { font-size: 16px; }

@@ -28,7 +28,7 @@ export type Facts = {
 };
 
 // 소방시설 둘레는 빨간 선이나 금지 표지가 있는 곳만 8만 원이고, 없으면 일반 금액이다. 자료에는 표지가 있는지가 없어서 조건을 함께 적는다.
-export const hydrantNote = (won: number) => `빨간 선·표지가 없으면 ${won - 4}만 원이에요.`;
+export const hydrantNote = (won: number) => `빨간 선·표지 없으면 ${won - 4}만 원이에요.`;
 
 export function verdict(f: Facts): Verdict {
   const { hit, line, pos, cond } = f, door = pos === 'door';

@@ -6,6 +6,7 @@ import { genrankEntity, rPath } from '@/lib/links';
 import { getRegions, getStores, getWon, toggleRegion, toggleStore, type SavedRegion, type SavedStore, type WonTicket } from '@/lib/local';
 import { moneyText } from '@/lib/text';
 import { dateText, hourText } from '@/lib/when';
+import { LotWalk } from './BigTicket';
 import { Icon, ListSource, LogoMark, Ticket } from './ui';
 
 const Paper = () => <i className="tk-paper" aria-hidden="true" />;
@@ -33,7 +34,7 @@ export default function SavedView({ week }: { week: string }) {
               <Paper /><Tear />
               <span className="tk-stub">{t.fee === null ? <b>{t.won}만<i> 원</i></b> : <><s>{t.won}만 원</s><b>{t.fee ? <>{t.fee.toLocaleString()}<i>원</i></> : '무료'}</b></>}</span>
               <span className="tk-body">
-                <Link className="row-go" href={t.path}><b>{t.name}</b></Link><small>{t.lot ? `${t.lot}, 걸어서 ${t.min}분` : t.fee ? '2시간 요금' : '가까운 주차장 자료 없음'}</small>
+                <Link className="row-go" href={t.path}><b>{t.name}</b></Link><small>{t.lot ? <LotWalk name={t.lot} walk={`걸어서 ${t.min}분`} /> : t.fee ? '2시간 요금' : '가까운 주차장 자료 없음'}</small>
                 {t.slug && <small className="from"><a href={genrankEntity(t.slug)} target="_blank" rel="noopener" title={`GenRank.com에서 ${t.name} 보기`}>AI {t.ai}곳 추천</a>{t.week !== week && <> · <time dateTime={t.week}>{t.week} 측정</time></>}</small>}
               </span>
               <small className="day">{dateText(t.day)}</small>
