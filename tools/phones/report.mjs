@@ -9,7 +9,9 @@ const i = read('iphone.json'), a = read('android.json'), l = read('lighthouse.js
 const won = all(a.slaps).find(s => s.back), weak = all(a.slaps).find(s => !s.back), NAME = { home: '첫 화면', turn: '넘긴 딱지', sent: '받은 딱지', store: '가게', search: '찾기', saved: '내 딱지', question: '질문' };
 const ua = s => /(?:Version|Chrome)\/([\d.]+)/.exec(s)[1], sum = (d, f) => all(d.pages).reduce((n, p) => n + f(p), 0), worst = d => Math.max(...all(d.pages).map(p => p.over));
 if (!i.pages.turn?.back || i.prompt || !won || !weak || worst(i) > 0 || worst(a) > 0 || sum(i, p => p.small.length) || sum(a, p => p.small.length)) throw new Error('어긋난 것이 있다. 결과를 먼저 본다');
+const hid = Object.entries(a.front ?? { '': '기록 없음' }).filter(([, top]) => !top.startsWith('com.android.chrome')); if (hid.length) throw new Error(`다른 창이 가린 화면이 있다: ${JSON.stringify(hid)}`);
 if (!weak.tell) throw new Error('약하게 친 것이 센서에 잡히지 않았다. 다시 돌린다');
+const perf = l.filter(r => ['첫 화면', '가게'].includes(r.name)).flatMap(r => r.all);
 const md = `# 아이폰과 안드로이드에서 열어 본 기록
 
 배포한 주소를 그대로 열어 찍고, 누르고, 잰 값입니다. 도구는 [\`tools/phones/\`](../tools/phones)에 있고 GitHub Actions에서 돕니다([\`phones.yml\`](../.github/workflows/phones.yml)). 손에 쥔 기기가 아니라 애플과 구글이 주는 시뮬레이터이고, 운영체제와 브라우저는 진짜입니다.
@@ -45,7 +47,7 @@ const md = `# 아이폰과 안드로이드에서 열어 본 기록
 | --- | --- | --- | --- | --- | --- | --- | --- |
 ${l.map(r => `| ${r.name} | ${r['접근성']} | ${r['권장 사항']} | ${r['검색']} | ${r['성능']} (${r.all.join(', ')}) | ${r.FCP.replace(/\s?s$/, '초')} | ${r.LCP.replace(/\s?s$/, '초')} | ${r.CLS} |`).join('\n')}
 
-글은 어느 화면이나 1초 안팎에 나오고 지도는 그 뒤에 얹습니다. 성능은 지도를 그리는 첫 화면과 가게 화면에서 낮고, 재는 컴퓨터에 따라 크게 달라집니다(같은 날 61에서 91까지). 그래픽 장치가 없는 곳에서는 지도가 뜨지 않아 첫 화면도 99가 나오지만 그 값은 쓰지 않았습니다.
+글은 어느 화면이나 1초 안팎에 나오고 지도는 그 뒤에 얹습니다. 성능은 지도를 그리는 첫 화면과 가게 화면에서 낮고, 재는 컴퓨터에 따라 크게 달라집니다(이번에도 ${Math.min(...perf)}에서 ${Math.max(...perf)}까지). 그래픽 장치가 없는 곳에서는 지도가 뜨지 않아 첫 화면도 99가 나오지만 그 값은 쓰지 않았습니다.
 `;
 writeFileSync(join(ROOT, 'docs', 'phones.md'), md); console.log(md);
 

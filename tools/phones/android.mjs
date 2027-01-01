@@ -11,15 +11,20 @@ const SITE = process.env.SITE_URL || 'https://mscho199927-beep.github.io/ddakji'
 mkdirSync(OUT, { recursive: true });
 const adb = (...a) => execFileSync('adb', a, { maxBuffer: 64e6 }), sh = (...a) => { try { return adb('shell', ...a).toString().trim(); } catch (e) { return `! ${String(e.stderr || e).slice(0, 200)}`; } };
 const nap = ms => new Promise(ok => setTimeout(ok, ms)), say = (...a) => console.log(...a);
-const shot = name => { writeFileSync(join(OUT, `android-${name}.png`), adb('exec-out', 'screencap', '-p')); say(`  찍음 ${name}`); };
+// 맨 앞에 있는 창이 크롬일 때만 찍는다. 에뮬레이터의 바탕 화면 앱이 느려져 뜨는 "응답 없음" 창 따위가 가리면 그 앱을 끄고 다시 본다
+const front = () => sh('dumpsys window | grep -m1 mCurrentFocus').replace(/^.*? u\d+ |\}.*$/g, '');
+const shot = async name => {
+  for (let i = 0; i < 8 && !front().startsWith(CHROME); i++) { const top = front(); say('  가린 창', top); const app = top.match(/Not Responding: (\S+)/)?.[1]; if (app) sh('am', 'force-stop', app); await nap(2500); }
+  const top = front(); writeFileSync(join(OUT, `android-${name}.png`), adb('exec-out', 'screencap', '-p')); say(`  찍음 ${name}`, top); return top;
+};
 
 // 화면이 꺼지지 않게, 크롬의 첫 안내와 알림·번역을 묻는 창이 뜨지 않게
 say('-', sh('getprop', 'ro.product.model'), '안드로이드', sh('getprop', 'ro.build.version.release'), '크롬', sh('dumpsys', 'package', CHROME).match(/versionName=(\S+)/)?.[1], sh('wm', 'size'), sh('wm', 'density'));
-sh('settings', 'put', 'system', 'screen_off_timeout', '1800000');
+sh('settings', 'put', 'system', 'screen_off_timeout', '1800000'); sh('settings', 'put', 'global', 'hide_error_dialogs', '1');
 sh('pm', 'grant', CHROME, 'android.permission.POST_NOTIFICATIONS'); say('  한국어로', sh('cmd', 'locale', 'set-app-locales', CHROME, '--locales', 'ko-KR') || '됨');      // 알림과 번역을 묻는 창이 화면을 가리지 않게
 sh('am', 'set-debug-app', '--persistent', CHROME); sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run --disable-features=Translate,TranslateUI --lang=ko-KR' > /data/local/tmp/chrome-command-line");
 sh('am', 'start', '-a', 'android.intent.action.VIEW', '-d', `${SITE}/`, CHROME);
-await nap(60000); shot('open');
+await nap(60000); const open = await shot('open');
 
 // 크롬의 개발자 도구로 화면 안을 재고 누른다
 adb('forward', 'tcp:9222', 'localabstract:chrome_devtools_remote');
@@ -31,8 +36,8 @@ ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { wait.get(d.id)?.
 const cdp = (method, params = {}) => new Promise(ok => { const id = ++n; wait.set(id, ok); ws.send(JSON.stringify({ id, method, params })); });
 const run = async js => { const r = await cdp('Runtime.evaluate', { expression: `(() => { ${js} })()`, returnByValue: true, awaitPromise: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result?.result?.value; };
 const MEASURE = readFileSync(join(import.meta.dirname, 'iphone.py'), 'utf8').split("MEASURE = r'''")[1].split("'''")[0];
-const saw = { phone: sh('getprop', 'ro.product.model'), android: sh('getprop', 'ro.build.version.release'), chrome: sh('dumpsys', 'package', CHROME).match(/versionName=(\S+)/)?.[1], pages: {} };
-const look = async name => { const m = saw.pages[name] = await run(MEASURE); say(`  ${name}`, JSON.stringify({ ...m, text: undefined })); shot(name); return m; };
+const saw = { phone: sh('getprop', 'ro.product.model'), android: sh('getprop', 'ro.build.version.release'), chrome: sh('dumpsys', 'package', CHROME).match(/versionName=(\S+)/)?.[1], pages: {}, front: { open } };
+const look = async name => { const m = saw.pages[name] = await run(MEASURE); say(`  ${name}`, JSON.stringify({ ...m, text: undefined })); saw.front[name] = await shot(name); return m; };
 const go = async (path, name, more = 12000) => { await cdp('Page.navigate', { url: SITE + path }); await nap(3000); for (let i = 0; i < 60 && !(await run('return !document.querySelector(".map-wrap") || !!document.querySelector(".map-wrap.live, .map-wrap:not(.tdy-map) canvas")')); i++) await nap(1000); await nap(more); return look(name); };
 
 // 센서: 에뮬레이터의 콘솔에 가속도를 100분의 1초마다 넣는다
@@ -48,17 +53,20 @@ try {
   await run(`window.__m = []; addEventListener('devicemotion', e => { const a = e.acceleration, g = e.accelerationIncludingGravity; window.__m.push([Math.round(e.timeStamp), a && a.x == null ? null : a && [a.x, a.y, a.z].map(v => +v.toFixed(2)), g && g.x != null ? [g.x, g.y, g.z].map(v => +v.toFixed(2)) : null, e.interval]); })`);
   await hold(1500, () => 0); say('  가만히 들었을 때', JSON.stringify((await run('return window.__m')).slice(-3)), '|', await run('return document.querySelector(".tk").dataset.slap'));
   saw.slaps = [];
-  for (const [name, speed] of [['weak', 1.35], ['slap', 2.3]]) {
+  // 약하게 치기는 센서가 값을 받는 때에 따라 모자라게 잡힐 때가 있어, 들썩일 때까지 다섯 번까지 친다. 들썩인 뒤에 세게 친다
+  for (const [name, speed, times] of [['weak', 1.35, 5], ['slap', 2.3, 3]]) for (let i = 1; i <= times; i++) {
     await run('window.__m = []'); await slap(speed); await nap(900);
-    const now = await run('return { back: !!document.querySelector(".tk.back"), tell: document.querySelector(".tk-foot small:not(.hint)")?.textContent ?? "", said: document.querySelector(".tdy-next")?.textContent ?? "" }'), m = await run('return window.__m'); saw.slaps.push({ name, speed, ...now, n: m.length }); say(`  ${name} ${speed}m/s`, JSON.stringify(now), '받은 값', m.length, JSON.stringify(m.filter(x => x[2] && Math.abs(Math.hypot(...x[2]) - 9.81) > 3).slice(0, 24))); shot(name);
-    if (now.back) { await nap(6000); await look('turn'); break; }
+    const now = await run('return { back: !!document.querySelector(".tk.back"), tell: document.querySelector(".tk-foot small:not(.hint)")?.textContent ?? "", said: document.querySelector(".tdy-next")?.textContent ?? "" }'), m = await run('return window.__m'), one = { name, speed, ...now, n: m.length, tries: i };
+    say(`  ${name} ${speed}m/s ${i}번째`, JSON.stringify(now), '받은 값', m.length, JSON.stringify(m.filter(x => x[2] && Math.abs(Math.hypot(...x[2]) - 9.81) > 3).slice(0, 16)));
+    if (!(name === 'weak' ? now.tell : now.back) && i < times) continue;
+    saw.slaps.push(one); saw.front[name] = await shot(name); if (now.back) { await nap(6000); await look('turn'); } break;
   }
   if (!saw.slaps.some(x => x.back)) { await run('document.querySelector(".tk-front .tk-turn").click()'); await nap(7000); await look('turn'); }
   await go('/e/' + encodeURIComponent('오구반점-seoul-jung') + '/?sent=1', 'sent'); await go('/e/' + encodeURIComponent('오구반점-seoul-jung') + '/', 'store'); 
   // 세워 보기: 누워 있던 휴대폰을 천천히 세운다
   lean = 0.3; await hold(1500, () => 0); await run('[...document.querySelectorAll("button")].find(b => b.textContent.includes("세워 보기"))?.click()'); await nap(2500);
   for (; lean < 1.35; lean += 0.05) await hold(160, () => 0); await hold(6000, () => 0);
-  saw.tilt = await run('return new Promise(ok => addEventListener("deviceorientation", e => ok([e.alpha, e.beta, e.gamma].map(v => v && Math.round(v))), { once: true }))'); say('  세웠을 때의 기울기', JSON.stringify(saw.tilt)); shot('tilt'); lean = 50 * Math.PI / 180;
+  saw.tilt = await run('return new Promise(ok => addEventListener("deviceorientation", e => ok([e.alpha, e.beta, e.gamma].map(v => v && Math.round(v))), { once: true }))'); say('  세웠을 때의 기울기', JSON.stringify(saw.tilt)); saw.front.tilt = await shot('tilt'); lean = 50 * Math.PI / 180;
   await go('/search/?q=' + encodeURIComponent('을지로'), 'search', 4000); await go('/saved/', 'saved', 3000); await go('/q/places-dining--seoul-seocho/', 'question', 3000);
 } catch (e) { say('! 눌러 보기 실패:', e); saw.error = String(e).slice(0, 1500); }
 writeFileSync(join(OUT, 'android.json'), JSON.stringify(saw, null, 1)); ws.close(); tel.end(); process.exit(0);
