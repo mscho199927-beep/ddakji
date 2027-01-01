@@ -21,6 +21,7 @@ on:
       - "app/**"
       - "tools/**"
       - "!tools/demo/**"          # 시연 영상 도구만 고쳤으면 다시 올리지 않는다
+      - "!tools/phones/**"        # 아이폰과 안드로이드에서 열어 보는 도구도 마찬가지
       - "data/doors.json"
       - "README.md"
       - "package.json"

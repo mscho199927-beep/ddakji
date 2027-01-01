@@ -1,0 +1,67 @@
+# 올린 사이트를 아이폰의 사파리로 열어 보고 찍는다. GitHub Actions의 맥에 있는 아이폰 시뮬레이터를 쓴다(진짜 iOS와 진짜 사파리이고, 손에 쥔 기기는 아니다).
+#   누르기와 재기는 사파리에 들어 있는 WebDriver로, 사진은 simctl로 상태 표시줄과 주소창까지 통째로 찍는다.
+# 쓰는 법: python3 tools/phones/iphone.py <저장할 폴더>
+import json, os, plistlib, re, subprocess, sys, time, urllib.error, urllib.request
+from urllib.parse import quote
+
+SITE, OUT = os.environ.get('SITE_URL', 'https://mscho199927-beep.github.io/ddakji'), sys.argv[1]
+os.makedirs(OUT, exist_ok=True)
+say = lambda *a: print(*a, flush=True)
+
+def sh(*a, check=True, timeout=600):
+    r = subprocess.run(a, capture_output=True, text=True, timeout=timeout)
+    if check and r.returncode: raise RuntimeError(f"{' '.join(a)} → {r.returncode}\n{r.stdout[-800:]}\n{r.stderr[-800:]}")
+    return r.stdout
+
+# 가장 새 iOS에서 흔한 아이폰을 고른다
+devices = json.loads(sh('xcrun', 'simctl', 'list', 'devices', 'available', '--json'))['devices']
+runs = sorted(((tuple(int(x) for x in re.findall(r'\d+', k.split('.iOS-')[1])), v) for k, v in devices.items() if '.iOS-' in k and v), key=lambda x: x[0], reverse=True)
+ver, phone = next((ver, d) for name in ('iPhone 17', 'iPhone 16', 'iPhone 15', 'iPhone 14') for ver, v in runs for d in v if d['name'] == name)
+udid, ios = phone['udid'], '.'.join(map(str, ver)); say(f"- {phone['name']}, iOS {ios}")
+
+# 한국어와 한국 시각으로 켠다
+pref = os.path.expanduser(f'~/Library/Developer/CoreSimulator/Devices/{udid}/data/Library/Preferences/.GlobalPreferences.plist')
+os.makedirs(os.path.dirname(pref), exist_ok=True)
+p = plistlib.load(open(pref, 'rb')) if os.path.exists(pref) else {}
+p.update(AppleLanguages=['ko-KR'], AppleLocale='ko_KR'); plistlib.dump(p, open(pref, 'wb'))
+sh('xcrun', 'simctl', 'boot', udid, check=False); sh('xcrun', 'simctl', 'bootstatus', udid, '-b')
+sh('xcrun', 'simctl', 'status_bar', udid, 'override', '--time', '21:41', '--dataNetwork', 'wifi', '--wifiMode', 'active', '--wifiBars', '3', '--cellularMode', 'active', '--cellularBars', '4', '--batteryState', 'charged', '--batteryLevel', '100', check=False)
+def shot(name): sh('xcrun', 'simctl', 'io', udid, 'screenshot', '--type=png', os.path.join(OUT, f'iphone-{name}.png')); say(f'  찍음 {name}')
+
+# 1. 사람이 여는 대로: 주소를 눌러 사파리로 연다
+sh('xcrun', 'simctl', 'openurl', udid, SITE + '/'); time.sleep(45); shot('open')
+
+# 2. 눌러 보고 재기
+sh('sudo', 'safaridriver', '--enable', check=False)
+log = open(os.path.join(OUT, 'safaridriver.log'), 'w'); drv = subprocess.Popen(['safaridriver', '-p', '4455'], stdout=log, stderr=log); time.sleep(3)
+def wd(method, path, body=None, timeout=180):
+    q = urllib.request.Request('http://127.0.0.1:4455' + path, None if body is None else json.dumps(body).encode(), {'Content-Type': 'application/json'}, method=method)
+    try: return json.load(urllib.request.urlopen(q, timeout=timeout))['value']
+    except urllib.error.HTTPError as e: raise RuntimeError(f'{method} {path} → {e.code} {e.read()[:600]!r}') from None
+
+MEASURE = r'''
+const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(), c = getComputedStyle(e); return { top: Math.round(b.top + scrollY), left: Math.round(b.left), w: Math.round(b.width), h: Math.round(b.height), font: parseFloat(c.fontSize) + 'px ' + c.fontWeight, back: c.backgroundColor }; };
+const seen = e => { const b = e.getBoundingClientRect(), s = getComputedStyle(e); return b.width > 1 && b.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && !e.closest('[hidden],[aria-hidden="true"],.maplibregl-ctrl'); };
+const taps = [...document.querySelectorAll('a[href],button,summary,input')].filter(e => seen(e) && !(e.matches('a') && e.closest('p')) && !e.closest('.tdy-sub'));
+return { ua: navigator.userAgent, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, over: document.documentElement.scrollWidth - innerWidth, font: getComputedStyle(document.body).fontFamily.split(',')[0], loaded: [...document.fonts].filter(f => f.status === 'loaded').length,
+  small: taps.map(e => [e.textContent.trim().slice(0, 20), e.getBoundingClientRect()]).filter(([, b]) => b.height < 43.5 || b.width < 43.5).map(([t, b]) => `${t} ${Math.round(b.width)}x${Math.round(b.height)}`), taps: taps.length,
+  at: { h1: r('h1'), map: r('.map-wrap'), ticket: r('.tk'), price: r('.tk-stub b'), turn: r('.tk-turn'), send: r('.btn'), search: r('.search') }, live: !!document.querySelector('.map-wrap.live'), canvas: !!document.querySelector('canvas'), slap: document.querySelector('.tk')?.dataset.slap, back: !!document.querySelector('.tk.back'),
+  text: document.querySelector('main')?.innerText.slice(0, 500) };
+'''
+saw = {'phone': phone['name'], 'ios': ios, 'pages': {}}
+try:
+    s = wd('POST', '/session', {'capabilities': {'alwaysMatch': {'browserName': 'Safari', 'platformName': 'iOS', 'safari:useSimulator': True, 'safari:deviceUDID': udid}}}, 300)
+    sid = f"/session/{s['sessionId']}"; say('- 사파리를 손에 쥐었다', json.dumps(s.get('capabilities', {}), ensure_ascii=False)[:400])
+    run = lambda js, *a: wd('POST', sid + '/execute/sync', {'script': js, 'args': list(a)})
+    def tap(css): e = wd('POST', sid + '/element', {'using': 'css selector', 'value': css}); wd('POST', f"{sid}/element/{list(e.values())[0]}/click", {})
+    def go(path, name, wait=12):
+        wd('POST', sid + '/url', {'url': SITE + path}); t = time.time()
+        while time.time() - t < 40 and not run('return !document.querySelector(".map-wrap") || !!document.querySelector(".map-wrap.live")'): time.sleep(1)
+        time.sleep(wait); saw['pages'][name] = run(MEASURE); say(f'  {name}', json.dumps({k: v for k, v in saw['pages'][name].items() if k != 'text'}, ensure_ascii=False)); shot(name)
+    go('/', 'home')
+    tap('.tk-front .tk-turn'); time.sleep(1); shot('turn-1s'); time.sleep(7); saw['pages']['turn'] = run(MEASURE); shot('turn')
+    say('  넘김:', saw['pages']['turn']['back'], '| 센서:', saw['pages']['turn']['slap'], '|', saw['pages']['turn']['text'][:260].replace('\n', ' / '))
+    go('/e/' + quote('오구반점-seoul-jung') + '/?sent=1', 'sent'); go('/e/' + quote('오구반점-seoul-jung') + '/', 'store'); go('/search/?q=' + quote('을지로'), 'search', 4); go('/saved/', 'saved', 3); go('/q/places-dining--seoul-seocho/', 'question', 3)
+except Exception as e: say('! 눌러 보기 실패:', e); saw['error'] = str(e)[:1500]
+finally:
+    json.dump(saw, open(os.path.join(OUT, 'iphone.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); drv.terminate()

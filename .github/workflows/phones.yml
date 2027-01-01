@@ -1,0 +1,77 @@
+# 올린 사이트를 아이폰의 사파리(시뮬레이터)와 안드로이드의 크롬(에뮬레이터)으로 열어 찍고, 구글 Lighthouse의 휴대폰 기준으로 잰다. 결과는 Release phones 에 둔다.
+name: phones
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/phones/**"
+      - ".github/workflows/phones.yml"
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  SITE_URL: ${{ vars.SITE_URL || 'https://mscho199927-beep.github.io/ddakji' }}
+defaults:
+  run:
+    shell: bash
+jobs:
+  box:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release view phones -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create phones -R "$GITHUB_REPOSITORY" --title "phones" --notes "올린 사이트를 아이폰 사파리와 안드로이드 크롬에서 연 화면, Lighthouse로 잰 값"
+  iphone:
+    needs: box
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo ln -sf /usr/share/zoneinfo/Asia/Seoul /etc/localtime
+      - run: python3 tools/phones/iphone.py out | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        run: ls -l out && gh release upload phones out/* --clobber
+  android:
+    needs: box
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: 에뮬레이터가 빠르게 돌도록
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -timezone Asia/Seoul
+          script: node tools/phones/android.mjs out
+      - if: always()
+        run: ls -l out && gh release upload phones out/* --clobber
+  lighthouse:
+    needs: box
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: |
+          mkdir -p /tmp/lh && cp tools/phones/lighthouse.mjs /tmp/lh/ && cd /tmp/lh && npm init -y >/dev/null && npm i -s lighthouse chrome-launcher
+          node lighthouse.mjs "$GITHUB_WORKSPACE/out" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 구글 PageSpeed Insights에도 물어보기
+        continue-on-error: true
+        run: |
+          for p in / /q/places-dining--seoul-seocho/; do
+            curl -s -m 120 "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=$SITE_URL$p&strategy=mobile&category=performance&category=accessibility&category=best-practices&category=seo" -o psi.json
+            jq -c '{error: .error.message, scores: (.lighthouseResult.categories // {} | map_values(.score)), at: .analysisUTCTimestamp}' psi.json | cut -c1-400 | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - if: always()
+        run: ls -l out && gh release upload phones out/* --clobber

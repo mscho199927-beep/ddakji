@@ -56,7 +56,7 @@ export default function Home() {
 
       <section className="ask">
         <h2 className="h-read">내가 갈 가게는 얼마일까요?</h2>
-        <Link href="/search/" className="search" role="search"><Icon name="search" size={20} /><span>갈 가게나 동네를 적어 보세요</span></Link>
+        <Link href="/search/" className="search"><Icon name="search" size={20} /><span>갈 가게나 동네를 적어 보세요</span></Link>
         <NearPicks total={f.models.length} />
         <details className="fold ask-region">
           <summary className="fold-head"><span><b>지역으로 고르기</b><small>시·도를 먼저 고르고 동네로 좁혀요</small></span><Icon name="down" size={20} /></summary>
