@@ -27,21 +27,25 @@
 
 ## 화면
 
-전날 밤 한 손에 쥔 휴대폰에서 값부터 읽히게, 얼마(제목), 왜(지도와 딱지), 보내기(검은 단추)를 위에서부터 한 화면에 담았습니다. 모양은 진짜 주차 딱지에서 가져왔습니다. 노란 종이 한 장이고, 떼는 줄의 양 끝은 반달로 뚫려 지도가 비치고, 넘기면 초록이 됩니다. 빨강은 세우면 안 되는 길가, 파랑은 차에만 씁니다. 글자는 Pretendard 여섯 크기(42·27·20·16·14·12px), 여백은 4의 배수만 쓰고, 다른 값이 들어오면 배포가 멈춥니다([`tools/check-style.ts`](tools/check-style.ts)). 목록은 카드가 아니라 선으로 나눈 줄이고 그러데이션과 이모지는 없습니다. [`app/globals.css`](app/globals.css):
+전날 밤 한 손에 쥔 휴대폰에서 값부터 읽히게, 얼마(제목), 왜(지도와 딱지), 보내기(검은 단추)를 위에서부터 한 화면에 담았습니다. 모양은 진짜 주차 딱지에서 가져왔습니다. 노란 종이 한 장이고, 떼는 줄의 양 끝은 반달로 뚫려 지도가 비치고, 넘기면 초록이 됩니다. 빨강은 세우면 안 되는 길가, 파랑은 차에만 씁니다. 목록은 카드가 아니라 선으로 나눈 줄입니다. 글자는 Pretendard 여섯 크기(42·27·20·16·14·12px), 여백은 4의 배수만 씁니다. [`app/globals.css`](app/globals.css):
 
 ```css
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; }
 :root { --pad: 20px; --title: 27px; --tall: 236px; --rest: 484px; --stub: 112px; } /* 화면 옆, 제목, 지도, 지도 말고 검은 단추까지, 떼는 조각 */
 @media (max-width: 374px) { :root { --pad: 16px; --stub: 100px; } } /* 360px 휴대폰 */
-@media (min-width: 430px) { :root { --title: 30px; --tall: 280px; --rest: 500px; --stub: 120px; } } /* 큰 휴대폰 */
 .btn { height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; } /* 보내기. 검은 단추는 화면에 하나 */
 .tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; }
 .tk-stub b { font-size: 42px; font-weight: 800; line-height: 1; } /* 딱지 값 */
 ```
 
-배포할 때마다 [`tools/phone-check.mjs`](tools/phone-check.mjs)가 390×844 휴대폰 화면으로 열어 잰 첫 화면입니다.
+배포할 때마다 [`tools/phone-check.mjs`](tools/phone-check.mjs)가 휴대폰 화면으로 열어 잰 값입니다. 하나라도 어긋나면 배포가 멈춥니다.
 
 ```
+폭 6가지(320~1280px) × 화면 7개: 가로 넘침 0곳 · 44px보다 작은 누르는 칸 0개 · 글자 대비 5:1 이상 · 화면 오류 0개
+화면의 요소를 모두 훑어 센 것: 그러데이션 0 · 이모지 0 · 유리 효과 0 · 한쪽 색 띠 0 · 카드 격자 0
+360x640, 375x667, 390x664, 412x783, 390x844: 제목부터 보내기 단추까지 스크롤 없이 한 화면
+
+390×844의 첫 화면
 y  52  "AI가 추천한 ○○ 앞에 / 내일 차 대면 딱지 최대 8만 원" 27px 굵기 800
 y 187  지도 390×400. 차가 소방시설 5m를 그린 빨간 원 안에 서 있음
 y 423  딱지 350×148. 값 "8만 원"은 42px, 그 옆에 까닭과 [딱지 넘기기]
@@ -49,14 +53,7 @@ y 658  [친구에게 딱지 보내기] 238×56, [약속에 담기] 104×56
 y 760  "내가 갈 가게는 얼마일까요?" 350×56
 ```
 
-위 그림의 나머지 화면도 같은 짜임입니다.
-
-- **② 넘긴 딱지:** 금지 구역은 사라지고 가게까지 걷는 길 5px만 초록으로 남습니다. 제목은 덜 내는 돈으로 바뀝니다.
-- **③ 친구가 받은 딱지:** 딱지 한 장과 [딱지 넘기기] 단추 하나뿐입니다. 댈 곳은 넘기기 전까지 감춥니다.
-- **④ 휴대폰을 세운 골목:** 둘레 건물을 낮게 눌러 차와 가게를 가리지 않습니다.
-- **⑤ 내 딱지:** 과태료에 줄을 긋고 낸 값을 20px로 적습니다. 맨 위는 덜 내는 돈의 합입니다.
-
-360×640부터 412×783까지 다섯 크기에서 보내기 단추까지 스크롤 없이 들어오고, 320~430px에서 가로로 넘치는 것이 없고, 누르는 칸은 44px 이상입니다. 구글 Lighthouse 휴대폰 점수는 접근성·권장 사항·검색 모두 100입니다. 아이폰 17 사파리와 안드로이드 15 크롬에서 열어 본 기록은 [docs/phones.md](docs/phones.md)에 있습니다.
+아이폰 17 사파리와 안드로이드 15 크롬에서도 열어 보았고([기록](docs/phones.md)), 구글 Lighthouse 휴대폰 점수는 접근성·권장 사항·검색 모두 100입니다.
 
 ## 쓴 GenRank.com API와 실행
 
@@ -86,7 +83,7 @@ return share(title, description, `/e/${encodeURIComponent(s.slug)}/`, ogStore(s)
 
 ## 수 옆의 GenRank.com 링크
 
-추천 수마다 그 가게와 질문의 GenRank.com 쪽으로 가는 링크와 측정일이 붙습니다(첫 화면에 32개). 첫 HTML의 한 줄:
+추천 수마다 그 가게와 질문의 GenRank.com 쪽으로 가는 링크와 측정일이 붙습니다(첫 화면에 32개). 받은 딱지, 내 딱지, 목록도 같고, 링크가 빠진 쪽이 있으면 배포가 멈춥니다([`tools/check-site.ts`](tools/check-site.ts)). 첫 HTML의 한 줄:
 
 ```html
 <a href="https://www.genrank.com/ko-kr/e/도도일식-gimhae">GenRank.com: AI 6곳 22번 추천</a> · <a href="https://www.genrank.com/ko-kr/q/places-dining-japanese--gimhae">질문</a> · <time datetime="2026-12-27">12/27</time> 측정

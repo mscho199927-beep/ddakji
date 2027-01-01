@@ -28,11 +28,12 @@ same(code >= 12, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`�
 
 // 첫 화면의 자리와 크기: 브라우저가 그린 것(npm run check:phone)과 같은가
 type Spot = { name: string; top: number; w: number; h: number };
-const { layout, common } = readJson<{ layout: Spot[]; common: number }>(join(RAW, 'phone.json')), spots = [...md.matchAll(/^y +(\d+) {2}(.+)$/gm)];
+const { layout, common, told: measured } = readJson<{ layout: Spot[]; common: number; told: string[] }>(join(RAW, 'phone.json')), spots = [...md.matchAll(/^y +(\d+) {2}(.+)$/gm)];
 for (const [, top, what] of spots) {
   const here = layout.filter(x => Math.abs(x.top - +top!) <= 1); same(here.length > 0, `첫 화면의 ${top}px에 아무것도 없다: ${what}`);
   for (const m of what!.matchAll(/(\d+)×(\d+)/g)) same(here.some(x => x.w === +m[1]! && x.h === +m[2]!), `${top}px에 있는 것의 크기가 다르다: ${m[0]}, 잰 값 ${here.map(x => `${x.w}×${x.h}`).join(', ')}`);
 }
+for (const l of measured) same(md.includes(l), `README에 없는 잰 값: ${l}`);
 same(spots.length >= 5, `README에 적은 자리가 ${spots.length}줄뿐이다`); same(common === 0, `흔한 모양이 ${common}곳 있다`); seen.push(`자리 ${spots.length}줄`);
 
 // 고른 가게마다의 딱지

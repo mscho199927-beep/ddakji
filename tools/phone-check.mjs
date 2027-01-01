@@ -199,9 +199,15 @@ const md = ['# 휴대폰 화면을 잰 기록', '', '`npm run check:phone`이 �
   '- 흔한 모양은 그러데이션 배경, 이모지, 유리 효과, 한쪽에만 두른 색 띠, 카드나 숫자 상자가 셋 이상 늘어선 격자를 화면의 요소마다 훑어 센 수입니다.', '- 문장 안의 글자 링크(출처 줄 등)는 누르는 칸에 넣지 않았습니다.', '- 폭마다 바뀌는 배치는 [`app/globals.css`](../app/globals.css)의 끝에 있습니다. 375~429px이 기본이고, 374px까지는 화면 옆을 20px에서 16px로, 359px까지는 제목을 24px로 줄이고, 430px부터는 제목을 30px로, 딱지 위로 보이는 지도를 272px로 키우고, 768px부터는 가운데에 휴대폰 폭으로 둡니다.', '- 글자 크기는 42(딱지의 값), 제목(폭에 따라 24, 27, 30), 20, 16, 14, 12px만 씁니다. 여백은 4의 배수, 굵기는 800·600·400뿐이고 `npm run check:style`이 꾸밈 파일을 훑어 지킵니다.', '',
   '## 첫 화면, 390×844에서 위에서부터', '', line(['위에서', '무엇', '크기', '글자', '글자색', '바탕색']), line(Array(6).fill('---')), ...layout.map(o => line([`${o.top}px`, o.name, `${o.w}×${o.h}px`, o.font, o.color, o.back || '없음'])), '', `할 일 단추까지 ${foot.top + foot.h}px이라 첫 화면(844px) 안에 들어옵니다.`, '',
   '## 누르고 쳐 본 것', '', '내려치기는 움직임 센서 값을 흉내 내어 넣은 것이고, 실제 휴대폰을 친 것은 아닙니다.', '', ...tried.map(([what, ok]) => `- ${ok ? '됨' : '안 됨'}: ${what}`), ''].join('\n');
-writeFileSync(join(ROOT, 'raw', 'phone.json'), JSON.stringify({ layout, tried, screens: rows.length, common: rows.reduce((n, r) => n + Object.values(r.common).reduce((a, b) => a + b, 0), 0) }));                  // README에 적은 자리가 맞는지 tools/check-readme.ts 가 견준다
+const sum = f => rows.reduce((n, r) => n + f(r), 0);
+const told = [                                                                             // README에 그대로 옮기는 세 줄
+  `폭 ${WIDTHS.length}가지(${WIDTHS[0]}~${WIDTHS.at(-1)}px) × 화면 ${PAGES.length}개: 가로 넘침 ${rows.filter(r => r.over > 0).length}곳 · 44px보다 작은 누르는 칸 ${sum(r => r.small.length)}개 · 글자 대비 ${Math.min(...rows.map(r => r.low))}:1 이상 · 화면 오류 ${sum(r => r.errs)}개`,
+  `화면의 요소를 모두 훑어 센 것: ${Object.keys(rows[0].common).map(k => `${k} ${sum(r => r.common[k])}`).join(' · ')}`,
+  `${fits.join(', ')}: 제목부터 보내기 단추까지 스크롤 없이 한 화면`,
+];
+writeFileSync(join(ROOT, 'raw', 'phone.json'), JSON.stringify({ layout, tried, told, screens: rows.length, common: sum(r => Object.values(r.common).reduce((a, b) => a + b, 0)) }));                  // README에 적은 자리가 맞는지 tools/check-readme.ts 가 견준다
 if (write) { writeFileSync(join(ROOT, 'docs', 'phone.md'), md); console.log('docs/phone.md 를 새로 썼다'); }
-console.log(`- 폭 ${WIDTHS.length}가지에서 화면 ${PAGES.length}개: 가로 넘침 ${rows.filter(r => r.over > 0).length}곳, 44px보다 작은 칸 ${rows.reduce((n, r) => n + r.small.length, 0)}개, 그려진 글자 크기 ${[...new Set(rows.flatMap(r => Object.keys(r.sizes).map(Number)))].sort((a, b) => b - a).join(' ')}px, 가장 낮은 대비 ${Math.min(...rows.map(r => r.low))}:1, 흔한 모양 ${rows.reduce((n, r) => n + Object.values(r.common).reduce((a, b) => a + b, 0), 0)}곳`);
+told.forEach(l => console.log(`- ${l}`));
 for (const [what, ok] of tried) console.log(`- ${ok ? '됨' : '안 됨'}: ${what}`);
 if (bad.length) { console.log(`- 어긋난 곳 ${bad.length}건`); bad.slice(0, 30).forEach(b => console.log(`  - ${b}`)); process.exit(1); }
 console.log('- 휴대폰 시험을 모두 지났다');
