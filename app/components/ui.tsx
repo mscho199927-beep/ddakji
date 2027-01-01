@@ -59,8 +59,9 @@ export function Origin({ of: s, part }: { of: Named; part?: 'store' | 'question'
   const q = s.qs[0], week = <time dateTime={s.week}>{s.week} 측정</time>;
   const store = <a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 4주 동안 ${s.m4}번 추천`}</a>;
   const ask = q && <a href={genrankQuestion(q.slug)} target="_blank" rel="noopener">{`${part ? 'GenRank.com 질문 ' : ''}“${q.text}”`}</a>;
-  if (part === 'question') return ask ? <p className="tdy-src">{ask} · {week}</p> : null;
-  return <p className="tdy-src">{store}{!part && ask && <> · {ask}</>} · {week}</p>;
+  const dot = '\u00a0· ';                                                                        // 가운뎃점은 앞말에 붙인다. 줄이 바뀌어도 점으로 시작하는 줄이 없게
+  if (part === 'question') return ask ? <p className="tdy-src">{ask}{dot}{week}</p> : null;
+  return <p className="tdy-src">{store}{!part && ask && <>{dot}{ask}</>}{dot}{week}</p>;
 }
 
 export function SourceLine({ entity, question, place, regions, week, note }: { entity?: string; question?: string; place?: [leaf: string, region: string]; regions?: boolean; week: string; note?: string }) {

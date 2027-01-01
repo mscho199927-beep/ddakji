@@ -1,5 +1,5 @@
 // 여섯 폭(320, 360, 390, 430, 768, 1280px)에서 네 화면을 실제로 열어 재고, 하나라도 어긋나면 실패한다.
-//   가로 넘침 0px · 단추와 누르는 줄 44px 이상 · 입력 글자 16px 이상 · 가장 작은 글자 12px 이상 · 글자와 바탕의 대비 4.5:1 이상 · 화면 오류 0개
+//   가로 넘침 0px · 단추와 누르는 줄 44px 이상 · 입력 글자 16px 이상 · 그려진 글자가 정해 둔 여섯 크기뿐 · 글자와 바탕의 대비 4.5:1 이상 · 화면 오류 0개
 //   흔한 모양(그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드 격자)이 하나도 없는지도 화면의 요소를 모두 훑어 센다.
 //   첫 화면에서는 위에서 몇 px에 무엇이 오는지도 재고, 딱지 넘기기, 내 딱지로 모으기, 시간 바꾸기, 지도 실패 안내가 되는지 눌러 본다.
 //   휴대폰의 움직임 센서 값을 흉내 내어 넣고, 내려칠 때만 딱지가 넘어가는지도 본다. 실제 휴대폰을 친 것은 아니다.
@@ -31,12 +31,12 @@ const measure = () => {
   const inputs = [...document.querySelectorAll('input')].filter(seen).map(el => parseFloat(getComputedStyle(el).fontSize));
   const rgb = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return { r: m[0], g: m[1], b: m[2], a: m[3] ?? 1 }; };
   const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
-  let tiny = 99, tinyAt = '', low = 99, lowAt = '';
+  let low = 99, lowAt = ''; const sizes = {};
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let t = walk.nextNode(); t; t = walk.nextNode()) {
     const el = t.parentElement; if (!t.textContent.trim() || !el || el.closest('script,style,svg') || !seen(el)) continue;
     const s = getComputedStyle(el), size = parseFloat(s.fontSize);
-    if (size < tiny) { tiny = size; tinyAt = t.textContent.trim().slice(0, 20); }
+    sizes[size] ??= t.textContent.trim().slice(0, 20);
     let box = el, bg = null; while (box && !bg) { const c = rgb(getComputedStyle(box).backgroundColor); if (c.a > 0.75) bg = c; box = box.parentElement; }
     const a = lum(rgb(s.color)), b = lum(bg ?? { r: 255, g: 255, b: 255 }), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     if (ratio < low) { low = ratio; lowAt = t.textContent.trim().slice(0, 20); }
@@ -55,7 +55,7 @@ const measure = () => {
     if (boxed.length >= 3) common['카드 격자']++;
     if ([...el.childNodes].some(t => t.nodeType === 3 && /\p{Extended_Pictographic}/u.test(t.textContent.replace(/[©®™]/g, '')))) common['이모지']++;
   }
-  return { common, over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight, taps: taps.length, small, inputs, tiny, tinyAt, low: +low.toFixed(1), lowAt };
+  return { common, over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight, taps: taps.length, small, inputs, sizes, low: +low.toFixed(1), lowAt };
 };
 
 for (const w of WIDTHS) for (const [title, path] of PAGES) {
@@ -68,7 +68,7 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
   if (m.over > 0) bad.push(`${at}: 가로로 ${m.over}px 넘친다`);
   if (m.small.length) bad.push(`${at}: 44px보다 작은 누르는 칸 ${m.small.slice(0, 4).join(', ')}`);
   if (m.inputs.some(x => x < 16)) bad.push(`${at}: 입력 글자가 ${Math.min(...m.inputs)}px`);
-  if (m.tiny < 12) bad.push(`${at}: 가장 작은 글자 ${m.tiny}px (${m.tinyAt})`);
+  for (const [px, what] of Object.entries(m.sizes)) if (![42, w < 360 ? 24 : w < 430 ? 27 : 30, 20, 16, 14, 12].includes(+px)) bad.push(`${at}: 정하지 않은 글자 크기 ${px}px (${what})`);
   if (m.low < 4.5) bad.push(`${at}: 대비 ${m.low}:1 (${m.lowAt})`);
   for (const [k, c] of Object.entries(m.common)) if (c) bad.push(`${at}: ${k} ${c}곳`);
   if (errs.length) bad.push(`${at}: 화면 오류 ${errs[0]}`);
@@ -178,14 +178,14 @@ await browser.close(); server.kill();
 
 const line = c => `| ${c.join(' | ')} |`;
 const md = ['# 휴대폰 화면을 잰 기록', '', '`npm run check:phone`이 빌드한 사이트를 실제 브라우저(Chromium)로 열어 잰 값입니다. 사이트를 올릴 때마다 같은 시험을 돌리고, 하나라도 어긋나면 올리지 않습니다. 접어 둔 글까지 모두 펴서 잽니다. 실제 휴대폰에서 잰 것은 아닙니다.', '',
-  '## 여섯 폭에서 네 화면', '', line(['폭', '화면', '가로 넘침', '누르는 칸 (44px 미만)', '입력 글자', '가장 작은 글자', '가장 낮은 대비', '화면 오류', '흔한 모양']), line(Array(9).fill('---')),
-  ...rows.map(r => line([`${r.w}px`, r.title, `${Math.max(0, r.over)}px`, `${r.taps}개 (${r.small.length}개)`, r.inputs.length ? `${Math.min(...r.inputs)}px` : '없음', `${r.tiny}px`, `${r.low}:1`, `${r.errs}개`, `${Object.values(r.common).reduce((a, b) => a + b, 0)}곳`])), '',
-  '- 흔한 모양은 그러데이션 배경, 이모지, 유리 효과, 한쪽에만 두른 색 띠, 카드나 숫자 상자가 셋 이상 늘어선 격자를 화면의 요소마다 훑어 센 수입니다.', '- 문장 안의 글자 링크(출처 줄 등)는 누르는 칸에 넣지 않았습니다.', '- 폭마다 바뀌는 배치는 [`app/public/phone.css`](../app/public/phone.css)의 끝에 있습니다. 360~429px이 기본이고, 359px까지는 여백과 글자를 줄이고, 430px부터는 지도와 제목을 키우고, 768px부터는 가운데에 휴대폰 폭으로 둡니다.', '',
+  '## 여섯 폭에서 네 화면', '', line(['폭', '화면', '가로 넘침', '누르는 칸 (44px 미만)', '입력 글자', '그려진 글자 크기', '가장 낮은 대비', '화면 오류', '흔한 모양']), line(Array(9).fill('---')),
+  ...rows.map(r => line([`${r.w}px`, r.title, `${Math.max(0, r.over)}px`, `${r.taps}개 (${r.small.length}개)`, r.inputs.length ? `${Math.min(...r.inputs)}px` : '없음', Object.keys(r.sizes).map(Number).sort((a, b) => b - a).join(' '), `${r.low}:1`, `${r.errs}개`, `${Object.values(r.common).reduce((a, b) => a + b, 0)}곳`])), '',
+  '- 흔한 모양은 그러데이션 배경, 이모지, 유리 효과, 한쪽에만 두른 색 띠, 카드나 숫자 상자가 셋 이상 늘어선 격자를 화면의 요소마다 훑어 센 수입니다.', '- 문장 안의 글자 링크(출처 줄 등)는 누르는 칸에 넣지 않았습니다.', '- 폭마다 바뀌는 배치는 [`app/public/phone.css`](../app/public/phone.css)의 끝에 있습니다. 375~429px이 기본이고, 374px까지는 화면 옆을 20px에서 16px로, 359px까지는 제목을 24px로 줄이고, 430px부터는 제목을 30px로, 지도를 300px로 키우고, 768px부터는 가운데에 휴대폰 폭으로 둡니다.', '- 글자 크기는 42(딱지의 값), 제목(폭에 따라 24, 27, 30), 20, 16, 14, 12px만 씁니다. 여백은 4의 배수, 굵기는 800·600·400뿐이고 `npm run check:style`이 꾸밈 파일을 훑어 지킵니다.', '',
   '## 첫 화면, 390×844에서 위에서부터', '', line(['위에서', '무엇', '크기', '글자', '글자색', '바탕색']), line(Array(6).fill('---')), ...layout.map(o => line([`${o.top}px`, o.name, `${o.w}×${o.h}px`, o.font, o.color, o.back || '없음'])), '', `할 일 단추까지 ${foot.top + foot.h}px이라 첫 화면(844px) 안에 들어옵니다.`, '',
   '## 누르고 쳐 본 것', '', '내려치기는 움직임 센서 값을 흉내 내어 넣은 것이고, 실제 휴대폰을 친 것은 아닙니다.', '', ...tried.map(([what, ok]) => `- ${ok ? '됨' : '안 됨'}: ${what}`), ''].join('\n');
 writeFileSync(join(ROOT, 'raw', 'phone.json'), JSON.stringify({ layout, tried, screens: rows.length, common: rows.reduce((n, r) => n + Object.values(r.common).reduce((a, b) => a + b, 0), 0) }));                  // README에 적은 자리가 맞는지 tools/check-readme.ts 가 견준다
 if (write) { writeFileSync(join(ROOT, 'docs', 'phone.md'), md); console.log('docs/phone.md 를 새로 썼다'); }
-console.log(`- 폭 ${WIDTHS.length}가지에서 화면 ${PAGES.length}개: 가로 넘침 ${rows.filter(r => r.over > 0).length}곳, 44px보다 작은 칸 ${rows.reduce((n, r) => n + r.small.length, 0)}개, 가장 작은 글자 ${Math.min(...rows.map(r => r.tiny))}px, 가장 낮은 대비 ${Math.min(...rows.map(r => r.low))}:1, 흔한 모양 ${rows.reduce((n, r) => n + Object.values(r.common).reduce((a, b) => a + b, 0), 0)}곳`);
+console.log(`- 폭 ${WIDTHS.length}가지에서 화면 ${PAGES.length}개: 가로 넘침 ${rows.filter(r => r.over > 0).length}곳, 44px보다 작은 칸 ${rows.reduce((n, r) => n + r.small.length, 0)}개, 그려진 글자 크기 ${[...new Set(rows.flatMap(r => Object.keys(r.sizes).map(Number)))].sort((a, b) => b - a).join(' ')}px, 가장 낮은 대비 ${Math.min(...rows.map(r => r.low))}:1, 흔한 모양 ${rows.reduce((n, r) => n + Object.values(r.common).reduce((a, b) => a + b, 0), 0)}곳`);
 for (const [what, ok] of tried) console.log(`- ${ok ? '됨' : '안 됨'}: ${what}`);
 if (bad.length) { console.log(`- 어긋난 곳 ${bad.length}건`); bad.slice(0, 30).forEach(b => console.log(`  - ${b}`)); process.exit(1); }
 console.log('- 휴대폰 시험을 모두 지났다');

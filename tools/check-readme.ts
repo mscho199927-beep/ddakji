@@ -31,11 +31,16 @@ for (const [, top, what, w, h, font] of rows) {
   same(!!o, `첫 화면의 ${top}px에 ${w}×${h}px짜리가 없다: ${what}`); if (o && m) same(o.font === `${m[1]}px ${m[2]}`, `${what}의 글자가 다르다: 잰 값은 ${o.font}`);
 }
 same(rows.length >= 6 && rows.some(r => r[5]!.includes(layout.find(o => o.name === '딱지에 적힌 값')!.font.replace(' ', ' 굵기 '))), `README의 첫 화면 표가 모자라다 (${rows.length}줄)`);
-const fit = [...(/^- (320px에서는 .*)$/m.exec(md)?.[1] ?? '').matchAll(/(\d+)px/g)].map(m => +m[1]!);
-for (const x of fit) same(new RegExp(`\\b${x + (x === 320 ? 39 : 0)}px`).test(css), `phone.css에 없는 값: ${x}px`);
+const fit = [...(/^- (374px까지는 .*)$/m.exec(md)?.[1] ?? '').matchAll(/(\d+)px/g)].map(m => +m[1]!);
+for (const x of fit) same(new RegExp(`\\b${x}px`).test(css), `phone.css에 없는 값: ${x}px`);
 same(fit.length >= 6, 'README에 폭마다 바뀌는 값이 없다');
 same(common === 0, `흔한 모양이 ${common}곳 있다`);
 seen.push(`첫 화면의 자리와 크기 ${rows.length}곳`);
+
+// 정해 둔 값만 쓴 자리의 수: npm run check:style 이 센 것과 같은가
+const style2 = readJson<{ size: number; weight: number; gap: number }>(join(RAW, 'style.json')), told3 = /글자 크기 (\d+)곳, 굵기 (\d+)곳, 여백 (\d+)곳/.exec(md);
+same(!!told3 && +told3[1]! === style2.size && +told3[2]! === style2.weight && +told3[3]! === style2.gap, `정해 둔 값을 쓴 자리의 수가 다르다: 글자 크기 ${style2.size}곳, 굵기 ${style2.weight}곳, 여백 ${style2.gap}곳`);
+seen.push('정해 둔 값을 쓴 자리');
 
 // 아이폰과 안드로이드에서 열어 본 기록(docs/phones.md)과 같은가
 const phones = read('docs', 'phones.md'), told2 = /배포한 주소를 (아이폰 \d+)\(iOS ([\d.]+)\)의 사파리와 (안드로이드 \d+)의 크롬에서/.exec(md), hits = /초속 ([\d.]+)m에는 들썩이기만 하고 ([\d.]+)m에는 넘어갔습니다/.exec(md);
@@ -60,7 +65,7 @@ same(titles.length >= 6, `README에 적은 제목이 ${titles.length}개뿐이�
 seen.push(`제목 ${titles.length}개`);
 
 // 원본 링크가 든 HTML과 그 수
-const plain = (h: string) => decodeURIComponent(h.replace(/%(?![0-9A-F]{2})/gi, '%25')).replace(/ target="_blank" rel="noopener"/g, '').replace(/<!-- -->/g, '').replace(/dateTime=/g, 'datetime=');
+const plain = (h: string) => decodeURIComponent(h.replace(/%(?![0-9A-F]{2})/gi, '%25')).replace(/ target="_blank" rel="noopener"/g, '').replace(/<!-- -->/g, '').replace(/\u00a0|&nbsp;/g, ' ').replace(/dateTime=/g, 'datetime=');
 const link = [...md.matchAll(/```html\n([\s\S]*?)\n```/g)].map(m => m[1]!).find(x => x.includes('www.genrank.com')) ?? '', linked = [...new Set([...md.matchAll(/\/ddakji(\/e\/[^)\s]+)\)/g)].map(m => m[1]!))];
 same(!!link && linked.some(p => plain(page(p)).includes(link)), 'README의 HTML이 README에 링크한 가게 화면 어디에도 없다');
 const count = (page('/').match(/href="https:\/\/www\.genrank\.com\//g) ?? []).length;

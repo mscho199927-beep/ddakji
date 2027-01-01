@@ -37,7 +37,7 @@ export default function Page() {
         <li>+, − 단추나 마우스 휠, 두 손가락으로 지도를 키우고 줄입니다. 처음에는 가게에서 사방 70m를 보여 줍니다. 지도는 가게에서 450~750m까지 옮겨 볼 수 있고, 그 범위의 금지 구역과 주차장을 모두 그립니다.</li>
         <li>길 한가운데나 건물 안에 있어 길가에 닿지 않는 시설은 지도에 그리지 않고 ‘주변 금지 구역’ 목록에만 적습니다.</li>
       </ul>
-      <p style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', marginTop: 16 }}><Ticket door={4} /><Ticket door={12} maybe /><Ticket door={0} /><Ticket door={null} /></p>
+      <p style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', marginTop: 16 }}><Ticket door={4} /><Ticket door={12} maybe /><Ticket door={0} /><Ticket door={null} /></p>
       <p className="small">과태료 자리 있음(1분 단속 구역, 또는 가게 옆 길가의 황색선) · 근처에 어린이 보호구역(구역 안이면 그 금액) · 가까운 금지 구역 없음 · 위치 확인 안 됨</p>
 
       <h2 id="genrank">GenRank.com에서 받는 것</h2>

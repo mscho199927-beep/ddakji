@@ -108,7 +108,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
   return (
     <section className="tdy" aria-label={own ? '내 약속의 딱지' : near ? '우리 동네의 오늘 딱지' : '오늘의 딱지'}>
       <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
-      <p className="tdy-sub">{near ? `${mine!.hood}의 오늘 딱지예요.` : '약속 전날 밤, 차 가져오는 친구에게 떼어 보내는 주차 딱지예요.'}{mine && <> <button onClick={() => setOther(o => !o)}>{!other ? '다른 딱지 보기' : mine.hood ? '우리 동네 딱지 보기' : '내 약속 보기'}</button></>}</p>
+      <p className="tdy-sub">{near ? `${mine!.hood}의 오늘 딱지예요.` : '약속 전날 밤, 차 가져올 친구에게 떼어 보내는 주차 딱지예요.'}{mine && <> <button onClick={() => setOther(o => !o)}>{!other ? '다른 딱지 보기' : mine.hood ? '우리 동네 딱지 보기' : '내 약속 보기'}</button></>}</p>
       {cur.ai ? <Origin of={cur.ai} part="store" /> : <p className="tdy-src">AI 추천 목록에는 없는 가게예요.</p>}
 
       <div className={`map-wrap tdy-map${ready && !fail ? ' live' : ''}`}>

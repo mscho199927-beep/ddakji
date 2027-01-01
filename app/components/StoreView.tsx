@@ -5,7 +5,7 @@
 // 주소에 ?sent=1&d=2027-01-02T19 가 붙어 있으면 받은 딱지다. 맨 위에 딱지 한 장과 약속 시간만 먼저 보여 주고, 딱지를 쳐서 넘기면 값이 바뀌고 댈 곳이 나온다.
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { lineAmount, type CurbKind } from '@/lib/curb';
 import { DEFAULT_COND, ONE_MINUTE, ZONE_NAME, ZONE_WHY, amount, condText, type Cond } from '@/lib/fines';
 import { walkMin, type LngLat } from '@/lib/geo';
@@ -162,7 +162,7 @@ export default function StoreView({ data }: { data: StoreData }) {
         <header className="answer">
           <p className="who"><b>{data.name}</b><span>{data.ai ? `AI ${data.ai.total}곳 중 ${data.ai.ai}곳 추천 · ` : ''}{data.sub}</span></p>
           <h1 className="h-ask">{head[0]}<br />{head[1]}</h1>
-          {why && <p className="lead">{why}</p>}
+          {why && <p className="lead">{why.split(/(?<=\.) /).map((one, i) => <Fragment key={one}>{i > 0 && <br />}{one}</Fragment>)}</p>}
           {data.ai && <Origin of={data.ai} />}
         </header>
       )}

@@ -66,7 +66,7 @@ export default function Home() {
       <section className="wk">
         <h2 className="h-sec">AI가 이번 주에 말하지 않은 딱지 값</h2>
         {bill && <p className="wk-sum"><small>많게는</small>{bigWon(bill.most)}</p>}
-        <p className="sub">AI {f.models.length}곳이 추천한 가게 가운데 {n(f.near)}곳 앞에 한 번씩 세웠을 때예요.{gap !== 0 && ` 지난주보다 ${bigWon(Math.abs(gap))} ${gap > 0 ? '늘었어요' : '줄었어요'}.`}</p>
+        <p className="sub">AI {f.models.length}곳이 추천한 가게 {n(f.near)}곳 앞에 한 번씩 세웠을 때예요.{gap !== 0 && ` 지난주보다 ${bigWon(Math.abs(gap))} ${gap > 0 ? '늘었어요' : '줄었어요'}.`}</p>
         <Sum week={d.week} />
         <ul className="rows">{t.rows.slice(0, 3).map(s => <WeekRow key={s.slug} s={s} week={d.week} />)}</ul>
         <details className="fold wk-more">

@@ -102,6 +102,7 @@ jobs:
       - name: 시험과 빌드
         run: |
           npm run -s fonts
+          npm run -s check:style | tee -a "$GITHUB_STEP_SUMMARY"
           npm test
           npm run -s build
           npm run -s check:site | tee -a "$GITHUB_STEP_SUMMARY"
