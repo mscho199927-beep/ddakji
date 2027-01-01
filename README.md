@@ -4,7 +4,7 @@
 
 **처음 보는 것**: 아직 대지도 않은 차에, 내일 약속이 적힌 과태료 딱지가 먼저 옵니다. 과태료는 늘 어기고 나서야 알지만 여기서는 어기기 전날 밤에 친구의 휴대폰에 도착합니다. 친구가 딱지를 넘기면 8만 원이 3,840원으로 바뀝니다(영등포 예가원 앞, 제대로 댔을 때의 2시간 값).
 
-**주차장을 찾거나 뽑아 주는 서비스가 아닙니다.** 받는 것은 딱지 한 장이고, 댈 곳은 넘긴 뒤에 한 곳만 나옵니다. 순위표, AI 답 점검표, 챗봇도 아닙니다.
+**주차장을 찾거나 운을 뽑는 서비스가 아닙니다.** 아직 생기지 않은 과태료를 먼저 보내고, 친구가 넘기면 그때 댈 곳 한 곳이 나옵니다. 순위표, AI 답 점검표, 챗봇도 아닙니다.
 
 **찾은 사실**: 서울에서 AI가 추천한 맛집은 열 곳 중 일곱 곳 앞이 딱지 자리인데, AI는 답 2,034편에서 과태료를 한 번도 말하지 않았습니다. "주차가 편하고"라며 추천한 어나더사이드 앞도 소방시설 5m 안, 최대 8만 원입니다.
 
@@ -33,8 +33,8 @@
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; }
 :root { --pad: 20px; --title: 27px; --tall: 236px; --rest: 484px; --stub: 112px; } /* 화면 옆, 제목, 지도, 지도 말고 검은 단추까지, 떼는 조각 */
 @media (max-width: 374px) { :root { --pad: 16px; --stub: 100px; } } /* 360px 휴대폰 */
+@supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 주소창 때문에 화면이 낮은 휴대폰에서는 지도를 줄여, 검은 단추까지 첫 화면에 들어오게 한다 */
 .btn { height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; } /* 보내기. 검은 단추는 화면에 하나 */
-.tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; }
 .tk-stub b { font-size: 42px; font-weight: 800; line-height: 1; } /* 딱지 값 */
 ```
 
@@ -91,13 +91,13 @@ return share(title, description, `/e/${encodeURIComponent(s.slug)}/`, ogStore(s)
 
 ## 안 될 때 나오는 말
 
-지도가 늦거나 실패해도 미리 그려 둔 골목과 딱지는 그대로 쓸 수 있습니다([지도를 못 받을 때][nomap], [새 측정이 늦을 때][stale]). [`lib/load.ts`](lib/load.ts):
+GenRank.com API가 응답하지 않으면 지난 답으로 열고 알립니다([보기][stale]). 지도를 못 받아도 미리 그려 둔 골목과 딱지는 그대로 쓸 수 있습니다([보기][nomap]). [`lib/load.ts`](lib/load.ts):
 
 ```ts
+stale: (week: string) => `GenRank.com의 새 측정을 아직 받지 못했어요. ${+week.slice(5, 7)}월 ${+week.slice(8, 10)}일에 받아 둔 답으로 보여 드려요.`,
 mapSlow: '지도를 받는 중이에요. 연결이 느려 조금 걸려요.',
 mapFail: '지도를 불러오지 못했어요.',
 none: (q: string) => `‘${q}’ 가게를 찾지 못했어요`,
-stale: (week: string) => `GenRank.com의 새 측정을 아직 받지 못했어요. ${+week.slice(5, 7)}월 ${+week.slice(8, 10)}일에 받아 둔 답으로 보여 드려요.`,
 ```
 
 ## 자료에서 찾은 것

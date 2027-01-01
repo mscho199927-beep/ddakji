@@ -53,7 +53,7 @@ const r = s => { const e = document.querySelector(s); if (!e) return null; const
 const seen = e => { const b = e.getBoundingClientRect(), s = getComputedStyle(e); return b.width > 1 && b.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && !e.closest('[hidden],[aria-hidden="true"],.maplibregl-ctrl'); };
 const taps = [...document.querySelectorAll('a[href],button,summary,input')].filter(e => seen(e) && !(e.matches('a') && e.closest('p,small')) && !e.closest('.tdy-sub'));
 return { ua: navigator.userAgent, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, over: document.documentElement.scrollWidth - innerWidth, font: getComputedStyle(document.body).fontFamily.split(',')[0], loaded: [...document.fonts].filter(f => f.status === 'loaded').length,
-  small: taps.map(e => [e.textContent.trim().slice(0, 20), (e.matches('.row-go') ? e.closest('.row') : e).getBoundingClientRect()]).filter(([, b]) => b.height < 43.5 || b.width < 43.5).map(([t, b]) => `${t} ${Math.round(b.width)}x${Math.round(b.height)}`), taps: taps.length,
+  small: taps.map(e => [e.textContent.trim().slice(0, 20), (e.matches('.row-go') ? e.closest('.row,.won') : e).getBoundingClientRect()]).filter(([, b]) => b.height < 43.5 || b.width < 43.5).map(([t, b]) => `${t} ${Math.round(b.width)}x${Math.round(b.height)}`), taps: taps.length,
   at: { h1: r('h1'), map: r('.map-wrap'), ticket: r('.tk'), price: r('.tk-stub b'), turn: r('.tk-turn'), send: r('.btn'), search: r('.search') }, live: !!document.querySelector('.map-wrap.live'), canvas: !!document.querySelector('canvas'), slap: document.querySelector('.tk')?.dataset.slap, back: !!document.querySelector('.tk.back'),
   text: document.querySelector('main')?.innerText.slice(0, 500) };
 '''

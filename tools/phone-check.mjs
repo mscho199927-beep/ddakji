@@ -27,7 +27,7 @@ const measure = () => {
   const seen = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0 && !el.closest('[hidden],[aria-hidden="true"],.maplibregl-ctrl,.maplibregl-canvas-container,.sr'); };
   const name = el => (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 24);
   const taps = [...document.querySelectorAll('a[href],button,summary,input,[role="button"]')].filter(el => seen(el) && !(el.matches('a') && el.closest('p,small')) && !el.closest('.tdy-sub'));
-  const area = el => (el.matches('.row-go') ? el.closest('.row') : el).getBoundingClientRect();          // 목록의 가게 이름은 줄 전체가 누르는 칸이다
+  const area = el => (el.matches('.row-go') ? el.closest('.row,.won') : el).getBoundingClientRect();          // 목록의 가게 이름은 줄 전체가 누르는 칸이다
   const small = taps.map(el => ({ el, r: area(el) })).filter(o => o.r.height < 43.5 || o.r.width < 43.5).map(o => `${name(o.el)} ${Math.round(o.r.width)}x${Math.round(o.r.height)}`);
   const inputs = [...document.querySelectorAll('input')].filter(seen).map(el => parseFloat(getComputedStyle(el).fontSize));
   const rgb = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return { r: m[0], g: m[1], b: m[2], a: m[3] ?? 1 }; };
