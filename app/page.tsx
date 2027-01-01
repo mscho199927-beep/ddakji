@@ -51,7 +51,7 @@ export default function Home() {
       <HomeTicket data={fromPage(one, d.models, d.shopsAsOf)} first={{ day: addDays(t.day, 1), hour: t.hour }} builtDay={t.day} weekend={t.weekend} scene={'slug' in drawn ? drawn : null} />
 
       <section className="ask" aria-label="내가 갈 가게">
-        <Link href="/search/" className="search"><Icon name="search" size={20} /><span>내가 갈 가게는 얼마일까요?</span></Link>
+        <Link href="/search/" className="search"><Icon name="search" size={20} /><span>내가 갈 가게는 얼마일까요?<span className="sr"> 가게 이름 넣기</span></span></Link>
         <p className="pills scroll tries">{t.tries.map(s => <Link key={s.slug} className="pill" href={`/e/${encodeURIComponent(s.slug)}/`}>{s.name} <b>{s.won ? `${s.won}만 원` : '없음'}</b></Link>)}</p>
         <p className="sum-src">원본 GenRank.com: {t.tries.map(s => <Fragment key={s.slug}><a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{s.name}<NewTab /></a> · </Fragment>)}<time dateTime={d.week}>{d.week}</time> 측정</p>
       </section>

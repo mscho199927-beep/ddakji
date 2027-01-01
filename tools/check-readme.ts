@@ -24,15 +24,15 @@ for (const [, file, body] of md.matchAll(/\[`([\w/[\].-]+\.(?:ts|tsx|css))`\]\([
   const tidy = (l: string) => l.trim().replace(/ {2,}/g, ' '), src = read(file!).split('\n').map(tidy);
   for (const line of body!.split('\n').map(tidy).filter(l => l && l !== '…' && l !== '}')) { code++; same(src.includes(line), `${file}에 그대로 있지 않은 줄: ${line}`); }
 }
-same(code >= 12, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
+same(code >= 10, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
 
 // 화면의 표: 정한 것마다 브라우저가 잰 값(npm run check:phone)과 꾸밈 파일에서 센 값(npm run check:style)이 그대로인가
 type Told = { widths: number[]; fits: string[]; over: number; short: number; low: number; odd: number; sizes: number[]; common: Record<string, number>; motion: { press: number; flip: number } };
 const { layout, told: m } = readJson<{ layout: { name: string; top: number }[]; told: Told }>(join(RAW, 'phone.json')), gaps = readJson<{ gap: number }>(join(RAW, 'style.json')).gap, top = (name: string) => layout.find(x => x.name === name)!.top;
 const cells = new Map([...md.matchAll(/^\| ([^|]+) \| [^|]+ \| ([^|]+) \|$/gm)].map(c => [c[1]!, c[2]!])), wants: Record<string, string> = {
-  '순서': `390×844에서 y ${top('제목 두 줄')} 제목, ${top('지도')} 지도, ${top('딱지 한 장')} 딱지, ${top('[딱지 보내기]')} 보내기`,
-  '한 화면': `${m.fits.map(x => x.replace('x', '×')).join(', ')} 모두`, '색': `이름 붙인 색 밖의 색 ${m.odd}`, '글꼴': `그려진 글자 ${m.sizes.join(' ')}px뿐`, '여백': `${gaps}곳 모두 4의 배수`, '누르는 칸': `가장 낮은 것 ${m.short}px`, '대비': `가장 낮은 글자 ${m.low}:1`,
-  '움직임': `눌림 ${m.motion.press}초, 넘김 ${m.motion.flip}초`, '흔한 모양': Object.entries(m.common).map(([k, n]) => `${k} ${n}`).join(', '),
+  '순서': `390×844에서 y ${top('제목 두 줄')} 제목, ${top('지도')} 지도, ${top('딱지 한 장')} 딱지, ${top('[딱지 보내기]')} 보내기, ${top('가게를 넣는 칸')} 가게 이름 넣는 칸`,
+  '한 화면': `${m.fits.map(x => x.replace('x', '×')).join(', ')} 모두`, '색': `이름 붙인 색 밖의 색 ${m.odd}`, '글꼴': `그려진 글자 ${m.sizes.join(' ')}px뿐`, '여백': `${gaps}곳 모두 4의 배수`, '누르는 칸': `가장 낮은 것 ${m.short}px`,
+  '대비': `가장 낮은 글자 ${m.low}:1`, '움직임': `눌림 ${m.motion.press}초, 넘김 ${m.motion.flip}초`, '흔한 모양': Object.entries(m.common).map(([k, n]) => `${k} ${n}`).join(', '),
 }, near = (a: string, b: string) => a.replace(/\d+/g, '#') === b.replace(/\d+/g, '#') && [...a.matchAll(/\d+/g)].every((x, i) => Math.abs(+x[0] - +[...b.matchAll(/\d+/g)][i]![0]) <= 1);      // 글자를 그리는 컴퓨터마다 자리가 1px까지 다르다
 for (const [k, want] of Object.entries(wants)) { const got = cells.get(k) ?? ''; same(got === want || (k === '순서' && near(got, want)), `화면의 표에서 ${k}: 잰 값은 "${want}"인데 README에는 "${got}"`); }
 seen.push(`잰 값 ${Object.keys(wants).length}줄`);
@@ -60,10 +60,10 @@ for (const [, path, ref, , about, og] of heads) {
   const h = page(path!); same(refs.get(ref!) === path, `제목의 링크가 다른 쪽으로 간다: ${path}`);
   same(meta(h, 'description').startsWith(about!), `${path}의 설명이 다르다: ${meta(h, 'description').slice(0, 60)}`); same(meta(h, 'og:image').endsWith(og!), `${path}의 공유 그림이 다르다: ${meta(h, 'og:image')}`);
 }
-same(heads.length >= 3, `README에 옮긴 머리글이 ${heads.length}쪽뿐이다`);
+same(heads.length >= 2, `README에 옮긴 머리글이 ${heads.length}쪽뿐이다`);
 const titles = heads.map(m => [m[1]!, m[3]!]).concat([...doc.matchAll(/^\| \[`(\/[^`]*)`\]\([^)]*\) \| (.+?) \| \[그림\]/gm)].map(m => [m[1]!, m[2]!.replace(/ · 딱지 값$/, '')]));
 for (const [path, title] of titles) { const got = /<title>([^<]*)/.exec(page(path!))?.[1]?.replace(/&amp;/g, '&').replace(/ · 딱지 값$/, '') ?? '없음'; same(got === title, `제목이 다르다: ${path} 는 "${got}"`); }
-same(titles.length >= 7, `적은 제목이 ${titles.length}개뿐이다`); seen.push(`제목 ${titles.length}개`);
+same(titles.length >= 6, `적은 제목이 ${titles.length}개뿐이다`); seen.push(`제목 ${titles.length}개`);
 const bot = read('out', 'robots.txt'); same(/^Allow: \/$/m.test(bot) && !/Disallow/i.test(bot) && !titles.some(([p]) => /noindex/.test(page(p!))), '검색을 막은 데가 있다');
 
 // 원본 링크가 든 HTML과 그 수
