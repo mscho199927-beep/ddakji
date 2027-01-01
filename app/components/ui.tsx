@@ -58,7 +58,7 @@ type Named = { slug: string; ai: number; m4: number; week: string; qs: { slug: s
 export function Origin({ of: s }: { of: Named }) {
   const q = s.qs[0], dot = '\u00a0· ', week = <time dateTime={s.week}>{s.week} 측정</time>;       // 가운뎃점은 앞말에 붙인다. 줄이 바뀌어도 점으로 시작하는 줄이 없게
   return (
-    <p className="tdy-src">
+    <p className="tdy-src own">
       <span><a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 4주 동안 ${s.m4}번 추천`}</a>{!q && <>{dot}{week}</>}</span>{' '}
       {q && <span><a href={genrankQuestion(q.slug)} target="_blank" rel="noopener">{`“${q.text}”`}</a>{dot}{week}</span>}
     </p>

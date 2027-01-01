@@ -60,7 +60,7 @@ try {
     const now = await run('return { back: !!document.querySelector(".tk.back"), tell: document.querySelector(".tk-foot small:not(.hint)")?.textContent ?? "", said: document.querySelector(".tdy-next")?.textContent ?? "" }'), m = await run('return window.__m'), one = { name, speed, ...now, n: m.length, tries: i };
     say(`  ${name} ${speed}m/s ${i}번째`, JSON.stringify(now), '받은 값', m.length, JSON.stringify(m.filter(x => x[2] && Math.abs(Math.hypot(...x[2]) - 9.81) > 3).slice(0, 16)));
     if (!(name === 'weak' ? now.tell : now.back) && i < times) continue;
-    saw.slaps.push(one); saw.front[name] = await shot(name); if (now.back) { await nap(6000); await look('turn'); } break;
+    saw.slaps.push(one); if (now.back) await nap(7000); saw.front[name] = await shot(name); if (now.back) await look('turn'); break;          // 넘어갔으면 차가 주차장에 선 뒤에 찍는다
   }
   if (!saw.slaps.some(x => x.back)) { await run('document.querySelector(".tk-front .tk-turn").click()'); await nap(7000); await look('turn'); }
   await go('/e/' + encodeURIComponent('오구반점-seoul-jung') + '/?sent=1', 'sent'); await go('/e/' + encodeURIComponent('오구반점-seoul-jung') + '/', 'store'); 
