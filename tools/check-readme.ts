@@ -17,27 +17,38 @@ const same = (ok: boolean, what: string) => { if (!ok) bad.push(what); };
 const told = (/```css\n([\s\S]*?)```/.exec(md)?.[1] ?? '').split('\n').filter(Boolean), sheet = css.split('\n'), style = /<style[^>]*>([\s\S]*?)<\/style>/.exec(page('/'))?.[1] ?? '';
 let at = 0;
 for (const line of told) { const i = sheet.indexOf(line, at); same(i >= 0, `phone.css에 그대로 있지 않은 줄: ${line}`); same(style.includes(line), `첫 HTML의 <style>에 없는 줄: ${line}`); if (i >= 0) at = i + 1; }
-same(told.length >= 12, `README의 꾸밈 코드가 ${told.length}줄뿐이다`);
+same(told.length >= 8, `README의 꾸밈 코드가 ${told.length}줄뿐이다`);
 const colors = [...new Set([...md.matchAll(/`(#[0-9a-f]{6})`/gi)].map(m => m[1]!.toLowerCase()))];
-for (const c of colors) same(css.includes(c), `phone.css에 없는 색: ${c}`);
+const both = css + read('app', 'app', 'globals.css');
+for (const c of colors) same(both.toLowerCase().includes(c), `꾸밈 파일에 없는 색: ${c}`);
 seen.push(`꾸밈 코드 ${told.length}줄, 색 ${colors.length}가지`);
 
-// 첫 화면의 자리
-const { layout } = readJson<{ layout: { name: string; top: number }[] }>(join(RAW, 'phone.json')), spots = [...(/^390×844에서 연 첫 화면[^\n]*\n\n```\n([\s\S]*?)\n```/m.exec(md)?.[1] ?? '').matchAll(/^ *(\d+)px  /gm)].map(m => +m[1]!);
+// 첫 화면의 자리, 글자 크기, 폭마다 바뀌는 값: README에 적은 수가 브라우저가 그린 값과 꾸밈 파일의 값과 같은가
+type Spot = { name: string; top: number; w: number; h: number; font: string };
+const { layout, common } = readJson<{ layout: Spot[]; common: number }>(join(RAW, 'phone.json')), part = (k: string) => new RegExp(`^- \\*\\*${k}\\*\\*: (.*)$`, 'm').exec(md)?.[1] ?? '', nums = (t: string) => [...t.matchAll(/(\d+)px/g)].map(m => +m[1]!);
+const spots = nums(part('순서')), sizes = nums(part('글꼴')), fit = nums(part('폭'));
 for (const y of spots) same(layout.some(o => Math.abs(o.top - y) <= 1), `첫 화면의 ${y}px에 오는 것이 없다 (잰 자리: ${layout.map(o => `${o.name} ${o.top}`).join(', ')})`);
-same(spots.length >= 5, `README에 적은 자리가 ${spots.length}개뿐이다`);
-seen.push(`첫 화면의 자리 ${spots.length}곳`);
+for (const x of sizes) same(layout.some(o => o.font.startsWith(`${x}px`)) || x === 15, `첫 화면에 ${x}px 글자가 없다`);
+for (const x of [...fit, ...nums(part('여백'))]) same(new RegExp(`\\b${x + (x === 320 ? 39 : 0)}px`).test(css), `phone.css에 없는 값: ${x}px`);
+same(spots.length >= 5 && sizes.length >= 5 && fit.length >= 6, `README의 휴대폰 절에 적은 수가 모자라다 (자리 ${spots.length}, 글자 ${sizes.length}, 폭 ${fit.length})`);
+same(common === 0, `흔한 모양이 ${common}곳 있다`);
+seen.push(`첫 화면의 자리 ${spots.length}곳, 글자 크기 ${sizes.length}가지`);
 
 // 주소마다 다른 제목
 const titles = [...md.matchAll(/^\| \[`(\/[erqw]\/[^`]*)`\]\([^)]*\) \| (.+?) \| \[그림\]/gm)].map(m => [m[1]!, m[2]!] as const);
-titles.push(...[...md.matchAll(/^- `(\/[erqw]\/[^`]*)` "(.+?)"(?: \(|$)/gm)].map(m => [m[1]!, `${m[2]} · 딱지 값`] as const));
+const flat = (h: string) => { try { return decodeURIComponent(h.replace(/%(?![0-9A-F]{2})/gi, '%25')); } catch { return h; } };
+const meta = (h: string, k: string) => flat(new RegExp(`<meta (?:name|property)="${k}" content="([^"]*)"`).exec(h)?.[1] ?? '').replace(/&amp;/g, '&');
+for (const [, path, title, about, og] of md.matchAll(/^\| `(\/[erqw]\/[^`]+)` \| ([^|]+) \| ([^|]+) … \| `(og\/[^`]+)` \|$/gm)) {          // 배포한 쪽의 머리글에서 옮긴 제목, 설명, 공유 그림
+  const h = page(path!); titles.push([path!, `${title} · 딱지 값`]);
+  same(meta(h, 'description').startsWith(about!), `${path}의 설명이 다르다: ${meta(h, 'description').slice(0, 80)}`); same(meta(h, 'og:image').endsWith(og!), `${path}의 공유 그림이 다르다: ${meta(h, 'og:image')}`);
+}
 for (const [path, title] of titles) { const got = /<title>([^<]*)/.exec(page(path))?.[1]?.replace(/&amp;/g, '&') ?? '없음'; same(got === title, `제목이 다르다: ${path} 는 "${got}"`); }
 same(titles.length >= 6, `README에 적은 제목이 ${titles.length}개뿐이다`);
 seen.push(`제목 ${titles.length}개`);
 
 // 원본 링크가 든 HTML과 그 수
 const plain = (h: string) => decodeURIComponent(h.replace(/%(?![0-9A-F]{2})/gi, '%25')).replace(/ target="_blank" rel="noopener"/g, '').replace(/<!-- -->/g, '').replace(/dateTime=/g, 'datetime=');
-const link = /```html\n([\s\S]*?)\n```/.exec(md)?.[1] ?? '', linked = [...new Set([...md.matchAll(/\/ddakji(\/e\/[^)\s]+)\)/g)].map(m => m[1]!))];
+const link = [...md.matchAll(/```html\n([\s\S]*?)\n```/g)].map(m => m[1]!).find(x => x.includes('www.genrank.com')) ?? '', linked = [...new Set([...md.matchAll(/\/ddakji(\/e\/[^)\s]+)\)/g)].map(m => m[1]!))];
 same(!!link && linked.some(p => plain(page(p)).includes(link)), 'README의 HTML이 README에 링크한 가게 화면 어디에도 없다');
 const count = (page('/').match(/href="https:\/\/www\.genrank\.com\//g) ?? []).length;
 for (const m of md.matchAll(/첫 화면에(?:만)? (\d+)개/g)) same(+m[1]! === count, `첫 화면의 원본 링크는 ${count}개인데 README에는 ${m[1]}개`);

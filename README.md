@@ -6,7 +6,7 @@
 
 사이트 https://mscho199927-beep.github.io/ddakji/ · 시연 영상 https://youtu.be/4arglUZgIyQ
 
-![실제 브라우저로 찍은 휴대폰 화면: ① 파란 차가 가게 앞 빨간 길가에 서고 노란 8만 원 딱지가 붙음 ② 넘겨서 초록 2,400원이 됨 ③ 친구가 받은 딱지 ④ 내 딱지](docs/screens.png)
+![실제 브라우저로 찍은 휴대폰 화면: ① 파란 차가 서고 노란 8만 원 딱지가 붙은 첫 화면 ② 초록 3,840원으로 넘긴 딱지 ③ 친구가 받은 딱지 ④ 세워서 일어선 골목 ⑤ 모은 내 딱지](docs/screens.png)
 
 ## 처음 보는 것
 
@@ -14,7 +14,7 @@
 
 - **넘기면 값이 바뀝니다.** 앞면은 과태료, 뒷면은 제대로 댔을 때 내는 값입니다. [딱지 넘기기]를 누르거나 휴대폰을 탁 내려칩니다. 움직임 센서로 재서 8만 원은 초속 1.4m, 12만 원은 1.7m로 쳐야 넘어갑니다(`app/lib/slap.ts`).
 - **보내면 친구 휴대폰에 붙습니다.** 가입 없이 8만 원짜리부터 받고, 넘겨야 싼 값과 [여기로 길찾기]가 나옵니다(`app/lib/send.ts`).
-- **고르면 바뀝니다.** 가는 때를 바꾸거나, 지도를 눌러 차를 옮기거나, 내가 갈 가게를 치면 딱지 값이 달라집니다(`app/lib/verdict.ts`).
+- **고르면 바뀝니다.** 가는 때를 바꾸거나, 지도를 눌러 차를 옮기거나, 내가 갈 가게를 치면 딱지 값이 달라집니다(`app/lib/verdict.ts`). 을지로 오구반점은 8만 원, 수원 행궁정찬은 4만 원, 수원 유치회관은 딱지가 없습니다.
 
 ## AI가 말하지 않은 것
 
@@ -28,7 +28,7 @@
 
 ## GenRank.com API와 실행
 
-`tools/fetch-genrank.ts`가 새벽마다(`.github/workflows/weekly.yml`) `GET /api/v2/runs`(27번째 줄)로 새 측정이 끝났는지 보고, `GET /api/v2/regions`(36번째 줄)의 지역 75곳마다 `GET /api/v2/questions/results`(64번째 줄)로 추천한 가게와 AI가 한 말을 받습니다. 응답은 주마다 `data/genrank/`에 저장해 두고 씁니다. 키는 환경변수 `GENRANK_API_KEY`에서만 읽고 브라우저와 저장소에는 없습니다. 숫자와 가게마다 바로 곁에 GenRank.com 원본 링크와 측정 날짜가 붙습니다(첫 화면에 30개).
+`tools/fetch-genrank.ts`가 새벽마다(`.github/workflows/weekly.yml`) `GET /api/v2/runs`로 새 측정이 끝났는지 보고, `GET /api/v2/regions`의 지역 75곳마다 `GET /api/v2/questions/results`로 추천한 가게와 AI가 한 말을 받습니다. 응답은 주마다 `data/genrank/`에 저장해 두고 씁니다. 키는 환경변수 `GENRANK_API_KEY`에서만 읽고 브라우저와 저장소에는 없습니다. 숫자와 가게마다 바로 곁에 GenRank.com 원본 링크와 측정 날짜가 붙습니다(첫 화면에 30개).
 
 ```bash
 npm install && npm run data   # 공공 자료 묶음
@@ -38,41 +38,42 @@ npm start        # http://localhost:4173
 
 ## 주소마다 다른 제목, 설명, 공유 그림
 
-```tsx
-// app/app/e/[slug]/page.tsx 21번째 줄. 쪽마다 새로 짓는다. /q/, /r/, /w/도 같다
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  … return share(title, description, `/e/${encodeURIComponent(s.slug)}/`, ogStore(s), title);
-```
+`app/app/e/[slug]/page.tsx` 21번째 줄의 `generateMetadata`가 쪽마다 새로 짓습니다. 배포한 HTML의 머리글에서 그대로 옮겼습니다.
 
-- `/e/오구반점-seoul-jung/` "오구반점 앞에 차를 세우면: 과태료 8만 원 구역"
-- `/q/places-dining--seoul-seocho/` "“서초 맛집 추천해 줘”에 AI가 추천한 가게 50곳, 그 앞에 차를 대도 될까" ([원본](https://www.genrank.com/ko-kr/q/places-dining--seoul-seocho), 2026-12-27 측정)
+| 주소 | 제목 | 설명 | 공유 그림 |
+|---|---|---|---|
+| `/e/오구반점-seoul-jung/` | 오구반점 앞에 차를 세우면: 과태료 8만 원 구역 | 서울 중구 을지로동 오구반점(중식). AI 6곳 중 6곳이 추천한 가게. … | `og/e-오구반점-seoul-jung.png` |
+| `/q/places-dining--seoul-seocho/` | “서초 맛집 추천해 줘”에 AI가 추천한 가게 50곳, 그 앞에 차를 대도 될까 | AI 6곳이 “서초 맛집 추천해 줘”라는 질문에 추천한 가게 50곳 가운데 25곳은 … | `og/q-places-dining--seoul-seocho.png` |
 
-완성된 HTML이고 검색에 열려 있습니다(`robots.txt` 모두 허용, `/sitemap.xml`).
+쪽마다 완성된 HTML이고 검색에 열려 있습니다(`robots.txt` 모두 허용, `/sitemap.xml`). 원본: [GenRank.com의 그 질문](https://www.genrank.com/ko-kr/q/places-dining--seoul-seocho) · 2026-12-27 측정
 
 ## 휴대폰 화면
 
-약속 전날 밤 한 손에 든 휴대폰에서 딱지 한 장이 먼저 보이게 정했습니다. `app/public/phone.css`에서 그대로 옮겼고, 첫 HTML의 `<style>`에도 이대로 있습니다.
+약속 전날 밤 한 손에 든 휴대폰에서 딱지 한 장이 먼저 보이게 정했습니다. 맨 위 그림이 실제 브라우저로 찍은 390×844 휴대폰 화면이고, 자리와 크기는 그 화면에서 잰 값입니다.
+
+- **순서**: 얼마(제목, 위에서 52px), 어디(지도, 189px), 왜(딱지, 453px), 보내기(검은 단추 하나, 628px) 차례입니다. 한 화면에 다 들어오고 바로 아래에 내 가게를 넣는 칸(786px)이 있습니다.
+- **여백**: 좌우 22px로 맞추고 지도만 화면 끝까지 폅니다. 딱지는 지도 위로 28px 올라타서 길가에 붙은 것처럼 보입니다.
+- **글꼴**: Pretendard 하나입니다. 가장 큰 글자는 딱지에 적힌 값(42px 굵기 800)이고 제목 27px, 단추 17px, 본문 15px, 출처 12px입니다.
+- **색**: 흰 바탕에 검정 글자이고 채운 색은 딱지 한 장뿐입니다. 노랑 `#ffd91c`이 넘기면 초록 `#a9e5c3`이 됩니다. 빨강은 세우면 안 되는 길가, 파랑은 차에만 씁니다.
+- **모양**: 딱지 위아래에 반달을 파고 점선으로 떼는 줄을 냈습니다. 목록은 카드가 아니라 선으로 나눈 한 줄씩입니다.
+- **폭**: 320px에서는 여백 16px에 제목 24px, 430px부터는 제목 30px에 지도 336px, 768px부터는 가운데에 휴대폰 폭으로 섭니다.
+
+`app/public/phone.css`에서 그대로 옮긴 꾸밈 코드입니다. 첫 HTML의 `<style>`에도 이대로 있습니다.
 
 ```css
-/* 순서: 얼마(제목), 어디(지도), 왜(딱지), 보내기(검은 단추 하나)를 한 화면에 차례로 둔다.
-   색: 흰 바탕에 검정 글자. 채운 색은 딱지 한 장뿐이고 빨강은 세우면 안 되는 길가, 초록은 댈 곳, 파랑은 차다.
-   글꼴: Pretendard 하나. 가장 큰 글자는 딱지에 적힌 값이다.
-   여백: 좌우 22px. 딱지만 지도 위로 28px 올라타서 길가에 붙은 것처럼 보인다. */
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; }
 :root { --pad: 22px; --title: 27px; --map: 292px; }
 @media (max-width: 359px) { :root { --pad: 16px; --title: 24px; --map: 268px; } } /* 좁은 휴대폰 */
 @media (min-width: 430px) { :root { --title: 30px; --map: 336px; } } /* 큰 휴대폰 */
-.tdy-h { font-size: var(--title); font-weight: 800; line-height: 1.28; }
 .tk-face { display: grid; grid-template-columns: 98px 1fr; min-height: 134px; border: 1.6px solid var(--ink); border-radius: 18px; background: var(--ticket); }
-.tk-back { background: var(--turned); transform: rotateX(180deg); }
 .tk-stub { border-right: 1.6px dashed var(--ink); } /* 떼는 줄 */
 .tk-face::before { top: -10.4px; clip-path: inset(8.8px 0 0 0); } /* 떼는 줄 위의 반달 */
 .tk-stub b { font-size: 42px; font-weight: 800; line-height: 1; } /* 딱지 값 */
 ```
 
-320~1280px 여섯 폭에서 네 화면을 열어 재니 가로 넘침 0px, 누르는 칸 44px 이상, 대비 4.5:1 이상, 그러데이션·이모지·유리 효과·한쪽 색 띠 0곳입니다(`tools/phone-check.mjs`, [잰 기록](docs/phone.md)).
+여섯 폭에서 네 화면을 열어 재니 가로 넘침 0px, 누르는 칸 44px 이상, 대비 4.5:1 이상이고, 그러데이션·이모지·유리 효과·한쪽 색 띠·카드 격자는 0곳입니다(`tools/phone-check.mjs`, [잰 기록](docs/phone.md)).
 
-![폭 320, 390, 430, 768px에서 연 첫 화면](docs/widths.png)
+![폭 320, 390, 430, 768px에서 찍은 첫 화면](docs/widths.png)
 
 ## 안 될 때
 
@@ -136,17 +137,6 @@ GenRank.com API가 응답하지 않으면 지난 답으로 열고 "새 측정을
 ## 화면
 
 한 화면에 묻는 것 하나, 답 하나입니다. 자세한 근거는 접어 두고 누를 때만 폅니다.
-
-390×844에서 연 첫 화면입니다(`tools/phone-check.mjs`가 잰 자리).
-
-```
-  52px  AI가 추천한 ○○, / 앞에 차 대면 딱지 8만 원  (두 줄, 27px 굵기 800)
- 189px  지도. 파란 차가 달려와 가게 앞 빨간 길가에 선다  (높이 292px)
- 453px  노란 딱지 한 장. 왼쪽에 "세우면 8만 원"(42px), 오른쪽에 이유  (높이 134px)
- 536px  [딱지 넘기기]. 누르면 딱지가 초록으로 넘어가고 차가 주차장으로 간다
- 628px  [친구에게 딱지 보내기] [약속에 담기]  (높이 56px, 검은 단추는 하나)
- 786px  내가 갈 가게는 얼마일까요? [갈 가게나 동네를 적어 보세요]  (높이 56px)
-```
 
 README에 옮긴 꾸밈 코드, 자리, 제목, 수가 실제와 다르면 배포가 멈춥니다(`tools/check-readme.ts`).
 

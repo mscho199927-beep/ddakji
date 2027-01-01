@@ -1,6 +1,6 @@
 // 여섯 폭(320, 360, 390, 430, 768, 1280px)에서 네 화면을 실제로 열어 재고, 하나라도 어긋나면 실패한다.
 //   가로 넘침 0px · 단추와 누르는 줄 44px 이상 · 입력 글자 16px 이상 · 가장 작은 글자 12px 이상 · 글자와 바탕의 대비 4.5:1 이상 · 화면 오류 0개
-//   흔한 모양(그러데이션, 이모지, 유리 효과, 한쪽 색 띠)이 하나도 없는지도 화면의 요소를 모두 훑어 센다.
+//   흔한 모양(그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드 격자)이 하나도 없는지도 화면의 요소를 모두 훑어 센다.
 //   첫 화면에서는 위에서 몇 px에 무엇이 오는지도 재고, 딱지 넘기기, 내 딱지로 모으기, 시간 바꾸기, 지도 실패 안내가 되는지 눌러 본다.
 //   휴대폰의 움직임 센서 값을 흉내 내어 넣고, 내려칠 때만 딱지가 넘어가는지도 본다. 실제 휴대폰을 친 것은 아니다.
 // 쓰는 법: npm run check:phone [-- --write]       (빌드한 뒤에 돌린다. --write 를 붙이면 docs/phone.md 를 새로 쓴다)
@@ -41,8 +41,8 @@ const measure = () => {
     const a = lum(rgb(s.color)), b = lum(bg ?? { r: 255, g: 255, b: 255 }), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     if (ratio < low) { low = ratio; lowAt = t.textContent.trim().slice(0, 20); }
   }
-  // 흔한 모양 세기: 그러데이션 배경, 그림 글자(이모지), 유리 효과, 한쪽에만 두른 색 띠
-  const common = { '그러데이션': 0, '이모지': 0, '유리 효과': 0, '한쪽 색 띠': 0 }, gray = c => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 24;
+  // 흔한 모양 세기: 그러데이션 배경, 그림 글자(이모지), 유리 효과, 한쪽에만 두른 색 띠, 카드나 숫자 상자가 셋 이상 늘어선 격자
+  const common = { '그러데이션': 0, '이모지': 0, '유리 효과': 0, '한쪽 색 띠': 0, '카드 격자': 0 }, gray = c => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 24;
   for (const el of document.body.querySelectorAll('*')) {
     if (el.closest('script,style,.maplibregl-map')) continue;
     for (const s of [getComputedStyle(el), getComputedStyle(el, '::before'), getComputedStyle(el, '::after')]) {
@@ -51,6 +51,8 @@ const measure = () => {
       const side = ['Left', 'Right', 'Top', 'Bottom'].map(k => [parseFloat(s[`border${k}Width`]) || 0, rgb(s[`border${k}Color`])]);
       if (side.some(([w, c], i) => w >= 3 && !gray(c) && side.every(([o], j) => i === j || o === 0))) common['한쪽 색 띠']++;
     }
+    const boxed = [...el.children].filter(c => { const r = c.getBoundingClientRect(), s = getComputedStyle(c), edge = parseFloat(s.borderTopWidth) > 0 && parseFloat(s.borderLeftWidth) > 0; return r.width >= 100 && r.height >= 60 && parseFloat(s.borderTopLeftRadius) >= 6 && (rgb(s.backgroundColor).a > 0.1 || edge || s.boxShadow !== 'none'); });
+    if (boxed.length >= 3) common['카드 격자']++;
     if ([...el.childNodes].some(t => t.nodeType === 3 && /\p{Extended_Pictographic}/u.test(t.textContent.replace(/[©®™]/g, '')))) common['이모지']++;
   }
   return { common, over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight, taps: taps.length, small, inputs, tiny, tinyAt, low: +low.toFixed(1), lowAt };
@@ -77,8 +79,8 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
 // 첫 화면 390x844: 위에서부터 무엇이 몇 px에 오는가
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage();
 await page.goto(SITE + '/', { waitUntil: 'load' }); await page.waitForTimeout(1200);
-const layout = await page.evaluate(() => [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크(가게)', '.tdy-sub + .tdy-src'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['GenRank.com 원본 링크(질문)', '.tk + .tdy-src'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['넘기면 댈 곳이 나온다는 말', '.tdy-next'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
-  .map(([name, q]) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), s = getComputedStyle(el); return { name, top: Math.round(r.top + scrollY), h: Math.round(r.height), w: Math.round(r.width), font: `${parseFloat(s.fontSize)}px ${s.fontWeight}` }; }));
+const layout = await page.evaluate(() => { const hex = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? []; return m[3] === 0 ? '' : '#' + m.slice(0, 3).map(x => Math.round(x).toString(16).padStart(2, '0')).join(''); }, face = el => el.querySelector('.tk-front') ?? (el.matches('.tk-turn') ? el.firstElementChild : el); return [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크(가게)', '.tdy-sub + .tdy-src'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['GenRank.com 원본 링크(질문)', '.tk + .tdy-src'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['넘기면 댈 곳이 나온다는 말', '.tdy-next'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
+  .map(([name, q]) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), s = getComputedStyle(face(el)); return { name, top: Math.round(r.top + scrollY), left: Math.round(r.left), h: Math.round(r.height), w: Math.round(r.width), font: `${parseFloat(s.fontSize)}px ${s.fontWeight}`, color: hex(s.color), back: hex(s.backgroundColor) }; }); });
 const foot = layout.find(o => o.name === '[딱지 보내기]');
 if (foot.top + foot.h > 844) bad.push(`첫 화면 390px: 할 일 단추가 첫 화면 밖에 있다 (${foot.top + foot.h}px)`);
 
@@ -168,8 +170,8 @@ const line = c => `| ${c.join(' | ')} |`;
 const md = ['# 휴대폰 화면을 잰 기록', '', '`npm run check:phone`이 빌드한 사이트를 실제 브라우저(Chromium)로 열어 잰 값입니다. 사이트를 올릴 때마다 같은 시험을 돌리고, 하나라도 어긋나면 올리지 않습니다. 접어 둔 글까지 모두 펴서 잽니다. 실제 휴대폰에서 잰 것은 아닙니다.', '',
   '## 여섯 폭에서 네 화면', '', line(['폭', '화면', '가로 넘침', '누르는 칸 (44px 미만)', '입력 글자', '가장 작은 글자', '가장 낮은 대비', '화면 오류', '흔한 모양']), line(Array(9).fill('---')),
   ...rows.map(r => line([`${r.w}px`, r.title, `${Math.max(0, r.over)}px`, `${r.taps}개 (${r.small.length}개)`, r.inputs.length ? `${Math.min(...r.inputs)}px` : '없음', `${r.tiny}px`, `${r.low}:1`, `${r.errs}개`, `${Object.values(r.common).reduce((a, b) => a + b, 0)}곳`])), '',
-  '- 흔한 모양은 그러데이션 배경, 이모지, 유리 효과, 한쪽에만 두른 색 띠를 화면의 요소마다 훑어 센 수입니다.', '- 문장 안의 글자 링크(출처 줄 등)는 누르는 칸에 넣지 않았습니다.', '- 폭마다 바뀌는 배치는 [`app/public/phone.css`](../app/public/phone.css)의 끝에 있습니다. 360~429px이 기본이고, 359px까지는 여백과 글자를 줄이고, 430px부터는 지도와 제목을 키우고, 768px부터는 가운데에 휴대폰 폭으로 둡니다.', '',
-  '## 첫 화면, 390×844에서 위에서부터', '', line(['위에서', '무엇', '크기', '글자']), line(Array(4).fill('---')), ...layout.map(o => line([`${o.top}px`, o.name, `${o.w}×${o.h}px`, o.font])), '', `할 일 단추까지 ${foot.top + foot.h}px이라 첫 화면(844px) 안에 들어옵니다.`, '',
+  '- 흔한 모양은 그러데이션 배경, 이모지, 유리 효과, 한쪽에만 두른 색 띠, 카드나 숫자 상자가 셋 이상 늘어선 격자를 화면의 요소마다 훑어 센 수입니다.', '- 문장 안의 글자 링크(출처 줄 등)는 누르는 칸에 넣지 않았습니다.', '- 폭마다 바뀌는 배치는 [`app/public/phone.css`](../app/public/phone.css)의 끝에 있습니다. 360~429px이 기본이고, 359px까지는 여백과 글자를 줄이고, 430px부터는 지도와 제목을 키우고, 768px부터는 가운데에 휴대폰 폭으로 둡니다.', '',
+  '## 첫 화면, 390×844에서 위에서부터', '', line(['위에서', '무엇', '크기', '글자', '글자색', '바탕색']), line(Array(6).fill('---')), ...layout.map(o => line([`${o.top}px`, o.name, `${o.w}×${o.h}px`, o.font, o.color, o.back || '없음'])), '', `할 일 단추까지 ${foot.top + foot.h}px이라 첫 화면(844px) 안에 들어옵니다.`, '',
   '## 누르고 쳐 본 것', '', '내려치기는 움직임 센서 값을 흉내 내어 넣은 것이고, 실제 휴대폰을 친 것은 아닙니다.', '', ...tried.map(([what, ok]) => `- ${ok ? '됨' : '안 됨'}: ${what}`), ''].join('\n');
 writeFileSync(join(ROOT, 'raw', 'phone.json'), JSON.stringify({ layout, tried, screens: rows.length, common: rows.reduce((n, r) => n + Object.values(r.common).reduce((a, b) => a + b, 0), 0) }));                  // README에 적은 자리가 맞는지 tools/check-readme.ts 가 견준다
 if (write) { writeFileSync(join(ROOT, 'docs', 'phone.md'), md); console.log('docs/phone.md 를 새로 썼다'); }
