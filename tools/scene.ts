@@ -60,13 +60,13 @@ export function drawScene(a: Around): Scene | null {
   const bands = a.zones.filter(z => ONE_MINUTE.includes(z.k)).map(z => ({ z, b: bandFor(roads, xy(z.p), RADIUS[z.k], z.k === 'cross', BAND_REACH[z.k]) })).filter(o => o.b?.strips.some(s => distToLine([0, 0], s.line) < NEARBY)), red = (cross: boolean) => rings(bands.filter(o => (o.z.k === 'cross') === cross).flatMap(o => o.b?.strips.map(s => s.poly) ?? []));
   const hub: XY = [end.at[0] / 2, end.at[1] / 2], r0 = Math.hypot(...end.at) / 2 + VEIL.clear, veil = Array.from({ length: VEIL.steps }, (_, i) => { const r = r1((r0 + (VEIL.fade * i) / VEIL.steps) * S), h = r1(2 * +r); return `<path d="M-999-999H999V999H-999ZM${r1(X(hub) - +r)} ${r1(Y(hub))}a${r} ${r} 0 1 0 ${h} 0a${r} ${r} 0 1 0-${h} 0Z"/>`; }).join('');
   const parks = a.lots.map(l => ({ l, p: xy(l.p) })).filter(o => !o.l.street && seen([o.p], 30)).map(o => { const n = nearestOnRoads(roads, o.p, 60), g = n ? roads[n.road]!.pts : null, deg = g ? (-Math.atan2(g[n!.seg]![1] - g[n!.seg - 1]![1], g[n!.seg]![0] - g[n!.seg - 1]![0]) * 180) / Math.PI : 0, H = (o.l.slots ? Math.max(7, Math.min(16, Math.sqrt(o.l.slots * 25) / 2)) : 9) * S; return `<g transform="translate(${at(o.p)}) rotate(${r1(deg)})"><rect x="${r1(-H)}" y="${r1(-H)}" width="${r1(2 * H)}" height="${r1(2 * H)}" rx="6" fill="${C.lotFill}" stroke="${C.lot}" stroke-width="2"/></g><text x="${r1(X(o.p))}" y="${r1(Y(o.p) + 7)}" text-anchor="middle" font-size="20" font-weight="800" fill="${C.lotInk}">P</text>`; }).join('');
-  const svg = [
+  const air = Math.hypot(...end.at), svg = [
     `<path d="M-999-999H999V999H-999Z" fill="${C.land}"/>`,
     path(rings(a.layers.park.flatMap(p => p.rings)), `fill="${C.green}"`), path(rings(a.layers.water.flatMap(p => p.rings)), `fill="${C.water}"`),
     path(a.layers.transportation.filter(p => p.props.class === 'path').flatMap(p => p.lines.map(line)).join(''), 'fill="none" stroke="#F6F7F9" stroke-width="3"'),
     lanes(2.4, C.edge), lanes(0, C.road),
     path(rings(houses), `fill="${C.roof}" stroke="${C.wall}" stroke-width=".8"`),
-    shop && path(ring(shop), `fill="${C.shop}"`),
+    shop ? path(ring(shop), `fill="${C.shop}"`) : air > 9 && air < 40 && path(`M${at([(end.at[0] / air) * 3, (end.at[1] / air) * 3])}L${at([end.at[0] * (1 - 3 / air), end.at[1] * (1 - 3 / air)])}`, 'fill="none" stroke="#0E0E10" stroke-opacity=".5" stroke-width="3" stroke-linecap="round" stroke-dasharray=".3 6.6"'),       // 건물 모양이 없으면 차에서 가게까지 점선
     `<circle cx="${r1(X(xy(hit!.p)))}" cy="${r1(Y(xy(hit!.p)))}" r="${r1(RADIUS[hit!.k] * S)}" fill="${C.zone}" fill-opacity="${RING.fill}" stroke="${C.zone}" stroke-opacity="${RING.line}" stroke-width="${RING.width}"/>`,
     firm && `<g fill="none" stroke-linejoin="round">${path(firm, `stroke="${C.curbEdge}" stroke-width="${r1(thick + 1.6)}"`)}${path(firm, `stroke="${C.curb}" stroke-width="${r1(thick)}"`)}</g>`,
     loose && `<g fill="none" stroke-linejoin="round" stroke-dasharray="${r1(thick * 2.2)}">${path(loose, `stroke="${C.curbEdge}" stroke-width="${r1(thick * 1.5)}"`)}${path(loose, `stroke="${C.curb}" stroke-width="${r1(thick)}"`)}</g>`,

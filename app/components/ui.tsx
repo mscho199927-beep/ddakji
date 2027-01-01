@@ -115,7 +115,7 @@ export function StoreRow({ s, sub, plain, often }: { s: StoreLine; sub?: string;
         {!plain && <Ticket door={s.door} maybe={s.kind === 'school'} curb={s.curb} />}
         <span className="row-text">
           <Link href={storePath(s)} className="row-go"><b>{s.name}</b></Link>
-          <small>{(sub ?? s.where) && `${sub ?? s.where} · `}<a href={genrankEntity(s.slug)} target="_blank" rel="noopener" title={`GenRank.com에서 ${s.name} 보기`}>AI {s.ai}곳{often ? `이 ${s.m4}번` : ''} 추천</a></small>
+          <small>{(sub ?? s.where) && `${sub ?? s.where} · `}<a href={genrankEntity(s.slug)} target="_blank" rel="noopener" title={`GenRank.com에서 ${s.name} 보기`}>AI {s.ai}곳{often && <i className="wide">이 {s.m4}번</i>} 추천</a></small>
         </span>
         {lot ? <span className="row-end"><b><i>P</i>{lot[1] === null ? '요금 확인' : lot[1] ? `${lot[1].toLocaleString()}원` : '무료'}</b><small>걸어서 {lot[0]}분</small></span>
           : lot === null ? <span className="row-end none"><b><i>P</i>자료 없음</b></span> : <Icon name="right" size={18} />}

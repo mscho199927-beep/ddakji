@@ -20,7 +20,7 @@ export default function QList({ q, leaves, place }: { q: QPage; leaves: { slug: 
     <>
       <h1 className="h-ask">{place}에서<br />AI가 추천한 {LEAF_NAME[q.leaf] ?? q.leaf} {q.stores.length}곳</h1>
       <p className="sub key">{LIST_KEY}</p>
-      <ListSource question={q} week={q.week} label="최근 4주 추천 수" />
+      <ListSource question={q} week={q.week} label="4주 추천 수" />
       {leaves.length > 1 && (
         <nav className="pills scroll gap" aria-label="업종">
           {leaves.map(l => <Link key={l.slug} className="pill" href={qPath(l.slug)} replace scroll={false} aria-current={l.slug === q.slug ? 'true' : undefined}>{LEAF_NAME[l.leaf] ?? l.leaf}</Link>)}
