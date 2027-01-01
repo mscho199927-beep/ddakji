@@ -27,8 +27,8 @@ export default function QList({ q, leaves, place }: { q: QPage; leaves: { slug: 
         </nav>
       )}
       <div className="sorts">
-        {free.length > 0 && free.length < found.length && <button className="tick" aria-pressed={clear} onClick={() => setClear(v => !v)}><i><Icon name="check" size={14} /></i>‘없음’만 보기</button>}
         {found.some(s => s.lot) && <span role="group" aria-label="늘어놓는 차례"><button aria-pressed={!cheap} onClick={() => setCheap(false)}>AI가 말한 순</button><button aria-pressed={cheap} onClick={() => setCheap(true)}>주차장 싼 순</button></span>}
+        {free.length > 0 && free.length < found.length && <button className="tick" aria-pressed={clear} onClick={() => setClear(v => !v)}><i><Icon name="check" size={14} /></i>‘없음’만 보기</button>}
       </div>
       <ul className="rows">{rows.map(s => <StoreRow key={s.slug} s={s} sub={s.where.split(' ').at(-1)} />)}</ul>
       {lost.length > 0 && !clear && (

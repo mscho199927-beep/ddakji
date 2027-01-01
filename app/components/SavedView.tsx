@@ -2,6 +2,7 @@
 // 내 딱지와 담아 둔 가게. 넘긴 딱지는 넘긴 모양 그대로 쌓아 보여 준다. 넘긴 딱지, 저장한 가게와 지역은 이 기기에만 있다.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { lotShort } from '@/lib/judge';
 import { genrankEntity, rPath } from '@/lib/links';
 import { getRegions, getStores, getWon, toggleRegion, toggleStore, type SavedRegion, type SavedStore, type WonTicket } from '@/lib/local';
 import { moneyText } from '@/lib/text';
@@ -34,7 +35,7 @@ export default function SavedView({ week }: { week: string }) {
               <Paper /><Tear />
               <span className="tk-stub">{t.fee === null ? <b>{t.won}만<i> 원</i></b> : <><s>{t.won}만 원</s><b>{t.fee ? <>{t.fee.toLocaleString()}<i>원</i></> : '무료'}</b></>}</span>
               <span className="tk-body">
-                <Link className="row-go" href={t.path}><b>{t.name}</b></Link><small>{t.lot ? <LotWalk name={t.lot} walk={`걸어서 ${t.min}분`} /> : t.fee ? '2시간 요금' : '가까운 주차장 자료 없음'}</small>
+                <Link className="row-go" href={t.path}><b>{t.name}</b></Link><small>{t.lot ? <LotWalk name={lotShort(t.lot)} walk={`걸어서 ${t.min}분`} /> : t.fee ? '2시간 요금' : '가까운 주차장 자료 없음'}</small>
                 {t.slug && <small className="from"><a href={genrankEntity(t.slug)} target="_blank" rel="noopener" title={`GenRank.com에서 ${t.name} 보기`}>AI {t.ai}곳 추천</a>{t.week !== week && <> · <time dateTime={t.week}>{t.week} 측정</time></>}</small>}
               </span>
               <small className="day">{dateText(t.day)}</small>

@@ -2,7 +2,7 @@
 // 첫 화면 지도의 밑그림. 빌드할 때 오늘의 가게 둘레의 진짜 길과 건물로 그려 둔 그림(tools/scene.ts)이라, 지도를 받기 전에도 지도를 못 그리는 브라우저에서도 가게 앞 골목이 보인다.
 // 길과 건물의 그림(#first-map)은 글보다 앞에 끼어 글을 늦추지 않게 쪽의 맨 아래에 있다.
 // 차가 길을 따라 달려와 서고 까닭 표시가 붙는 것은 꾸밈 코드의 움직임이라 스크립트를 기다리지 않는다. 다 서면 onPark를 부르고, 실제 지도가 같은 자리에 겹쳐 뜬다.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { CAR } from '@/lib/look';
 import type { Scene } from '@/lib/site';
 import { whyIcon } from './MiniMap';
@@ -23,7 +23,7 @@ export default function FirstMap({ s, name, why, won, onPark }: { s: Drawn; name
       <i className="fm-dot" style={{ left: u(x), top: u(y) }} />
       <b className="fm-name" style={{ left: u(x, s.name[0]), top: u(y, s.name[1]) }}>{name}</b>
       <span ref={car} className="fm-car" style={{ transform: s.pose, height: u(s.car) }} dangerouslySetInnerHTML={{ __html: CAR }} />
-      {icon && <span className="fm-why" data-at={s.why[3] < 0 ? 'up' : s.why[3] > 0 ? 'down' : s.why[2] > 0 ? 'right' : 'left'} style={{ left: u(s.why[0], s.why[2]), top: u(s.why[1], s.why[3]) }}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} /></span>}
+      {icon && <span className="fm-why" style={{ left: u(s.why[0], s.why[2]), top: u(s.why[1], s.why[3]), '--turn': `${Math.round((Math.atan2(-s.why[3], -s.why[2]) * 180) / Math.PI - 45)}deg` } as CSSProperties}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} /></span>}
     </div>
   );
 }

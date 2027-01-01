@@ -3,10 +3,11 @@
 import { ONE_MINUTE, RADIUS, type ZoneKind } from '../app/lib/fines';
 import { fromXY, nearestOnSegment, toXY, type LngLat } from '../app/lib/geo';
 import type { Lot, Zone } from '../app/lib/judge';
-import { C, CAR_LEN, CHIPS, MARK_H, RING, VEIL } from '../app/lib/look';
-import { BAND_REACH, DRIVE, ROAD_WIDTH, SPLIT, SPLIT_WIDTH, along, bandFor, buildGraph, curbOffset, curbSide, cut, link, nearestOnRoads, onBand, pathLength, roadOf, route, smooth, snapToCurbs, spread, widthOf, type OnRoad, type Road, type XY } from '../app/lib/roads';
+import { C, CAR_LEN, CHIPS, RING, VEIL } from '../app/lib/look';
+import { BAND_REACH, DRIVE, ROAD_WIDTH, SPLIT, SPLIT_WIDTH, along, bandFor, buildGraph, curbOffset, curbSide, cut, link, nearestOnRoads, onBand, onPaved, pathLength, roadOf, route, smooth, snapToCurbs, spread, widthOf, type OnRoad, type Road, type XY } from '../app/lib/roads';
 import type { CurbLine } from '../app/lib/curb';
 import type { Scene } from '../app/lib/site';
+import { arrange, bodyOf, type P } from '../app/lib/spots';
 import type { Piece } from './tiles';
 
 export const VIEW = 37, TALL = 236, SIDE = 260, LOW = 330;                 // 가게에서 사방 37m가 236px에 담긴다(HomeTicket의 view, phone.css의 --map + 8px). SIDE, LOW: 가운데에서 옆과 아래로 그려 두는 만큼(px)
@@ -36,9 +37,9 @@ export function drawScene(a: Around): Scene | null {
   const end = [near, band.mid].map(q => curbSpot(roads, q)).find(o => o && onBand(band, o.at)); if (!end) return null;
 
   // 지도의 가운데(DoorMap의 focus와 같은 셈): 이름표와 차, 까닭 표시가 위의 단추와 아래의 딱지 사이 한가운데에 온다
-  const len = CAR_LEN * S, w = [...a.name].length * 13 + 24, cx = end.at[0] * S, cy = -end.at[1] * S, far = len / 2 + 8 + MARK_H, half = w / 2;
-  const under = Math.abs(cx) < half + 22 && cy - far < -4 && cy > -54, top = Math.min(-42, under ? cy - 20 : cy - far), bottom = Math.max(10, under ? cy + far : cy + 20);
-  const mid: XY = [end.at[0] / 2, (CHIPS / 2 - (top + bottom) / 2) / S], X = (p: XY) => (p[0] - mid[0]) * S, Y = (p: XY) => -(p[1] - mid[1]) * S;
+  const len = CAR_LEN * S, w = 24 + [...a.name].reduce((n, c) => n + (c === ' ' ? 4 : /[ㄱ-힣]/.test(c) ? 12 : 8.5), 0), q = xy(hit!.p), cause: P = [q[0] * S, -q[1] * S];
+  const { name, pin, box } = arrange(w, bodyOf([end.at[0] * S, -end.at[1] * S], [Math.cos(end.dir), -Math.sin(end.dir)], len), cause);
+  const mid: XY = [(box.left + box.right) / 2 / S, (CHIPS / 2 - (box.top + box.bottom) / 2) / S], X = (p: XY) => (p[0] - mid[0]) * S, Y = (p: XY) => -(p[1] - mid[1]) * S;
 
   // ---- 그림 ----
   const seen = (pts: XY[], out = 0) => { const xs = pts.map(X), ys = pts.map(Y); return Math.max(...xs) > -SIDE - out && Math.min(...xs) < SIDE + out && Math.max(...ys) > -TALL / 2 - out && Math.min(...ys) < LOW + out; };
@@ -52,10 +53,11 @@ export function drawScene(a: Around): Scene | null {
   const wide = new Map<number, string>();
   for (const p of drive) { const c = String(p.props.class), px = (ROAD_WIDTH[c] ?? 7.5) * S * ([1, -1].includes(Number(p.props.oneway)) && SPLIT.includes(c) ? SPLIT_WIDTH : 1); wide.set(px, (wide.get(px) ?? '') + p.lines.map(line).join('')); }
   const lanes = (plus: number, color: string) => `<g fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round">${[...wide].map(([px, d]) => path(d, `stroke-width="${r1(px + plus)}"`)).join('')}</g>`;
+  const paved = a.lines.filter(l => l.k === 3 || onPaved(roads, l.pts.map(xy)));                                                                   // 길이 그려지지 않은 땅 위의 선은 뺀다
   const houses = a.layers.building.flatMap(p => p.rings), inside = (r: XY[]) => { let on = false; for (let i = 1; i < r.length; i++) { const [x1, y1] = r[i - 1]!, [x2, y2] = r[i]!; if (y1 > 0 !== y2 > 0 && ((x2 - x1) * -y1) / (y2 - y1) + x1 > 0) on = !on; } return on; };
   const gap = (r: XY[]) => (inside(r) ? 0 : Math.min(...r.slice(1).map((p, i) => nearestOnSegment([0, 0], r[i]!, p)[2]))), shop = houses.map(r => ({ r, d: gap(r) })).filter(o => o.d <= 8).sort((p, q) => p.d - q.d)[0]?.r;       // 가게가 든 건물
   const zoom = Math.log2(S * 78271.517 * Math.cos((a.center[1] * Math.PI) / 180)), thick = zoom < 17.5 ? 2 + ((zoom - 16) / 1.5) * 1.2 : 3.2 + ((zoom - 17.5) / 1.5) * 1.8;                  // 황색선의 굵기(DoorMap의 curbW와 같은 셈)
-  let firm = '', loose = ''; for (const l of a.lines) { const pts = l.pts.map(xy); if (l.k === 1) loose += line(pts); else if (l.k === 2) firm += line(pts); else firm += snapToCurbs(roads, pts).map(line).join(''); }
+  let firm = '', loose = ''; for (const l of paved) { const pts = l.pts.map(xy); if (l.k === 1) loose += line(pts); else if (l.k === 2) firm += line(pts); else firm += snapToCurbs(roads, pts).map(line).join(''); }
   const bands = a.zones.filter(z => ONE_MINUTE.includes(z.k)).map(z => ({ z, b: bandFor(roads, xy(z.p), RADIUS[z.k], z.k === 'cross', BAND_REACH[z.k]) })), red = (cross: boolean) => rings(bands.filter(o => (o.z.k === 'cross') === cross).flatMap(o => o.b?.strips.map(s => s.poly) ?? []));
   const hub: XY = [end.at[0] / 2, end.at[1] / 2], r0 = Math.hypot(...end.at) / 2 + VEIL.clear, veil = Array.from({ length: VEIL.steps }, (_, i) => { const r = r1((r0 + (VEIL.fade * i) / VEIL.steps) * S), h = r1(2 * +r); return `<path d="M-999-999H999V999H-999ZM${r1(X(hub) - +r)} ${r1(Y(hub))}a${r} ${r} 0 1 0 ${h} 0a${r} ${r} 0 1 0-${h} 0Z"/>`; }).join('');
   const parks = a.lots.map(l => ({ l, p: xy(l.p) })).filter(o => !o.l.street && seen([o.p], 30)).map(o => { const n = nearestOnRoads(roads, o.p, 60), g = n ? roads[n.road]!.pts : null, deg = g ? (-Math.atan2(g[n!.seg]![1] - g[n!.seg - 1]![1], g[n!.seg]![0] - g[n!.seg - 1]![0]) * 180) / Math.PI : 0, H = (o.l.slots ? Math.max(7, Math.min(16, Math.sqrt(o.l.slots * 25) / 2)) : 9) * S; return `<g transform="translate(${at(o.p)}) rotate(${r1(deg)})"><rect x="${r1(-H)}" y="${r1(-H)}" width="${r1(2 * H)}" height="${r1(2 * H)}" rx="6" fill="${C.lotFill}" stroke="${C.lot}" stroke-width="2"/></g><text x="${r1(X(o.p))}" y="${r1(Y(o.p) + 7)}" text-anchor="middle" font-size="20" font-weight="800" fill="${C.lotInk}">P</text>`; }).join('');
@@ -92,11 +94,6 @@ export function drawScene(a: Around): Scene | null {
     steps = `${r1(u * 100)}%{transform:${pose(along(run, all * e).p, turned)}}${steps}`;
   }
 
-  // ---- 이름표와 까닭 표시 (DoorMap의 nameSide, dodge와 같은 셈) ----
-  const reach = Math.max(44, len * 1.5) * 0.42, touch = (t: number, dx = 0) => Math.abs(dx - cx) < half + reach && cy + reach > t && cy - reach < t + 32, aside = Math.ceil(half + reach + 2 - Math.abs(cx)) * (0 < cx ? -1 : 1);
-  const spots: [number, number][] = [[0, -42], [0, 10], ...(Math.abs(aside) <= half - 8 ? [[aside, -42], [aside, 10]] as [number, number][] : [])], name = spots.find(([dx, t]) => !touch(t, dx)) ?? [0, Math.min(-42, cy - reach - 36)];
-  const r = MARK_H / 2, up = len / 2 + 8, side = len * 0.75 + 8, marks: [number, number, number, number][] = [[cx, cy - up + 8, 0, -8 - r], [cx, cy + up - 8, 0, 8 + r], [cx + side - 8, cy, 8 + r, 0], [cx - side + 8, cy, -8 - r, 0]];
-  const why = marks.find(([a, b, dx, dy]) => { const x = a + dx, y = b + dy; return !(Math.abs(x - name[0]) < half + r + 6 && y + r > name[1] - 6 && y - r < name[1] + 38) && !(Math.abs(x) < r + 5 && Math.abs(y) < r + 5) && y - r + Y([0, 0]) > -TALL / 2 + CHIPS; }) ?? marks[1]!;
   const o: [number, number] = [X([0, 0]), Y([0, 0])], px = (v: [number, number]): [number, number] => [Math.round(v[0]), Math.round(v[1])];
-  return { slug: a.slug, svg, pose: pose(end.at, last), steps, car: +r1(len), dot: px(o), name: px([name[0], name[1] + 16]), why: [Math.round(o[0] + why[0]), Math.round(o[1] + why[1]), why[2], why[3]], curbs: [...new Set(a.lines.filter(l => seen(l.pts.map(xy))).map(l => l.k))], stand: { at: fromXY(a.center, ...end.at), dir, focus: fromXY(a.center, ...mid) } };
+  return { slug: a.slug, svg, pose: pose(end.at, last), steps, car: +r1(len), dot: px(o), name: px(name), why: [Math.round(X(q)), Math.round(Y(q)), Math.round(pin!.at[0] - cause[0]), Math.round(pin!.at[1] - cause[1])], curbs: [...new Set(paved.filter(l => seen(l.pts.map(xy))).map(l => l.k))], stand: { at: fromXY(a.center, ...end.at), dir, focus: fromXY(a.center, ...mid) } };
 }

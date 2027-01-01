@@ -11,14 +11,16 @@ export type Verdict = {
   head: [string, string]; why: string; short: string;
   tone: Tone; title: string; rule: string; note: string;          // 딱지에 적는 세 줄: 어떤 자리인가, 규칙, 조건
 };
-// 화면 제목 두 줄: "오구반점 앞에 / 차 대면 딱지 최대 8만 원". 첫 화면과 가게 화면이 함께 쓴다. 이름이 길면 "앞에"를 아랫줄로 내려 세 줄이 되지 않게 한다
+// 화면 제목 두 줄: "오구반점 앞에 / 차 대면 딱지 최대 8만 원". 첫 화면과 가게 화면이 함께 쓴다. "앞에"까지 한 줄에 안 들어가게 긴 이름은 "앞에"를 아랫줄로 내려 세 줄이 되지 않게 한다
 const ASK: Record<Exclude<Tone, 'fine'>, string> = { maybe: '앞이 어린이 보호구역일 수 있어요', none: '앞에 금지 구역이 안 보여요', ask: '위치를 아직 찾지 못했어요', wait: '앞을 살펴보는 중이에요' };
+// 굵은 제목 글씨로 적었을 때의 너비(글자 크기의 몇 배). 360px 휴대폰의 한 줄에는 글자 크기의 12배쯤이 들어간다
+const wide = (s: string) => [...s].reduce((n, c) => n + (c === ' ' ? 0.23 : /[ㄱ-힣]/.test(c) ? 0.83 : 0.56), 0);
 export const wonText = (v: Pick<Verdict, 'won' | 'most'>) => `${v.most ? '최대 ' : ''}${v.won}만 원`;
-export const askLines = (name: string, v: Pick<Verdict, 'tone' | 'won' | 'most'>): [string, string] => (v.tone !== 'fine' ? [name, ASK[v.tone]] : [...name].length <= 12 ? [`${name} 앞에`, `차 대면 딱지 ${wonText(v)}`] : [name, `앞에 차 대면 딱지 ${wonText(v)}`]);
+export const askLines = (name: string, v: Pick<Verdict, 'tone' | 'won' | 'most'>): [string, string] => (v.tone !== 'fine' ? [name, ASK[v.tone]] : wide(`${name} 앞에`) <= 11.9 ? [`${name} 앞에`, `차 대면 딱지 ${wonText(v)}`] : [name, `앞에 차 대면 딱지 ${wonText(v)}`]);
 // 딱지를 넘기면 제목도 바뀐다: "영남 주차장에 대면 / 2시간에 3,840원". 이름이 길면 "가까운 주차장"으로 줄여 두 줄을 지킨다
 export function lotLines(alt: { lot: { n: string; fee: number | null }; open: boolean | null } | null): [string, string] | null {
   if (!alt) return null;
-  const full = lotName(alt.lot.n), name = [...full].length <= 10 ? full : '가까운 주차장', fee = alt.lot.fee;
+  const full = lotName(alt.lot.n), name = wide(`${full}에 대면`) <= 11.9 ? full : '가까운 주차장', fee = alt.lot.fee;
   if (alt.open === false) return [`${name}은`, '그 시간에 문을 닫아요'];
   return [`${name}에 대면`, fee === null ? '딱지가 안 붙어요' : fee === 0 ? '2시간에 0원' : `2시간에 ${fee.toLocaleString()}원`];
 }

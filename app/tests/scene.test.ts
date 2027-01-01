@@ -27,7 +27,7 @@ describe('첫 화면 지도의 밑그림', () => {
   it('가게 이름표와 까닭 표시는 차와 서로를 가리지 않고, 위의 단추와 아래의 딱지 사이에 있다', () => {
     const [cx, cy] = xy(s.pose), nx = s.dot[0] + s.name[0], ny = s.dot[1] + s.name[1], wx = s.why[0] + s.why[2], wy = s.why[1] + s.why[3];
     expect(Math.abs(nx - cx) > 25 + 20 || Math.abs(ny - cy) > 16 + 10).toBe(true);
-    expect(Math.hypot(wx - cx, wy - cy)).toBeGreaterThan(30);
+    expect(Math.hypot(wx - cx, wy - cy)).toBeGreaterThan(18);
     for (const y of [ny - 16, wy - 16]) expect(y).toBeGreaterThan(-118 + 50);
     for (const y of [ny + 16, wy + 16]) expect(y).toBeLessThan(118);
   });

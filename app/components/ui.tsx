@@ -39,7 +39,7 @@ export function Logo() {
 // curb: 1분 단속 구역은 없지만 가게 옆 길가에 황색선이 있는 가게. 황색선 길가의 과태료를 적는다.
 export function Ticket({ door, small, maybe, curb, turned }: { door: number | null; small?: boolean; maybe?: boolean; curb?: CurbKind; turned?: boolean }) {     // turned: 넘겨서 내 것이 된 딱지는 초록이다
   const line = door === 0 && curb ? lineAmount() : 0;
-  const kind = door === null ? 'ask' : door > 0 ? (maybe ? 'maybe' : 'has') : line ? 'has' : 'none';
+  const kind = door === null ? 'ask' : door > 0 ? (maybe ? 'maybe' : door > 5 ? 'has' : 'low') : line ? 'low' : 'none';            // 4만 원 자리는 옅은 노랑이라 8만 원 자리와 훑어만 봐도 다르다
   const label = door === null ? '확인 전' : door > 0 ? `${door}만` : line ? `${line}만` : '없음';
   const say = door === null ? '위치 확인 안 됨' : door > 0 ? (maybe ? `근처에 어린이 보호구역. 구역 안이면 과태료 ${door}만 원` : `예상 과태료 ${door}만 원`) : line && curb === 3 ? `가게 옆 길이 주정차 금지 구간. 과태료 ${line}만 원` : line && curb ? `가게 옆 길가에 ${LINE_NAME[curb]}(${LINE_RULE[curb]}). 과태료 ${line}만 원` : '가까운 금지 구역 없음';
   return (
@@ -57,7 +57,7 @@ export function Ticket({ door, small, maybe, curb, turned }: { door: number | nu
 // 제목 아래의 한 줄: 추천 수(그 가게의 원본으로 가는 링크)와 측정 날짜. 물어본 질문과 AI가 한 말은 가게 화면의 접은 줄에 있다
 type Named = { slug: string; ai: number; m4: number; week: string };
 export function Origin({ of: s }: { of: Named }) {
-  return <p className="tdy-src own"><a href={genrankEntity(s.slug)} target="_blank" rel="noopener">GenRank.com: AI {s.ai}곳이 <i className="wide">4주 동안 </i>{s.m4}번 추천</a>{'\u00a0· '}<time dateTime={s.week}>{s.week} 측정</time></p>;      // 가운뎃점은 앞말에 붙인다. 줄이 바뀌어도 점으로 시작하는 줄이 없게
+  return <p className="tdy-src own"><a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 `}<i className="wide">4주 동안 </i>{`${s.m4}번 추천`}</a>{'\u00a0· '}<time dateTime={s.week}>{s.week} 측정</time></p>;      // 가운뎃점은 앞말에 붙인다. 줄이 바뀌어도 점으로 시작하는 줄이 없게
 }
 
 // 합친 숫자 바로 아래의 원본 링크: 그 숫자를 센 지역 질문들의 GenRank.com 목록과 측정 날짜

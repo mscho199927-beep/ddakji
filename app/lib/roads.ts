@@ -354,6 +354,16 @@ export function onBand(b: Band, p: XY, tol = 0.9) {
   return b.strips.some(s => distToLine(p, s.line) <= s.half + tol);
 }
 
+// 그 선이 그려진 길 위나 길가에 있는가. 지도에 길이 없는 땅(단지 안, 새로 난 길)의 황색선은 빈 땅을 가로지르는 줄로 보여 그리지 않는다
+export function onPaved(roads: Road[], pts: XY[]): boolean {
+  let on = 0, all = 0;
+  for (let i = 1; i < pts.length; i++) for (const t of [0.17, 0.5, 0.83]) {
+    const p: XY = [pts[i - 1]![0] + (pts[i]![0] - pts[i - 1]![0]) * t, pts[i - 1]![1] + (pts[i]![1] - pts[i - 1]![1]) * t], n = nearestOnRoads(roads, p, 16); all++;
+    if (n && Math.hypot(p[0] - n.p[0], p[1] - n.p[1]) <= widthOf(roads[n.road]!) / 2 + 4) on++;
+  }
+  return !all || on / all >= 0.5;
+}
+
 // 길을 따라 대략 그은 선(주정차 금지 구간)을 가까운 길의 양쪽 길가에 붙인다. 자료의 선은 길 가운데를 따라가서, 그대로 그리면 길 한복판에 놓인다.
 // 선 위의 점을 step 미터마다 찍어, reach 안에서 나란히 가는 길마다 그 점을 길 가운데에 내린다. 길마다 이어서 내려앉은 구간을 양쪽 길가로 옮긴다.
 // 가운데가 나뉜 큰길은 바깥쪽 길가에만 붙인다.

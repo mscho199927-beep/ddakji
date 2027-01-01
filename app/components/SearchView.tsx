@@ -84,10 +84,11 @@ export default function SearchView({ week, groups }: { week: string; groups: Reg
       </label>
       <div className="hint-line">
         <p aria-live="polite">{caption}</p>
-        {typed && base && (region
-          ? <button onClick={() => setRegion(null)}>{region.name} <Icon name="close" size={14} /></button>
-          : <button onClick={() => setSheet({ sido: res?.askSido ?? null })}>지역 고르기</button>)}
       </div>
+      {typed && base && !fail && <p className="pills areas">
+        {res?.areas.map(([slug, name]) => <Link key={slug} className="pill" href={rPath(slug)}>{name} 전체 보기<Icon name="right" size={14} /></Link>)}
+        {region ? <button className="pill on" onClick={() => setRegion(null)}>{region.name}<Icon name="close" size={14} /></button> : <button className="pill" onClick={() => setSheet({ sido: res?.askSido ?? null })}>지역 고르기</button>}
+      </p>}
 
       <div className="results" aria-busy={waiting}>
         {fail && <button className="pill" onClick={load}>{SAY.again}</button>}
@@ -116,7 +117,6 @@ export default function SearchView({ week, groups }: { week: string; groups: Reg
         </>)}
 
         {typed && res && !waiting && (<>
-          {res.areas.length > 0 && <p className="pills areas">{res.areas.map(([slug, name]) => <Link key={slug} className="pill" href={rPath(slug)}>{name} 전체 보기<Icon name="right" size={14} /></Link>)}</p>}
           {res.ai.length > 0 && <><p className="sub">{LIST_KEY}</p><ListSource week={week} /></>}
           <ul className="rows">
             {res.ai.map(s => <StoreRow key={s.slug} s={s} />)}

@@ -6,7 +6,7 @@
 // 첫 화면과 받은 딱지(/e/…/?sent=1)가 함께 쓴다. 모양과 움직임은 public/phone.css 에 있다.
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { walkMin } from '@/lib/geo';
-import { lotName, type Lot } from '@/lib/judge';
+import { lotName, lotShort, type Lot } from '@/lib/judge';
 import { knock } from '@/lib/knock';
 import { SAY } from '@/lib/load';
 import { SLAP, weightOf } from '@/lib/slap';
@@ -26,12 +26,13 @@ type Props = {
   onFlip: (power?: number) => void;                                                       // power: 친 빠르기(m/s). 눌러서 넘겼으면 없다
   hit?: number; noLot?: boolean;
   press?: RefObject<(() => void) | null>;                                                 // 딱지가 화면 밖으로 지나갔을 때 아래의 큰 단추로도 넘길 수 있게 내어 준다
+  below?: boolean;                                                                        // 넘기는 큰 단추가 화면 아래에 따로 있는가(받은 딱지). 그러면 딱지 안의 단추는 뺀다
   onSlap?: (s: Slap) => void;                                                             // 휴대폰이 움직임을 읽는지 알린다. 딱지 아래의 한 줄이 받아 적는다
 };
 export type Slap = { state: SlapState; ask: () => void };
 
 // 주차장 이름과 걷는 시간을 한 줄에. 이름이 길면 이름의 끝만 줄이고 걷는 시간은 남긴다
-export const LotWalk = ({ name, walk }: { name: string; walk: string }) => <span className="pair"><span className="one">{name}</span><span>, {walk}</span></span>;
+export const LotWalk = ({ name, walk }: { name: string; walk: string }) => <span className="pair"><span className="one">{name}</span><span> · {walk}</span></span>;
 
 // 딱지 아래의 한 줄. 휴대폰이 움직임을 읽으면 쳐서도 넘어간다고 적는다. 아이폰은 허락이 있어야 읽으므로, 이 말을 눌렀을 때만 묻는다(딱지를 넘길 때 물으면 묻는 창이 뒷면을 가린다)
 export function HitHint({ slap, rest }: { slap: Slap | null; rest: string }) {
@@ -39,14 +40,14 @@ export function HitHint({ slap, rest }: { slap: Slap | null; rest: string }) {
   return <>넘기면 댈 곳이 나와요.{' '}{slap?.state === 'on' ? say : slap?.state === 'ask' ? <button className="tk-ask" onClick={slap.ask}>{say}</button> : rest}</>;
 }
 
-export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, press, onSlap }: Props) {
+export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, press, below, onSlap }: Props) {
   const [fly, setFly] = useState<Fly | null>(null), [tell, setTell] = useState(''), [seen, setSeen] = useState(true), [turned, setTurned] = useState(false);
   const box = useRef<HTMLDivElement>(null), loose = useRef(false);
   const hours = alt && when ? hoursText(alt, when) : '';
   // 넘긴 면: 값을 알면 2시간 요금과 앞면보다 덜 내는 돈을, 모르면 주차장 이름을 크게 적는다
   //   앞면과 높이가 같게 두 줄만 적는다: 주차장 이름(길면 끝을 줄인다)과 걷는 시간, 여는 시간
   const fee = alt && alt.open !== false ? alt.lot.fee : null, less = v.tone === 'fine' && fee !== null ? v.won * 10000 - fee : 0, walk = alt ? `걸어서 ${walkMin(alt.lot.d)}분` : '';
-  const first = !alt ? (noLot ? SAY.noLotData : SAY.noLot) : less > 0 ? <LotWalk name={lotName(alt.lot.n)} walk={walk} /> : fee !== null ? walk : alt.open === false ? '' : feeText(null);
+  const first = !alt ? (noLot ? SAY.noLotData : SAY.noLot) : less > 0 ? <LotWalk name={lotShort(alt.lot.n)} walk={walk} /> : fee !== null ? walk : alt.open === false ? '' : feeText(null);
   const air = fly?.hit === hit ? fly : null;                                              // 차가 새로 와서 딱지를 찍으면 앞의 움직임은 잊는다
 
   useEffect(() => {
@@ -80,7 +81,7 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
           <div className="tk-body">
             <h2>{icon && <i className="tk-why"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} /></i>}{v.title}</h2>
             <p>{nb(v.rule)}{v.note && <><br />{nb(v.note).split('·표지').flatMap((t, i) => (i ? [<i key={i} className="wide">·표지</i>, t] : [t]))}</>}</p>
-            <div className="tk-foot">{turn('딱지 넘기기', !back)}{tell && <small>{tell}</small>}</div>
+            {(!below || tell) && <div className="tk-foot">{!below && turn('딱지 넘기기', !back)}{tell && <small>{tell}</small>}</div>}
           </div>
         </section>
         {(turned || back) && <section className="tk-face tk-back" aria-hidden={!back} aria-label="넘긴 딱지">

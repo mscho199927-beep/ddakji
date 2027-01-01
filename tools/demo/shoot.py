@@ -130,7 +130,7 @@ def stills(b):                                             # README에 쓸 멈�
         if then: then(pg)
         pg.screenshot(path=os.path.join(out, f'still-{name}.png')); ctx.close()
     def solid(pg): pg.locator('.map-ui.r .chip').click(); pg.wait_for_timeout(6000)
-    def over(pg): pg.locator('.tk-front .tk-turn').click(); pg.wait_for_function(LOT, timeout=60000); pg.wait_for_timeout(2500)
+    def over(pg): pg.locator('.tk-front .tk-turn, .fixed .btn').first.click(); pg.wait_for_function(LOT, timeout=60000); pg.wait_for_timeout(2500)      # 받은 딱지는 아래의 큰 단추로 넘긴다
     mail = '/e/' + quote('화곡영양족발-seoul-gangseo') + '/?sent=1'      # 저녁 7시에도 여는 주차장이 가까운 가게
     page(STORE, 'store', TAG); page(STORE, 'solid', TAG, solid); page(mail, 'got', TAG); page(mail, 'gotturn', TAG, over)
     page('/q/places-dining--seoul-seocho/', 'list', "!!document.querySelector('.rows .row')"); page('/search/?q=' + quote('을지로'), 'search', "!!document.querySelector('.results .rows:not(.skel) .row')")

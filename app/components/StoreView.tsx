@@ -109,12 +109,7 @@ export default function StoreView({ data }: { data: StoreData }) {
   const share = async () => setSaid(await sendTicket({ name: data.name, v, when: whenText(when ?? firstWhen(today), today), url: absolute(sentPath(data.path, formatWhen(when ?? firstWhen(today)))) }));
   const reply = async () => setSaid(await sendReply(best ? lotName(best.n) : ''));
   const push = useRef<(() => void) | null>(null), hiding = sent && !back;                                // 받은 딱지는 넘기기 전까지 댈 곳을 감춘다
-  const tk = useRef<HTMLDivElement>(null), [past, setPast] = useState(false);                             // past: 받은 딱지가 화면 위로 지나갔는가. 그때만 아래에 [딱지 넘기기]를 띄운다
-  useEffect(() => {
-    if (!sent || !tk.current) return;
-    const eye = new IntersectionObserver(([e]) => setPast(!e!.isIntersecting && e!.boundingClientRect.top < 0));
-    eye.observe(tk.current); return () => eye.disconnect();
-  }, [sent]);
+  const tk = useRef<HTMLDivElement>(null);
   const stand = async () => { if (tilt) { setSensor(false); setTilt(false); } else { setTilt(true); setSensor(await leanOk()); } };       // 휴대폰에서는 세우는 만큼 지도가 더 일어선다
   const turnOver = (power?: number) => {                                                                   // 받은 딱지도 넘기면 내 것이 된다
     const over = !back; setBack(over);
@@ -174,7 +169,7 @@ export default function StoreView({ data }: { data: StoreData }) {
             {pinning ? <p className="map-hint">가게 문 자리를 눌러 주세요</p> : sensor && <p className="map-hint lean">휴대폰을 세워 보세요</p>}
             <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
           </div>
-          <div ref={tk}><BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} onSlap={setSlap} /></div>
+          <div ref={tk}><BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} below={sent} onSlap={setSlap} /></div>
         </div>
         <div className="net-fail" role="alert" hidden={!mapFail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={() => { setMapFail(false); setMapOn(false); setMapKey(k => k + 1); }}>{SAY.again}</button></div>
         <Legend curbs={curbsNear(center, mapLines)} lot={mapLots.some(l => meters(center, l.p) < 45)} back={back && !!alt} school={zones.some(z => z.k === 'school')} />
@@ -288,8 +283,8 @@ export default function StoreView({ data }: { data: StoreData }) {
 
       {sheet && <WhenSheet when={at} today={today} now={now} v={v} spot={[lotSay, hours].filter(Boolean).join(' · ')} cal={cal} name={data.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
 
-      {/* 아래에 붙은 할 일은 첫 화면과 같다: 검은 단추 하나와 옆의 작은 단추. 받은 사람은 딱지를 넘긴 뒤에 답한다 */}
-      {(!hiding || past) && <div className="fixed"><div className={center && !hiding ? 'got-do' : undefined}>
+      {/* 아래에 붙은 할 일은 첫 화면과 같다: 검은 단추 하나와 옆의 작은 단추. 받은 사람은 딱지부터 넘기고, 그다음에 답한다 */}
+      <div className="fixed"><div className={center && !hiding ? 'got-do' : undefined}>
         {!center ? <Link className="btn" href={`/pick/?n=${encodeURIComponent(data.name)}${data.ai ? `&e=${encodeURIComponent(data.ai.slug)}` : ''}`}>지도에서 자리 직접 고르기</Link>
           : hiding ? <button className="btn" onClick={() => { scrollTo({ top: 0, behavior: 'smooth' }); push.current?.(); }}>딱지 넘기기</button>
           : sent ? <button className="btn" onClick={reply}>넘겼다고 답하기</button>
@@ -297,7 +292,7 @@ export default function StoreView({ data }: { data: StoreData }) {
         {center && !hiding && (back
           ? <a className="act" href={best ? kakaoRoute(lotName(best.n), best.p[0], best.p[1]) : kakaoMap(data.name, center[0], center[1])} target="_blank" rel="noopener"><Icon name="route" size={20} />{!best ? '주차장 찾기' : alt?.open === false ? '여기 위치 보기' : '여기로 길찾기'}</a>
           : <button className="act" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="calendar" size={20} />약속에 담기</button>)}
-      </div></div>}
+      </div></div>
     </main>
   );
 }
