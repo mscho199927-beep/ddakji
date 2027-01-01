@@ -17,6 +17,7 @@ import { circle, fromXY, meters, nearestOnSegment, offset, toXY, type LngLat } f
 import { lotName, type Zone } from '@/lib/judge';
 import { along, BAND_REACH, bandFor, buildGraph, curbOffset, curbSide, curbStrips, cut, distToLine, DRIVE, link, nearestOnRoads, onBand, pathLength, ROAD_WIDTH, roadOf, route, smooth, snapToCurbs, SPLIT, spread, SPLIT_WIDTH, widthOf, type Band, type Graph, type OnRoad, type Road, type Strip, type XY } from '@/lib/roads';
 import { leanPitch } from '@/lib/lean';
+import { C, CAR, CAR_LEN, CHIPS, MARK_H, VEIL } from '@/lib/look';
 import { still } from '@/lib/slap';
 import { ICONS } from './icons';
 
@@ -34,21 +35,19 @@ type Props = {
   free?: boolean; onMove?: (p: LngLat) => void;                             // 지도에서 직접 고르기: 한 손가락으로 끌어 옮긴다
   range?: number;                                                           // 지도를 옮겨 볼 수 있는 범위(m). 이 안의 금지 구역과 주차장을 모두 받아 그린다
   view?: number;                                                            // 처음 보이는 범위: 가게에서 사방 몇 m
+  stand?: { at: LngLat; dir: number; focus: LngLat };                       // 첫 화면의 밑그림이 이미 세워 둔 차의 자리와 방향, 지도의 가운데. 달려오지 않고 그 자리를 이어받는다
   arrive?: LngLat | null; onArrive?: () => void;                            // 첫 화면: 차가 조금 떨어진 길에서 달려와 이 구역(점)의 길가에 선다. 서면 onArrive
   bare?: boolean;                                                           // 확대·축소 단추를 빼고 그린다
   lift?: number;                                                            // 아래쪽 이만큼(px)을 비워 두고 가운데를 맞춘다. 첫 화면에서는 딱지가 지도 아래에 걸쳐 있다
   onReady?: () => void; onFail?: () => void;
 };
 
-const VEIL = { clear: 26, fade: 40, steps: 9, dim: 0.085 };   // 가게와 차에서 clear(m)까지는 그대로, 거기서 fade(m)에 걸쳐 옅어진다. 흰 막 steps장을 겹친다
-const CHIPS = 56, MARK_H = 32;            // 지도 위쪽의 단추가 차지하는 높이, 선 차 곁에 붙는 까닭 표시의 높이(px)
 const CLEAR = 20;                         // 입체에서 가게와 차에서 이만큼(m) 안에 있는 건물은 낮게 누른다
 const FLAT = 5, THREE = 10;               // 지도 자료는 높이를 모르는 건물에 5m를 적어 둔다. 납작하게 보이지 않게 3층쯤(10m)으로 그린다
 const VIEW = 70;                          // 처음 보이는 범위: 가게에서 사방 70m. 바깥에서 view로 바꿀 수 있다
 const COME = 75;                          // 첫 화면에서 차가 달려오는 거리(m)
 const ROAM = 450;                         // 지도를 옮기고 줄여 볼 수 있는 범위(m). 바깥에서 range로 더 넓게 줄 수 있다
 const ROAD_MARGIN = 60;                   // 차가 다닐 길은 그 범위보다 이만큼 더 넓게 꺼내 둔다
-const CAR_LEN = 12.5;                     // 지도에 그리는 차의 길이(m). 실제의 2.5배쯤이고 지도를 키우면 함께 커진다
 // 주차장 네모의 한 변의 절반(m). 자료에 넓이가 없어 구획 수로 어림한다(한 구획에 25㎡). 구획 수를 모르면 9m.
 const lotHalf = (l: MapLot) => (l.slots ? Math.max(7, Math.min(16, Math.sqrt(l.slots * 25) / 2)) : 9);
 // 노상 주차장 띠의 길이의 절반(m). 양쪽 길가에 나눠 댄다고 보고 한 구획에 5.5m로 어림한다. 자료에 점 하나만 있어 60m에서 끊는다.
@@ -57,19 +56,7 @@ const TIP_NEAR = 32;                      // 선 차에서 이만큼 안에 있�
 const LINE_REACH = 6.5;                   // 차를 세운 길가에서 이만큼 안에 나란히 있는 황색선을 그 자리의 선으로 본다. 그린 길의 폭이 어림이라 넉넉히 잡는다
 const LINE_DATA = 150;                    // 이만큼 안에 황색선이 하나라도 있으면 그 둘레는 황색선 자료가 있는 곳으로 본다
 const BIG = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'];                                   // 걷는 길을 보여 줄 때도 이름을 남기는 큰길
-const C = { land: '#ECEEF1', road: '#FFFFFF', edge: '#D9DCE1', roof: '#FBFCFD', block: '#DCE1E8', haze: '#F1F3F6', wall: '#D3D7DD', water: '#D8E3EE', green: '#E1EAE2', zone: '#F23F3A', zoneEdge: '#D92D20', lot: '#06B85C', lotFill: '#BFEBD2', lotInk: '#087F47', car: '#2F6BFF', shop: '#C3CAD4', shopTop: '#9DA9B9', text: '#6B7078', curb: '#FFC400', curbEdge: '#A87400' };
 const TICKET = 'M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z';
-// 위에서 본 차. 머리가 위(북쪽)를 본다. 크기는 CSS가 정한다.
-const CAR = '<svg viewBox="0 0 28 52" aria-hidden="true">'
-  + '<rect x="0.4" y="15.5" width="3.4" height="2.6" rx="1.2" fill="#1B49C9"/><rect x="24.2" y="15.5" width="3.4" height="2.6" rx="1.2" fill="#1B49C9"/>'
-  + '<rect x="2.5" y="1.2" width="23" height="49.6" rx="8.5" fill="#2F6BFF" stroke="#1B49C9" stroke-width="1.2"/>'
-  + '<path d="M6 16.2Q14 12.4 22 16.2L20.4 22.6Q14 21 7.6 22.6Z" fill="#101D40"/>'
-  + '<path d="M7.6 37.4Q14 38.8 20.4 37.4L21.8 42.4Q14 44.8 6.2 42.4Z" fill="#101D40"/>'
-  + '<rect x="7.4" y="22.4" width="13.2" height="15.2" rx="3" fill="#5B8DFF"/>'
-  + '<rect class="lamp" x="5.4" y="2.6" width="5.4" height="2.2" rx="1.1" fill="#EAF1FF"/><rect class="lamp" x="17.2" y="2.6" width="5.4" height="2.2" rx="1.1" fill="#EAF1FF"/>'
-  + '<rect class="lamp" x="5.4" y="47.2" width="5.4" height="2" rx="1" fill="#FF6B66"/><rect class="lamp" x="17.2" y="47.2" width="5.4" height="2" rx="1" fill="#FF6B66"/>'
-  + '<g class="who" style="display:none"><ellipse rx="4.8" ry="2.9" fill="#FF8A3D" stroke="#C25A1B" stroke-width="0.6"/><circle r="2.9" fill="#3A2A1E"/></g>'
-  + '</svg>';
 // 차에서 내린 사람. 운전석 문 옆(차의 왼쪽 앞)으로 나와 두어 걸음 물러선다. u는 0(차 안)에서 1(다 물러섬)까지.
 // x는 앞쪽, y는 왼쪽이고 차 모형의 단위다(차의 길이가 11.2).
 function whoAt(u: number) {
@@ -723,7 +710,7 @@ export default function DoorMap(props: Props) {
   }
   // 처음 보여 줄 때의 가운데. 가게 이름표와 차, 그 위나 아래에 붙을 작은 딱지가 위의 단추(56px까지)와 아래의 큰 딱지 사이 한가운데 오게 한다.
   function focus(): LngLat {
-    const { center, arrive } = now.current, s = st.current, stand = s.first ?? arrive; if (!stand || !s.map || now.current.free) return center;
+    const { center, arrive, stand: held, tilt } = now.current, s = st.current, stand = s.first ?? arrive; if (held && !tilt) return held.focus; if (!stand || !s.map || now.current.free) return center;
     const [x, y] = xy(stand), k = ppmAt(center[1], fitZoom()), cx = x * k, cy = -y * k, far = s.len * 0.5 + 8 + MARK_H, half = (s.marks.find(m => m.getElement().classList.contains('mk-store'))?.getElement().offsetWidth ?? 80) / 2;
     const roof = now.current.tilt ? (s.shop || 8) * k * 0.77 : 0, under = Math.abs(cx) < half + 22 && cy - far < -4 && cy > -54 - roof, top = Math.min(-42 - roof, under ? cy - 20 : cy - far), bottom = Math.max(10, under ? cy + far : cy + 20);      // under: 차 위에 붙이면 이름표와 닿아 아래에 붙는 때
     return offset(center, x / 2, (CHIPS / 2 - (top + bottom) / 2) / k);
@@ -789,6 +776,8 @@ export default function DoorMap(props: Props) {
         // 차를 처음 세워 두는 자리: 가게에서 가장 가까운 길의 가게 쪽 길가. 읽는 값은 가게의 것 그대로다.
         const parkAtShop = () => {
           if (s.came) { if (s.came === 2 && !s.moving) settle(false); return; }                 // 달려온 차는 새 길이 더해져도 그 자리에 둔다
+          const held = now.current.stand;
+          if (held && s.roads.length) { s.came = 2; s.first = held.at; place(held.at, held.dir); s.car?.getElement().classList.remove('wait'); settle(false); now.current.onArrive?.(); leftGoal(); return; }
           const goal = now.current.arrive, way = goal && s.roads.length ? entrance(goal) : null;
           if (way) {
             s.came = 1; s.first = way.end.at; if (s.homed && now.current.bare) map.easeTo({ center: focus(), duration: reduced() ? 0 : 700 });

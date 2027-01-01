@@ -116,6 +116,7 @@ export default function SearchView({ week, total: models, groups }: { week: stri
         </>)}
 
         {typed && res && !waiting && (<>
+          {res.ai.length > 0 && <p className="sub">딱지는 가게 앞에 세우면 붙는 과태료예요.{res.ai.some(s => s.door === 0 && !s.curb) && <><br />‘없음’은 금지 구역이 안 보이는 곳이에요.</>}</p>}
           {res.areas.length + res.ai.length > 0 && <ListSource week={week} />}
           <ul className="rows">
             {res.areas.map(([slug, name, stores]) => (

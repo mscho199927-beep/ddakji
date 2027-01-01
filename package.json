@@ -21,12 +21,13 @@
     "genrank:fetch": "tsx tools/fetch-genrank.ts",
     "genrank:match": "tsx tools/match-address.ts",
     "genrank:bake": "tsx tools/bake-ai.ts",
+    "scene": "tsx tools/bake-scene.ts",
     "og": "tsx tools/bake-og.ts",
     "check:site": "tsx tools/check-site.ts",
     "check:phone": "node tools/phone-check.mjs",
     "check:readme": "tsx tools/check-readme.ts",
     "check:style": "tsx tools/check-style.ts",
-    "weekly": "npm run fonts && npm run genrank:match && npm run genrank:bake && npm run og && npm run build && npm run check:site"
+    "weekly": "npm run fonts && npm run genrank:match && npm run genrank:bake && npm run scene && npm run og && npm run build && npm run check:site"
   },
   "dependencies": {
     "fflate": "^0.8.4",

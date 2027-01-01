@@ -1,5 +1,5 @@
 // 링크를 공유할 때 뜨는 그림(1200×630)을 굽는다. 화면과 같은 규칙으로 그린다: 흰 바탕, 검정 글자, 노란 딱지 한 장.
-//   첫 화면, 지역 75곳, 질문 339개, 업종, 주별 리포트마다 한 장
+//   첫 화면, 지역 75곳, 질문 339개, 업종, 주별 딱지 값마다 한 장
 //   AI 세 곳 넘게 추천한 가게는 가게 이름이 든 그림, 나머지 가게는 값(소방시설 8만 원 등)이 같은 가게끼리 한 장
 // 쓰는 법: npm run og            (genrank:bake 뒤에 돌린다. 결과는 app/public/og)
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { ZONE_NAME } from '../app/lib/fines';
 import { fullRegion } from '../app/lib/groups';
 import { OG_H, OG_NAMED, OG_W, ogHome, ogLeaf, ogQuestion, ogRegion, ogStore, ogWeek } from '../app/lib/share';
 import type { SiteData, StoreLine, StorePage } from '../app/lib/site';
-import { bigWon } from '../app/lib/text';
+import { bigWon, md } from '../app/lib/text';
 import { LEAF_NAME } from '../app/lib/types';
 import { RAW, ROOT, fmt, mb, readJson } from './lib';
 
@@ -87,11 +87,11 @@ const ticketOf = (s: StorePage): Ticket => {
   return { small: '가까운 금지 구역', big: '없음', look: 'none' };
 };
 
-await save(ogHome, { eyebrow: 'AI가 이번 주에 말하지 않은 딱지 값, 많게는', title: bigWon(f.bill!.most), sub: '탁 내려치면 넘어가는, 미리 받아 보는 주차 딱지', ticket: { small: '소방시설', big: '8만 원', look: 'has' } });
+await save(ogHome, { eyebrow: '이번 주 딱지 값, 많게는', title: bigWon(f.bill!.most), sub: '탁 내려치면 넘어가는, 미리 받아 보는 주차 딱지', ticket: { small: '소방시설', big: '8만 원', look: 'has' } });
 for (const r of d.regions) await save(ogRegion(r.slug), { eyebrow: fullRegion(r), title: `AI가 추천한 가게 ${fmt(r.stores)}곳`, sub: '가게 앞에 차 대도 되는지 미리 보기', ticket: { small: '앞에 과태료 자리', big: `${fmt(r.near)}곳`, look: r.near ? 'has' : 'none' } });
 for (const q of Object.values(d.qs)) { const n = fined(q.stores), r = d.regions.find(x => x.slug === q.region.slug); await save(ogQuestion(q.slug), { eyebrow: r ? fullRegion(r) : q.region.name, title: `AI가 추천한 ${LEAF_NAME[q.leaf] ?? '가게'} ${q.stores.length}곳`, sub: '가게 앞에 차 대도 되는지 미리 보기', ticket: { small: '앞에 과태료 자리', big: `${n}곳`, look: n ? 'has' : 'none' } }); }
 for (const l of d.leaves) { const b = f.byLeaf[l.key]; if (b) await save(ogLeaf(l.key), { eyebrow: '전국', title: `AI가 추천한 ${l.name} ${fmt(b.stores)}곳`, sub: '어느 지역으로 가세요?', ticket: { small: '앞에 과태료 자리', big: `${fmt(b.near)}곳`, look: 'has' } }); }
-for (const [week, w] of Object.entries(d.weekFacts)) await save(ogWeek(week), { eyebrow: 'AI 추천 가게 주차 리포트', title: `${Math.max(2, Math.round(w.placed / Math.max(1, w.near)))}곳 중 1곳 앞에 과태료 자리`, sub: `AI가 알려 준 주차 금지 구역은 ${w.ban}번`, ticket: { small: '과태료 자리', big: `${fmt(w.near)}곳`, look: 'has' }, foot: `출처 GenRank.com · ${week} 측정` });
+for (const [week, w] of Object.entries(d.weekFacts)) await save(ogWeek(week), { eyebrow: `${md(week)} 주의 딱지 값`, title: `${Math.max(2, Math.round(w.placed / Math.max(1, w.near)))}곳 중 1곳 앞에 과태료 자리`, sub: `AI가 알려 준 주차 금지 구역은 ${w.ban}번`, ticket: { small: '과태료 자리', big: `${fmt(w.near)}곳`, look: 'has' }, foot: `출처 GenRank.com · ${week} 측정` });
 for (const s of Object.values(d.stores)) {
   const named = s.ai >= OG_NAMED;
   await save(ogStore(s), { eyebrow: named ? [LEAF_NAME[s.leaf], s.where.split(' ').slice(0, 2).join(' ') || s.region.name].filter(Boolean).join(' · ') : undefined, title: named ? s.name : 'AI가 추천한 가게, 앞에 차 대도 될까요?', sub: named ? `앞에 차 대도 될까요? · AI ${s.total}곳 중 ${s.ai}곳 추천` : `AI ${s.total}곳 중 ${s.ai}곳이 추천`, ticket: ticketOf(s) });

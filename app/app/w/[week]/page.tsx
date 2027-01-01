@@ -1,4 +1,4 @@
-// 그 주의 리포트. 말하려는 것은 하나다: AI가 추천한 가게 몇 곳 중 한 곳 앞에는 과태료 자리가 있는데, AI는 그것을 알려 주지 않는다.
+// 그 주의 딱지 값. 말하려는 것은 하나다: AI가 추천한 가게 몇 곳 중 한 곳 앞에는 과태료 자리가 있는데, AI는 그것을 알려 주지 않는다.
 // 큰 숫자 넷으로 보여 주고, 표와 가게 목록은 접어 둔다. 지난 주도 저장본으로 다시 본다.
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -47,7 +47,7 @@ export default async function Page({ params }: Props) {
   return (
     <main className="page">
       <div className="top"><Back /><Link href="/search/" aria-label="가게 찾기"><Icon name="search" /></Link></div>
-      <p className="who"><b>AI 추천 가게 주차 리포트</b><span>{md(week)} 주{week === d.week ? ' · 이번 주' : ' · 지난 주 저장본'}</span></p>
+      <p className="who"><b>{week === d.week ? '이번 주 딱지 값' : '지난 딱지 값'}</b><span>{md(week)} 주</span></p>
 
       <h1 className="h-big">AI가 추천한 가게<br />{one}곳 중 1곳 앞에<br />과태료 자리가 있어요</h1>
       <Tally of={one} hit={1} />
@@ -110,7 +110,7 @@ export default async function Page({ params }: Props) {
         )}
         {d.weeks.filter(w => d.weekFacts[w]).length > 1 && (
           <details className="fold">
-            <summary className="fold-head"><span><b>지난 주 리포트</b><small>저장해 둔 주를 다시 봐요</small></span><Icon name="down" size={20} /></summary>
+            <summary className="fold-head"><span><b>지난 딱지 값</b><small>저장해 둔 주를 다시 봐요</small></span><Icon name="down" size={20} /></summary>
             <div className="fold-body"><p className="pills">{d.weeks.filter(w => d.weekFacts[w]).map(w => <Link key={w} href={`/w/${w}/`} className="pill" aria-current={w === week ? 'true' : undefined}>{w}</Link>)}</p></div>
           </details>
         )}

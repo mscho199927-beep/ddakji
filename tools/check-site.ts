@@ -94,6 +94,7 @@ need(!home.includes('aria-label="넘긴 딱지"'), '넘기기 전인데 딱지 �
 for (const [what, re] of [['캘린더 링크', /href="https:\/\/calendar\.google\.com\//], ['보내기 링크', /sent=1/], ['딱지를 넘기는 단추', /딱지 넘기기/], ['넘기면 댈 곳이 나온다는 말', /넘기면 댈 곳이 나와요/], ['다시 여는 까닭', /약속에 담으면 전날 저녁 8시에 알려 드려요[\s\S]*우리 동네 딱지가 날마다 새로 붙어요/], ['쳐도 넘어간다는 말', /탁 내려쳐도 넘어가고/], ['딱지 보내기 단추', /딱지 보내기<\/a>/], ['이번 주 딱지 값', /많게는[\s\S]{0,40}만 원/]] as [string, RegExp][]) need(re.test(home), `${what}가 없다`);
 const rules = /<style[^>]*>[^<]*폭마다 바뀌는 배치[\s\S]*?@media \(max-width: 359px\)/.exec(home);
 need(!!rules && rules.index < 1500 && rules.index < home.indexOf('<body'), '휴대폰 규칙(phone.css)이 맨 앞(head)에 없다');
+if (existsSync(join(RAW, 'site', 'scene.json'))) need(home.includes('<use href="#first-map"') && home.includes('<g id="first-map"><path'), '진짜 길로 그린 밑그림이 없다');
 for (const say of [SAY.mapSlow, SAY.mapFail, SAY.again, SAY.stale(site.week)]) need(homeText.includes(say), `안 될 때의 말이 없다: ${say}`);
 const findPage = readFileSync(join(OUT, 'search', 'index.html'), 'utf8');
 for (const say of [SAY.nearDenied, SAY.nearFail]) if (!findPage.includes(say)) fail(`찾기 화면에 안 될 때의 말이 없다: ${say}`);

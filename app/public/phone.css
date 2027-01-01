@@ -5,10 +5,10 @@
    색: 흰 바탕에 검정 글자. 채운 색은 딱지 한 장뿐이고 넘기면 노랑이 초록이 된다. 빨강은 세우면 안 되는 길가, 파랑은 차.
    누르는 칸은 44 이상, 큰 단추는 56. 목록은 선으로 나눈 한 줄씩, 수는 막대와 글로 둔다. 그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드나 숫자 상자의 격자는 쓰지 않는다. */
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; }
-:root { --pad: 20px; --title: 27px; --map: 228px; --stub: 104px; } /* 화면 옆, 제목, 딱지 위로 보이는 지도, 딱지의 떼는 조각 */
+:root { --pad: 20px; --title: 27px; --map: 228px; --k: 1; --stub: 104px; } /* 화면 옆, 제목, 딱지 위로 보이는 지도, 딱지의 떼는 조각 */
 @media (max-width: 374px) { :root { --pad: 16px; --stub: 96px; } } /* 360px 휴대폰 */
-@media (max-width: 359px) { :root { --title: 24px; --map: 220px; --stub: 88px; } } /* 좁은 휴대폰 */
-@media (min-width: 430px) { :root { --title: 30px; --map: 272px; --stub: 112px; } } /* 큰 휴대폰 */
+@media (max-width: 359px) { :root { --title: 24px; --map: 220px; --k: 0.966; --stub: 88px; } } /* 좁은 휴대폰 */
+@media (min-width: 430px) { :root { --title: 30px; --map: 272px; --k: 1.186; --stub: 112px; } } /* 큰 휴대폰 */
 :root { --sub: #4a4e57; --dim: #6b7078; --edge: #b3b7be; --line: #eceef1; --fill: #f3f4f6; --maybe: #fff3ac; --curb: #e5a900; --hole: #f5f6f8; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -81,7 +81,19 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .tdy-map .map-zoom { top: 64px; }
 .tdy-map .net { top: calc(var(--map) - 52px); bottom: auto; }
 @media (pointer: fine) { .by-touch { display: none; } }
-/* 지도를 기다리는 동안의 그림: 지도가 늦으면 차가 들어와 서고 딱지가 붙는다 */
+/* 첫 화면의 밑그림: 진짜 길과 건물로 미리 그려 둔 지도. 차가 길을 따라 달려와 서고 까닭 표시가 붙으면, 실제 지도가 같은 자리에 겹쳐 뜬다.
+   자리는 지도의 가운데에서 잰 px이고, 폭마다 다른 지도 높이에는 --k를 곱해 맞춘다. 글씨와 표시는 커지지 않게 되돌린다 */
+.fm { position: absolute; left: 50%; top: calc(var(--map) / 2 + 4px); width: 0; height: 0; transform: scale(var(--k)); transform-origin: 0 0; transition: opacity 0.35s; }
+.tdy-map.live .fm { opacity: 0; }
+.fm > * { position: absolute; }
+.fm-dot, .fm-name, .fm-why { transform: translate(-50%, -50%) scale(calc(1 / var(--k))); }
+.fm > svg { left: -260px; top: -118px; max-width: none; }
+.fm-dot { width: 13px; height: 13px; border: 2.5px solid #fff; border-radius: 50%; background: var(--ink); }
+.fm-name { display: flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.fm-car { left: 0; top: 0; width: 0; transform-origin: 0 0; animation: fm-drive 2.3s linear 0.3s both; }
+.fm-car svg { position: absolute; left: 0; top: 0; height: 100%; transform: translate(-50%, -50%); overflow: visible; filter: drop-shadow(0 2px 3px rgba(14, 14, 16, 0.3)); }
+.fm-why { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 2px solid #fff; border-radius: 50%; background: var(--zone); color: #fff; animation: mm-stick 0.2s ease-out 2.6s both; }
+/* 밑그림이 없을 때의 간단한 그림: 지도가 늦으면 차가 들어와 서고 딱지가 붙는다 */
 .mm-car { animation: mm-drive 1.5s cubic-bezier(0.3, 0.7, 0.2, 1) 1.6s both; }
 .mm-tag { animation: mm-stick 0.3s ease-out 3s both; }
 @keyframes mm-drive { from { transform: translateX(-230px); } to { transform: none; } }

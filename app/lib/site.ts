@@ -1,6 +1,7 @@
 // 정적 페이지를 만들 때 쓰는 자료의 모양. tools/bake-ai.ts 가 raw/site/pages.json 에 쓰고 Next.js 가 빌드 때 읽는다.
 import type { CurbKind, LinesMeta } from './curb';
 import type { ZoneKind } from './fines';
+import type { LngLat } from './geo';
 import type { Lot, Zone } from './judge';
 import type { Cand, Cover, Place, Pos, WeekQ } from './types';
 import type { Weekend } from './when';
@@ -62,6 +63,14 @@ export type Front = {
 };
 
 export type Hoods = { day: string; hoods: Record<string, string[]> };      // 동네마다 그날부터 사흘치의 가게(slug). 첫 화면에 동네를 정해 둔 사람에게 나온다
+
+// 첫 화면 지도의 밑그림(tools/scene.ts). 자리는 지도의 가운데를 원점으로 한 px이다. svg(길과 건물의 그림)는 page.tsx가 쪽의 맨 아래에 한 번 넣고, 나머지는 첫 화면의 지도 칸(FirstMap)이 쓴다
+export type Scene = {
+  slug: string; svg: string;
+  pose: string; steps: string;                                          // 차가 선 모습(transform)과 거기까지 달려오는 움직임(@keyframes의 안쪽)
+  car: number; dot: [number, number]; name: [number, number]; why: [number, number];   // 차의 길이, 가게 자리, 이름표와 까닭 표시의 가운데
+  stand: { at: LngLat; dir: number; focus: LngLat };                    // 실제 지도가 이어받을 것: 차가 선 자리와 방향, 지도의 가운데
+};
 
 export type SiteData = {
   week: string; weeks: string[]; tag: string; shopsAsOf: string;

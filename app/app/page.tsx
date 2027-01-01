@@ -8,7 +8,7 @@ import Link from 'next/link';
 import HomeTicket from '@/components/HomeTicket';
 import MineLink from '@/components/MineLink';
 import { Icon, Ld, Logo, Notice, Row, SourceLine, Ticket } from '@/components/ui';
-import { site } from '@/lib/data';
+import { scene, site } from '@/lib/data';
 import { absolute, genrankEntity, genrankQuestion, genrankRegional, rPath } from '@/lib/links';
 import type { FrontRow } from '@/lib/site';
 import { fromPage } from '@/lib/storeData';
@@ -40,7 +40,7 @@ const WeekRow = ({ s, week }: { s: FrontRow; week: string }) => (
 );
 
 export default function Home() {
-  const d = site(), f = d.facts, t = d.front, one = d.stores[t.slug];
+  const d = site(), f = d.facts, t = d.front, one = d.stores[t.slug], { svg, ...drawn } = scene(t.slug) ?? { svg: '' };          // svg: 오늘의 가게 둘레를 진짜 길로 그려 둔 그림
   const bar = (x: number) => ({ width: `${Math.max(x ? 1.5 : 0, (x / f.answers) * 100).toFixed(1)}%` });
   const bill = f.bill, last = d.weekFacts[d.weeks.filter(w => w < d.week).at(-1) ?? '']?.bill;
   const gap = bill && last ? bill.most - last.most : 0;                                    // 지난주와의 차이. 지난주 자료가 있을 때만 적는다
@@ -49,7 +49,7 @@ export default function Home() {
     <main className="page page-home">
       <div className="top"><Logo /><MineLink /></div>
 
-      <HomeTicket data={fromPage(one, d.models, d.shopsAsOf)} first={{ day: addDays(t.day, 1), hour: t.hour }} builtDay={t.day} weekend={t.weekend} />
+      <HomeTicket data={fromPage(one, d.models, d.shopsAsOf)} first={{ day: addDays(t.day, 1), hour: t.hour }} builtDay={t.day} weekend={t.weekend} scene={'slug' in drawn ? drawn : null} />
 
       <section className="ask" aria-label="내가 갈 가게">
         <Link href="/search/" className="search"><Icon name="search" size={20} /><span>내가 갈 가게는 얼마일까요?</span></Link>
@@ -97,7 +97,7 @@ export default function Home() {
         <h2 className="h-sec">약속이 생길 때마다 열어 보세요</h2>
         <ul className="rows">
           <li className="row"><span className="row-main"><Icon name="calendar" /><span className="row-text"><b>약속에 담으면 전날 저녁 8시에 알려 드려요</b><small>다시 열면 그 가게의 딱지부터 보여요</small></span></span></li>
-          <li className="row"><Link href="/r/" className="row-main"><Icon name="pin" /><span className="row-text"><b>우리 동네 딱지가 날마다 새로 붙어요</b><small>동네를 한 번 고르면 돼요. 안 골라도 새 딱지가 붙어요</small></span><Icon name="right" size={18} /></Link></li>
+          <li className="row"><Link href="/r/" className="row-main"><Icon name="pin" /><span className="row-text"><b>우리 동네 딱지가 날마다 새로 붙어요</b><small>동네를 한 번만 고르면 돼요</small></span><Icon name="right" size={18} /></Link></li>
           <li className="row"><Link href={`/w/${d.week}/`} className="row-main"><Icon name="swap" /><span className="row-text"><b>딱지 값은 매주 바뀌어요</b><small>GenRank.com이 일요일마다 AI에게 새로 물어봐요</small></span></Link></li>
           <li className="row"><Link href="/saved/" className="row-main"><Icon name="ticket" /><span className="row-text"><b>넘긴 딱지는 내 것이 돼요</b><small>휴대폰을 탁 내려쳐도 넘어가고, 덜 내는 돈이 쌓여요</small></span></Link></li>
         </ul>
@@ -109,7 +109,8 @@ export default function Home() {
       </ul>
 
       <SourceLine regions week={d.week} note="AI 추천 가게는 GenRank.com이 매주 측정한 자료입니다" />
-      <Notice>과태료는 기준 금액이에요. 실제 부과는 현장의 표지와 단속 기관의 판단을 따릅니다. 딱지는 미리 보는 그림이고 실제 고지서가 아닙니다. 단속을 피하는 방법은 알려 주지 않습니다.</Notice>
+      <Notice>과태료는 기준 금액이에요. 실제 부과는 현장의 표지와 단속 기관의 판단을 따릅니다. 딱지는 미리 보는 그림이고 실제 고지서가 아닙니다. 단속을 피하는 방법은 알려 주지 않습니다. 지도 © OpenStreetMap 기여자, OpenFreeMap.</Notice>
+      {svg && <svg width="0" height="0" className="sr" aria-hidden="true"><defs><g id="first-map" dangerouslySetInnerHTML={{ __html: svg }} /></defs></svg>}
       <Ld data={{ '@type': 'WebSite', name: '딱지 값', url: absolute('/'), inLanguage: 'ko', description: 'AI가 추천한 맛집 앞에 차를 대면 붙는 딱지를 차를 가져오는 친구에게 미리 떼어 보내고, 휴대폰을 탁 내려쳐 싼 값으로 넘기는 사이트' }} />
     </main>
   </>);

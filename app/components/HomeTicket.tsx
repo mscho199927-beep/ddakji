@@ -20,6 +20,7 @@ import { askLines } from '@/lib/verdict';
 import { useAround } from '@/lib/useAround';
 import { condAt, dayText, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
 import BigTicket from './BigTicket';
+import FirstMap, { type Drawn } from './FirstMap';
 import type { MapApi } from './DoorMap';
 import MiniMap from './MiniMap';
 import type { StoreData } from './StoreView';
@@ -28,7 +29,7 @@ import { Icon, Origin } from './ui';
 
 const DoorMap = dynamic(() => import('./DoorMap'), { ssr: false });
 
-export default function HomeTicket({ data, first, builtDay, weekend }: { data: StoreData; first: When; builtDay: string; weekend: Weekend }) {
+export default function HomeTicket({ data, first, builtDay, weekend, scene }: { data: StoreData; first: When; builtDay: string; weekend: Weekend; scene: Drawn | null }) {
   const [mine, setMine] = useState<{ data: StoreData; day?: string; hood?: string } | null>(null);        // 약속에 담아 둔 가게. hood가 있으면 그 동네의 오늘 딱지
   const [guest, setGuest] = useState<StoreData | null>(null);                             // 주소에 ?e={slug} 가 있으면 그 가게로 첫 화면을 연다
   const [other, setOther] = useState(false);                                              // 내 것 대신 오늘의 가게를 보고 있는가
@@ -41,6 +42,8 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
   const [fail, setFail] = useState(false);
   const [gone, setGone] = useState(false);                                                // 담아 둔 가게나 주소로 연 가게를 이번 주 자료에서 못 찾아, 오늘의 가게로 여는 중인가
   const [old, setOld] = useState(false);                                                  // GenRank.com API가 응답하지 않거나 새 측정이 늦어, 받아 둔 지난 답을 보여 주는 중인가
+  const [parked, setParked] = useState(false);                                            // 밑그림의 차가 다 섰는가
+  const [placed, setPlaced] = useState(false);                                            // 실제 지도의 차가 제자리에 놓였는가
   const [turn, setTurn] = useState(0);                                                    // 지도를 다시 부른 횟수
   const [tilt, setTilt] = useState(false);
   const [sensor, setSensor] = useState(false);
@@ -52,6 +55,8 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
 
   const cur = guest ?? (mine && !other ? mine.data : data), when = asked ?? first, cond = condAt(base, when);
   const a = useAround(cur, pin, cond, on), { v, center } = a, alt = lotFor(a.lots, when, table);
+
+  const drawn = scene && !pin && cur.key === data.key ? scene : null, live = ready && !fail && (!drawn || (parked && placed));       // 밑그림이 있으면 그 차가 다 선 뒤에 실제 지도를 겹쳐 띄운다
 
   useEffect(() => {
     setBase(getCond()); setMany(getWon().length);
@@ -69,7 +74,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
     const t = idle ? idle(go, { timeout: 1200 }) : window.setTimeout(go, 300);
     return () => { if (idle) cancelIdleCallback(t); else clearTimeout(t); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setPin(getPin(cur.key) ?? null); setReady(false); setBack(false); }, [cur.key]);
+  useEffect(() => { setPin(getPin(cur.key) ?? null); setReady(false); setPlaced(false); setBack(false); }, [cur.key]);
   useEffect(() => {
     setSlow(false);
     if (!on || ready || fail) return;
@@ -86,7 +91,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
     else if (away.current) { away.current = false; api.current?.goBack(); }
   }, [lotAt?.[0], lotAt?.[1], ready, fail]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const again = () => { setFail(false); setReady(false); setOn(true); setTurn(t => t + 1); };
+  const again = () => { setFail(false); setReady(false); setPlaced(false); setOn(true); setTurn(t => t + 1); };
   const stand = async () => {                                                              // 휴대폰에서는 세우는 만큼 지도가 일어서고, 기울기를 못 읽으면 입체로만 바꾼다
     if (tilt) { setSensor(false); setTilt(false); return; }
     setTilt(true); setSensor(await leanOk());
@@ -110,14 +115,14 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
       {cur.ai ? <Origin of={cur.ai} /> : <p className="tdy-src">AI 추천 목록에는 없는 가게예요.</p>}
 
       <div className="tdy-stage">
-      <div className={`map-wrap tdy-map${ready && !fail ? ' live' : ''}`}>
-        <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} />
+      <div className={`map-wrap tdy-map${live ? ' live' : ''}`}>
+        {drawn ? <FirstMap s={drawn} name={cur.name} won={v.won} why={v.title} onPark={() => { setParked(true); setHit(h => h + 1); }} /> : <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} />}
         {on && !fail && center && !a.loading && (
           <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={37} lift={(tk.current?.offsetHeight ?? 134) + 8} bare
-            arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} onArrive={() => setHit(h => h + 1)} onReady={() => setReady(true)} onFail={() => setFail(true)} api={x => { api.current = x; }} />
+            arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} stand={drawn?.stand} onArrive={() => (drawn ? setPlaced(true) : setHit(h => h + 1))} onReady={() => setReady(true)} onFail={() => setFail(true)} api={x => { api.current = x; }} />
         )}
         <div className="map-ui l"><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(when, today)}</button></div>
-        <div className="map-ui r" hidden={!ready || fail}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name={tilt ? 'flat' : 'cube'} size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
+        <div className="map-ui r" hidden={!live}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name={tilt ? 'flat' : 'cube'} size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
         <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
       </div>
       <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} /></div>
