@@ -3,7 +3,7 @@
 #   - 일요일은 API 한도가 낮아 부르지 않고, 받아 둔 자료로 다시 굽기만 한다.
 #   - 그 주의 질문을 다 받았으면 API를 한 번만 부르고 넘어간다. 한도가 모자라면 다음 날 이어서 받는다.
 #   - 코드를 고쳐 main에 올리면 받아 둔 자료로 다시 굽는다(API를 부르지 않는다).
-#   - bake-data 가 끝나면 이어서 돈다. 묶음 파일(Release data-{판})이 아직 없으면 아무것도 하지 않고 끝난다.
+#   - public-data 가 끝나면 이어서 돈다. 묶음 파일(Release data-{판})이 아직 없으면 아무것도 하지 않고 끝난다.
 name: weekly
 on:
   workflow_dispatch:
@@ -19,15 +19,18 @@ on:
     branches: [main]
     paths:
       - "app/**"
+      - "components/**"
+      - "lib/**"
+      - "public/**"
       - "tools/**"
-      - "!tools/demo/**"          # 시연 영상 도구만 고쳤으면 다시 올리지 않는다
-      - "!tools/phones/**"        # 아이폰과 안드로이드에서 열어 보는 도구도 마찬가지
+      - "!tools/phones/**"        # 아이폰과 안드로이드에서 열어 보는 도구만 고쳤으면 다시 올리지 않는다
       - "data/doors.json"
       - "README.md"
       - "package.json"
+      - "next.config.ts"
       - ".github/workflows/weekly.yml"
   workflow_run:
-    workflows: [bake-data]
+    workflows: [public-data]
     types: [completed]
 permissions:
   contents: write
@@ -61,7 +64,7 @@ jobs:
             echo "data=yes" >> "$GITHUB_OUTPUT"
           else
             echo "data=no" >> "$GITHUB_OUTPUT"
-            echo "묶음 파일(Release data-$DATA_TAG)이 아직 없다. bake-data 가 끝나면 이 워크플로가 다시 돈다." >> "$GITHUB_STEP_SUMMARY"
+            echo "묶음 파일(Release data-$DATA_TAG)이 아직 없다. public-data 가 끝나면 이 워크플로가 다시 돈다." >> "$GITHUB_STEP_SUMMARY"
           fi
   build:
     needs: ready
@@ -79,7 +82,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download "data-$DATA_TAG" -p site.zip -p build.zip -D raw/dl || { echo "::error::Release data-$DATA_TAG 이 없다. bake-data 워크플로를 먼저 돌린다."; exit 1; }
+          gh release download "data-$DATA_TAG" -p site.zip -p build.zip -D raw/dl || { echo "::error::Release data-$DATA_TAG 이 없다. public-data 워크플로를 먼저 돌린다."; exit 1; }
           mkdir -p "public/data/$DATA_TAG" "raw/build/$DATA_TAG"
           unzip -q -o raw/dl/site.zip -d "public/data/$DATA_TAG"
           unzip -q -o raw/dl/build.zip -d "raw/build/$DATA_TAG"

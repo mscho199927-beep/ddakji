@@ -1,0 +1,43 @@
+# 분기에 한 번, 공공 자료가 새로 나왔을 때 단추로 돌린다. 끝나면 weekly 가 이어서 사이트를 다시 굽는다.
+#   collect: 공공데이터포털과 서울 열린데이터광장의 원본을 모아 Release raw-{날짜} 에 둔다.  bake: 그 원본을 구워 Release data-{판} 에 올린다.
+name: public-data
+on:
+  workflow_dispatch:
+    inputs:
+      collect: { description: "원본을 새로 모은다", type: boolean, default: false }
+      raw_tag: { description: "원본이 든 Release. 새로 모으면 여기에 담는다", default: "raw-20261230" }
+      data_tag: { description: "묶음 파일의 판 (상가정보 기준일)", default: "20260930" }
+permissions: { contents: write }
+defaults: { run: { shell: bash } }          # 줄 가운데 하나라도 실패하면 멈춘다(pipefail)
+env: { RAW_TAG: "${{ inputs.raw_tag }}", DATA_TAG: "${{ inputs.data_tag }}", GH_TOKEN: "${{ github.token }}" }
+jobs:
+  collect:
+    if: inputs.collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/collect.py raw | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: |
+          cd raw && sha256sum * > SHA256SUMS.txt
+          gh release create "$RAW_TAG" * --title "public data $RAW_TAG" --notes "data.go.kr, data.seoul.go.kr 에서 받은 원본 그대로" || gh release upload "$RAW_TAG" * --clobber
+  bake:
+    needs: collect
+    if: ${{ !cancelled() && needs.collect.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: gh release download "$RAW_TAG" -D raw -p "*.csv" -p shops.zip -p seoul_lanes.zip -p "*_nopark.zip" -p gwacheon_traffic.zip
+      - run: |
+          npm run -s bake:shops -- raw/shops.zip | tee -a "$GITHUB_STEP_SUMMARY"
+          npm run -s bake:grid | tee -a "$GITHUB_STEP_SUMMARY"
+          npm run -s bake:lines | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: |
+          (cd "public/data/$DATA_TAG" && zip -q -0 ../../../site.zip *)
+          (cd "raw/build/$DATA_TAG" && zip -q -0 ../../../build.zip *)
+          gh release view "data-$DATA_TAG" >/dev/null 2>&1 || gh release create "data-$DATA_TAG" --title "data-$DATA_TAG" --notes "공공 자료를 구운 묶음 파일. site.zip 은 사이트에 싣고 build.zip 은 빌드 때만 쓴다"
+          gh release upload "data-$DATA_TAG" site.zip build.zip --clobber
