@@ -92,6 +92,7 @@ jobs:
         run: |
           npm run -s genrank:match | tee -a "$GITHUB_STEP_SUMMARY"
           npm run -s genrank:bake | tee -a "$GITHUB_STEP_SUMMARY"
+          npm run -s scene | tee -a "$GITHUB_STEP_SUMMARY"      # 첫 화면 지도의 밑그림
           npm run -s og | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 주별 자료 저장
         run: |

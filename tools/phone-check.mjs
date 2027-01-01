@@ -170,9 +170,9 @@ for (const run of [slapHome, slapSent]) {
 
 if (withMap) {                                                                              // 지도 서버의 사정에 달린 일이라, 안 떠도 올리기를 막지 않고 알리기만 한다
   await page.goto(SITE + '/', { waitUntil: 'load' });
-  await page.waitForSelector('.tk-in[data-hit]', { timeout: 45000 }).catch(() => undefined); await page.waitForTimeout(600);
-  const tag = (await page.locator('.tagbox .tag').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
-  console.log(tag.includes(`${one.door.amount}만 원`) ? `- 지도: 차가 ${one.name} 앞 길가로 달려와 서고 딱지가 붙었다 [${tag}]` : `- 지도: 딱지가 붙는 것을 보지 못했다 [${tag || '지도가 안 떴다'}]`);
+  const live = await page.waitForFunction(() => !!document.querySelector('.tdy-map.live') && !!document.querySelector('.tagbox .hold'), null, { timeout: 60000 }).then(() => true).catch(() => false); await page.waitForTimeout(600);
+  const gap = await page.evaluate(() => { const c = q => { const r = document.querySelector(q)?.getBoundingClientRect(); return r && [r.left + r.width / 2, r.top + r.height / 2]; }, far = (p, q) => { const a = c(p), b = c(q); return a && b ? Math.round(Math.hypot(a[0] - b[0], a[1] - b[1])) : null; }; return [far('.fm-car svg', '.car-body'), far('.fm-name', '.mk-store'), far('.fm-why', '.tag-why')]; });
+  console.log(!live ? '- 지도: 차가 서는 것을 보지 못했다' : gap[0] === null ? `- 지도: 차가 ${one.name} 앞 길가로 달려와 섰다(밑그림 없음)` : `- 지도: 밑그림 위에 실제 지도가 겹쳐 떴다. 어긋난 만큼 차 ${gap[0]}px, 이름표 ${gap[1]}px, 까닭 표시 ${gap[2]}px`);
   await page.locator('.tk-front .tk-turn').click();
   const spot = await page.waitForFunction(() => { return document.querySelector('.tagbox .is-lot')?.textContent ?? ''; }, null, { timeout: 20000 }).then(h => h.jsonValue()).catch(() => '');
   console.log(spot ? `- 지도: 딱지를 넘기니 차가 주차장으로 갔다 [${spot}]` : '- 지도: 넘긴 뒤 주차장에 서는 것을 보지 못했다');
