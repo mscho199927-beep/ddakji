@@ -55,14 +55,18 @@ seen.push('휴대폰에서 열어 본 기록');
 const titles = [...md.matchAll(/^\| \[`(\/[erqw]\/[^`]*)`\]\([^)]*\) \| (.+?) \| \[그림\]/gm)].map(m => [m[1]!, m[2]!] as const);
 const flat = (h: string) => { try { return decodeURIComponent(h.replace(/%(?![0-9A-F]{2})/gi, '%25')); } catch { return h; } };
 const meta = (h: string, k: string) => flat(new RegExp(`<meta (?:name|property)="${k}" content="([^"]*)"`).exec(h)?.[1] ?? '').replace(/&amp;/g, '&');
-for (const [, path, title, about, og] of md.matchAll(/^\| `(\/[erqw]\/[^`]+)` \| ([^|]+) \| ([^|]+) … \| `(og\/[^`]+)` \|$/gm)) {          // 배포한 쪽의 머리글에서 옮긴 제목, 설명, 공유 그림
-  const h = page(path!); titles.push([path!, `${title} · 딱지 값`]);
-  same(meta(h, 'description').startsWith(about!), `${path}의 설명이 다르다: ${meta(h, 'description').slice(0, 80)}`); same(meta(h, 'og:image').endsWith(og!), `${path}의 공유 그림이 다르다: ${meta(h, 'og:image')}`);
+const heads = [...md.matchAll(/^<!-- (\/[erqw]\/\S+) -->\n<title>(.+)<\/title>\n<meta name="description" content="(.+) …">\n<meta property="og:image" content="(.+)">$/gm)];          // 배포한 쪽의 머리글에서 옮긴 제목, 설명, 공유 그림
+for (const [, path, title, about, og] of heads) {
+  const h = page(path!); titles.push([path!, title!]);
+  same(meta(h, 'description').startsWith(about!), `${path}의 설명이 다르다: ${meta(h, 'description').slice(0, 80)}`); same(meta(h, 'og:image') === og, `${path}의 공유 그림이 다르다: ${meta(h, 'og:image')}`);
 }
+same(heads.length >= 2, `README에 옮긴 머리글이 ${heads.length}쪽뿐이다`);
 for (const [path, title] of titles) { const got = /<title>([^<]*)/.exec(page(path))?.[1]?.replace(/&amp;/g, '&') ?? '없음'; same(got === title, `제목이 다르다: ${path} 는 "${got}"`); }
-const built = (/```ts\n([\s\S]*?)```/.exec(md)?.[1] ?? '').split('\n').filter(Boolean), store = read('app', 'app', 'e', '[slug]', 'page.tsx').split('\n').map(l => l.trim());      // 제목과 설명을 짓는 코드도 글자 그대로인가
+const blocks = [...md.matchAll(/```ts\n([\s\S]*?)```/g)].map(m => m[1]!), rowsOf = (key: string) => (blocks.find(b => b.startsWith(key)) ?? '').split('\n').filter(Boolean), built = rowsOf('const title'), said = rowsOf('mapSlow:'), say = read('app', 'lib', 'load.ts').split('\n').map(l => l.trim()), store = read('app', 'app', 'e', '[slug]', 'page.tsx').split('\n').map(l => l.trim());      // 제목과 설명을 짓는 코드도 글자 그대로인가
 for (const line of built) same(store.includes(line), `app/app/e/[slug]/page.tsx에 그대로 있지 않은 줄: ${line}`);
 same(built.length >= 3, `README의 제목 짓는 코드가 ${built.length}줄뿐이다`);
+for (const line of said) same(say.includes(line), `app/lib/load.ts에 그대로 있지 않은 줄: ${line}`);          // 안 될 때 화면에 나오는 말
+same(said.length >= 4, `README에 옮긴 안내 말이 ${said.length}줄뿐이다`);
 same(titles.length >= 6, `README에 적은 제목이 ${titles.length}개뿐이다`);
 seen.push(`제목 ${titles.length}개`);
 

@@ -6,6 +6,9 @@ on:
       only:
         description: "한 가지만: iphone, android, lighthouse (비우면 모두)"
         default: ""
+      mac:
+        description: "맥의 종류. 붐비면 macos-15, macos-26 으로 바꿔 본다"
+        default: "macos-latest"
   push:
     branches: [main]
     paths:
@@ -27,7 +30,7 @@ jobs:
   iphone:
     needs: box
     if: ${{ !inputs.only || inputs.only == 'iphone' }}
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -63,7 +66,7 @@ jobs:
   lighthouse:
     needs: box
     if: ${{ !inputs.only || inputs.only == 'lighthouse' }}
-    runs-on: macos-latest          # 그래픽 장치가 있어 지도까지 그린 채로 잰다
+    runs-on: ${{ inputs.mac || 'macos-latest' }}          # 그래픽 장치가 있어 지도까지 그린 채로 잰다
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
