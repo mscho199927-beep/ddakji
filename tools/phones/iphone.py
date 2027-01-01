@@ -67,12 +67,18 @@ try:
         while time.time() - t < 40 and not run('return !document.querySelector(".map-wrap") || !!document.querySelector(".map-wrap.live")'): time.sleep(1)
         time.sleep(wait); saw['pages'][name] = run(MEASURE); say(f'  {name}', json.dumps({k: v for k, v in saw['pages'][name].items() if k != 'text'}, ensure_ascii=False)); shot(name)
     go('/', 'home')
-    for i in range(4):                                     # 시뮬레이터가 느려서 짧은 누름이 길게 누른 것으로 들어갈 때가 있다
-        tap('.tk-front .tk-turn'); time.sleep(1); shot('turn-1s'); time.sleep(6)
-        try: back = run('return !!document.querySelector(".tk.back")')
+    # 눌러서 넘기기. 시뮬레이터가 느리면 짧은 누름이 길게 누른 것으로 들어가 눌리지 않는다. 그래서 손가락이 닿고 떨어진 때를 적어 두고, 손가락 움직임을 직접 보내 본다
+    run('window.__t = []; for (const k of ["touchstart", "touchend", "touchcancel", "click"]) document.addEventListener(k, e => window.__t.push([k, Math.round(e.timeStamp), e.target.className || e.target.tagName]), true);')
+    AT = 'const b = document.querySelector(".tk-front .tk-turn").getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2; return [Math.round(x), Math.round(y), document.elementFromPoint(x, y).closest("button")?.className]'
+    x, y, hit = run(AT); say('  단추 자리', x, y, hit); back = False
+    def quick(ms): wd('POST', sid + '/actions', {'actions': [{'type': 'pointer', 'id': 'finger', 'parameters': {'pointerType': 'touch'}, 'actions': [{'type': 'pointerMove', 'duration': 0, 'x': x, 'y': y}, {'type': 'pointerDown', 'button': 0}, {'type': 'pause', 'duration': ms}, {'type': 'pointerUp', 'button': 0}]}]}); wd('DELETE', sid + '/actions')
+    for i, (how, go_tap) in enumerate([('누름', lambda: tap('.tk-front .tk-turn')), ('손가락 30ms', lambda: quick(30)), ('손가락 0ms', lambda: quick(0)), ('누름', lambda: tap('.tk-front .tk-turn')), ('손가락 60ms', lambda: quick(60)), ('코드로 누름', lambda: run('document.querySelector(".tk-front .tk-turn").click()'))]):
+        try: go_tap(); time.sleep(1); shot('turn-1s'); time.sleep(6); back = run('return !!document.querySelector(".tk.back")')
         except RuntimeError as e: back = f'묻는 창이 떴다 {str(e)[-300:]}'
-        say(f'  {i + 1}번째 누름:', back)
-        if back: break
+        try: seen = run('return window.__t.splice(0)')
+        except RuntimeError as e: seen = str(e)[-200:]
+        say(f'  {how}:', back, json.dumps(seen, ensure_ascii=False)[:600])
+        if back: saw['how'] = how; break
     saw['taps'] = i + 1
     try: wd('GET', sid + '/alert/text') and say('  창:', wd('GET', sid + '/alert/text')); shot('alert'); wd('POST', sid + '/alert/accept', {}); time.sleep(3)
     except RuntimeError: pass

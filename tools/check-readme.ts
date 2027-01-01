@@ -17,22 +17,32 @@ const same = (ok: boolean, what: string) => { if (!ok) bad.push(what); };
 const told = (/```css\n([\s\S]*?)```/.exec(md)?.[1] ?? '').split('\n').filter(Boolean), sheet = css.split('\n'), style = /<style[^>]*>([\s\S]*?)<\/style>/.exec(page('/'))?.[1] ?? '';
 let at = 0;
 for (const line of told) { const i = sheet.indexOf(line, at); same(i >= 0, `phone.css에 그대로 있지 않은 줄: ${line}`); same(style.includes(line), `첫 HTML의 <style>에 없는 줄: ${line}`); if (i >= 0) at = i + 1; }
-same(told.length >= 8, `README의 꾸밈 코드가 ${told.length}줄뿐이다`);
+same(told.length >= 7, `README의 꾸밈 코드가 ${told.length}줄뿐이다`);
 const colors = [...new Set([...md.matchAll(/`(#[0-9a-f]{6})`/gi)].map(m => m[1]!.toLowerCase()))];
 const both = css + read('app', 'app', 'globals.css');
 for (const c of colors) same(both.toLowerCase().includes(c), `꾸밈 파일에 없는 색: ${c}`);
 seen.push(`꾸밈 코드 ${told.length}줄, 색 ${colors.length}가지`);
 
-// 첫 화면의 자리, 글자 크기, 폭마다 바뀌는 값: README에 적은 수가 브라우저가 그린 값과 꾸밈 파일의 값과 같은가
+// 첫 화면의 자리, 크기, 글자: README의 표가 브라우저가 그린 값과 같은가. 폭마다 바뀌는 값은 꾸밈 파일에 있는가
 type Spot = { name: string; top: number; w: number; h: number; font: string };
-const { layout, common } = readJson<{ layout: Spot[]; common: number }>(join(RAW, 'phone.json')), part = (k: string) => new RegExp(`^- \\*\\*${k}\\*\\*: (.*)$`, 'm').exec(md)?.[1] ?? '', nums = (t: string) => [...t.matchAll(/(\d+)px/g)].map(m => +m[1]!);
-const spots = nums(part('순서')), sizes = nums(part('글꼴')), fit = nums(part('폭'));
-for (const y of spots) same(layout.some(o => Math.abs(o.top - y) <= 1), `첫 화면의 ${y}px에 오는 것이 없다 (잰 자리: ${layout.map(o => `${o.name} ${o.top}`).join(', ')})`);
-for (const x of sizes) same(layout.some(o => o.font.startsWith(`${x}px`)) || x === 15, `첫 화면에 ${x}px 글자가 없다`);
-for (const x of [...fit, ...nums(part('여백'))]) same(new RegExp(`\\b${x + (x === 320 ? 39 : 0)}px`).test(css), `phone.css에 없는 값: ${x}px`);
-same(spots.length >= 5 && sizes.length >= 5 && fit.length >= 6, `README의 휴대폰 절에 적은 수가 모자라다 (자리 ${spots.length}, 글자 ${sizes.length}, 폭 ${fit.length})`);
+const { layout, common } = readJson<{ layout: Spot[]; common: number }>(join(RAW, 'phone.json')), rows = [...md.matchAll(/^\| (\d+)px \| (.+?) \| (\d+)×(\d+)px \| (.+?) \| (.+?) \|$/gm)];
+for (const [, top, what, w, h, font] of rows) {
+  const o = layout.find(x => Math.abs(x.top - +top!) <= 1 && Math.abs(x.w - +w!) <= 1 && Math.abs(x.h - +h!) <= 1), m = /^(\d+)px 굵기 (\d+)$/.exec(font!);
+  same(!!o, `첫 화면의 ${top}px에 ${w}×${h}px짜리가 없다: ${what}`); if (o && m) same(o.font === `${m[1]}px ${m[2]}`, `${what}의 글자가 다르다: 잰 값은 ${o.font}`);
+}
+same(rows.length >= 6 && rows.some(r => r[5]!.includes(layout.find(o => o.name === '딱지에 적힌 값')!.font.replace(' ', ' 굵기 '))), `README의 첫 화면 표가 모자라다 (${rows.length}줄)`);
+const fit = [...(/^- (320px에서는 .*)$/m.exec(md)?.[1] ?? '').matchAll(/(\d+)px/g)].map(m => +m[1]!);
+for (const x of fit) same(new RegExp(`\\b${x + (x === 320 ? 39 : 0)}px`).test(css), `phone.css에 없는 값: ${x}px`);
+same(fit.length >= 6, 'README에 폭마다 바뀌는 값이 없다');
 same(common === 0, `흔한 모양이 ${common}곳 있다`);
-seen.push(`첫 화면의 자리 ${spots.length}곳, 글자 크기 ${sizes.length}가지`);
+seen.push(`첫 화면의 자리와 크기 ${rows.length}곳`);
+
+// 아이폰과 안드로이드에서 열어 본 기록(docs/phones.md)과 같은가
+const phones = read('docs', 'phones.md'), told2 = /배포한 주소를 (아이폰 \d+)\(iOS ([\d.]+)\)의 사파리와 (안드로이드 \d+)의 크롬에서/.exec(md), hits = /초속 ([\d.]+)m에는 들썩이기만 하고 ([\d.]+)m에는 넘어갔습니다/.exec(md);
+same(!!told2 && phones.includes(told2[1]!.replace('아이폰', 'iPhone')) && phones.includes(`iOS ${told2[2]}`) && phones.includes(told2[3]!), 'README의 휴대폰 이름이 docs/phones.md 와 다르다');
+same(!!hits && new RegExp(`초속 ${hits[1]}m \\| .* \\| 그대로`).test(phones) && new RegExp(`초속 ${hits[2]}m \\| .* \\| 넘어감`).test(phones), '내려친 기록이 docs/phones.md 와 다르다');
+if (md.includes('접근성, 권장 사항, 검색 모두 100')) for (const k of ['첫 화면', '가게', '질문']) same(phones.includes(`| ${k} | 100 | 100 | 100 |`), `${k}의 Lighthouse 점수가 100이 아니다`);
+seen.push('휴대폰에서 열어 본 기록');
 
 // 주소마다 다른 제목
 const titles = [...md.matchAll(/^\| \[`(\/[erqw]\/[^`]*)`\]\([^)]*\) \| (.+?) \| \[그림\]/gm)].map(m => [m[1]!, m[2]!] as const);

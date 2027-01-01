@@ -50,7 +50,7 @@ try {
   await run(`window.__m = []; addEventListener('devicemotion', e => { const a = e.acceleration, g = e.accelerationIncludingGravity; window.__m.push([Math.round(e.timeStamp), a && a.x == null ? null : a && [a.x, a.y, a.z].map(v => +v.toFixed(2)), g && g.x != null ? [g.x, g.y, g.z].map(v => +v.toFixed(2)) : null, e.interval]); })`);
   await hold(1500, () => 0); say('  가만히 들었을 때', JSON.stringify((await run('return window.__m')).slice(-3)), '|', await run('return document.querySelector(".tk").dataset.slap'));
   saw.slaps = [];
-  for (const [name, speed] of [['weak', 1.25], ['slap', 2.3]]) {
+  for (const [name, speed] of [['weak', 1.35], ['slap', 2.3]]) {
     await run('window.__m = []'); await slap(speed); await nap(900);
     const now = await run('return { back: !!document.querySelector(".tk.back"), tell: document.querySelector(".tk-foot small:not(.hint)")?.textContent ?? "", said: document.querySelector(".tdy-next")?.textContent ?? "" }'), m = await run('return window.__m'); saw.slaps.push({ name, speed, ...now, n: m.length }); say(`  ${name} ${speed}m/s`, JSON.stringify(now), '받은 값', m.length, JSON.stringify(m.filter(x => x[2] && Math.abs(Math.hypot(...x[2]) - 9.81) > 3).slice(0, 24))); shot(name);
     if (now.back) { await nap(6000); await look('turn'); break; }
