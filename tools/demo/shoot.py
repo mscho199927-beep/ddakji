@@ -65,7 +65,7 @@ class Shot:
 
 FIRST = '/' + (Q or '?e=' + quote('예가원-seoul-yeongdeungpo'))      # 영상의 첫 화면은 이 가게로 연다. 오늘의 가게는 날마다 바뀌는데 대사에는 값(8만 원이 3,840원으로)이 들어 있다. 이 가게는 어느 요일에나 값이 같다
 STORE = '/e/' + quote('오구반점-seoul-jung') + '/'      # QUERY=?demo=roads 를 주면 지도 자료 없이 시험할 수 있다
-SPOT1, SPOT2 = [[float(v) for v in os.environ.get(k, d).split(',')] for k, d in (('SPOT1', '8,-27'), ('SPOT2', '29,-25'))]   # 차를 세워 볼 두 자리: 가게에서 동쪽, 북쪽으로 몇 미터
+SPOT1, SPOT2 = [[float(v) for v in os.environ.get(k, d).split(',')] for k, d in (('SPOT1', '8,-27'), ('SPOT2', '-5,-1'))]   # 차를 세워 볼 두 자리: 가게에서 동쪽, 북쪽으로 몇 미터
 CAR = "!!document.querySelector('.car:not(.wait)')"
 TAG = "!!document.querySelector('.tagbox .hold')"
 GONE = "!document.querySelector('.tagbox .hold')"
@@ -75,7 +75,7 @@ MAPBOX = "(() => { const r = document.querySelector('.map-wrap').getBoundingClie
 TOP = lambda q, gap: f"document.scrollingElement.scrollTop + document.querySelector('{q}').getBoundingClientRect().top - {gap}"
 
 def home(b):                                               # 첫 화면: 차가 달려와 서고 딱지가 붙음 -> [딱지 넘기기]를 누르면 넘어가고 차가 댈 곳으로
-    s = Shot(b, 'home'); s.start(FIRST, CAR, '출발'); s.until("!!document.querySelector('.tk-in[data-hit]')", 8, '딱지'); s.roll(6.5)
+    s = Shot(b, 'home'); s.start(FIRST, CAR, '출발'); s.until(TAG, 9, '도착'); s.roll(4.5)
     s.tap_on(s.pg.locator('.tk-front .tk-turn'), '누름'); s.until("!!document.querySelector('.tk.back')", 1.2, '넘어감'); s.roll(0.2); s.still('fly'); s.rate = 1.35; s.until(GONE, 1.5); s.until(LOT, 9, '주차'); s.rate = 1; s.until(WHO, 5, '내림'); s.roll(3.0); s.end()
 
 def find(b):                                               # 이름으로 찾아 가게 화면으로

@@ -45,7 +45,7 @@ L['bill'] = L['fact'] + sec('fact') + 0.55; b0 = L['bill'] - 0.2; B = dict(start
 # 4. 이름
 L['title'] = L['bill'] + sec('bill') + 0.7; n0 = L['title'] - 0.35; drop = L['title'] + at('title', '딱지'); S['fact'] = dict(start=f0, end=b0 + 0.3, z=2, fade=0.28); S['bill'] = dict(start=b0, end=n0 + 0.3, z=3, fade=0.25); S['name'] = dict(start=n0, end=drop + 2.3, z=4, fade=0.25)
 # 5. 첫 화면: 차가 와서 서고 딱지가 붙는다. [딱지 넘기기]를 누르면 넘어가며 제목과 값이 바뀌고 차가 댈 곳으로 간다
-d0 = drop + 1.55; L['home'] = d0 + 0.75; stamp = L['home'] + at('home', '소방시설') - 0.05; h0 = stamp - m('home', '딱지'); play(d0, 'home', 0); play(h0, 'home', 0); e3 = L['home'] + sec('home') + 0.25; play(e3, 'home', m('home', '딱지') + 2.2)
+d0 = drop + 1.55; L['home'] = d0 + 0.75; stamp = L['home'] + at('home', '소방시설') - 0.05; h0 = stamp - m('home', '도착'); play(d0, 'home', 0); play(h0, 'home', 0); e3 = L['home'] + sec('home') + 0.25; play(e3, 'home', m('home', '누름') - 0.8)
 L['early'] = e3 + 0.1; L['over'] = L['early'] + sec('early') + 0.3; k1 = L['over'] + at('over', '보면') + 0.05; q1, q2 = m('home', '누름'), m('home', '넘어감'); k2 = k1 + q2 - q1; play(k1 - 0.4, 'home', q1 - 0.4); play(k1, 'home', q1); play(k2, 'home', q2)
 t5 = max(k2 + 2.0, L['over'] + at('over', '주차장') - 0.1); q5 = m('home', '주차'); play(k2 + 0.62, 'home', q2 + 0.62); play(t5, 'home', q5); out5 = m('home', '내림'); t6 = t5 + 0.8; play(t6, 'home', out5 - 0.25); e4 = max(t6 + 1.5, L['over'] + sec('over') + 0.2); play(e4, 'home', out5 + e4 - t6 - 0.25)
 # 6. 보내기: 보내는 화면, 받은 친구의 화면
@@ -73,7 +73,7 @@ say = {
     'h1': span(0, h2, on('hook', '에이아이')), 'h2': span(h2, h3, [h2]), 'h3': span(h3, S['hook']['end'] + 1, [h3]),
     'name': span(n0, drop - 0.06, [L['title']]),
     'home': span(d0, L['home'] + at('home', '여기') - 0.1, on('home', '차가', '가게', '서')), 'fine': span(L['home'] + at('home', '여기') - 0.1, L['early'] - 0.05, on('home', '여기', '최대')),
-    'early': span(L['early'] - 0.05, L['early'] + at('early', '이건') - 0.1, on('early', '원래', '붙고')), 'pre': span(L['early'] + at('early', '이건') - 0.1, L['over'] - 0.05, on('early', '이건', '전날', '받아')),
+    'early': span(L['early'] - 0.05, L['early'] + at('early', '이건') - 0.1, on('early', '원래', '(붙|붓)고')), 'pre': span(L['early'] + at('early', '이건') - 0.1, L['over'] - 0.05, on('early', '이건', '전날', '받아')),
     'over': span(L['over'] - 0.05, z5 + 0.2, on('over', '넘겨', '(팔|8)만', '(삼천|3840)', '주차장')),
     'send': span(z5 + 0.2, L['send'] + at('send', '거기') - 0.1, on('send', '그래서', '미리', '보내')), 'nag': span(L['send'] + at('send', '거기') - 0.1, c7, on('send', '거기', '잔소리')),
     'got': span(c7, L['got'] + at('got', '그럼') - 0.1, on('got', '친구', '넘기기')), 'where': span(L['got'] + at('got', '그럼') - 0.1, L['find'] - 0.1, on('got', '그럼', '되는지')),
