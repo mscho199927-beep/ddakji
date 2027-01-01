@@ -3,7 +3,7 @@
 //   비싼 딱지일수록 무거워서 세게 쳐야 한다(lib/slap.ts). 덜 세게 치면 들썩이기만 하고, 한 번 들썩인 딱지는 다음에 가볍게 쳐도 넘어간다.
 //   뒷면은 처음 넘길 때 만든다. 넘기기 전에는 얼마로 바뀌는지 어디에도 적혀 있지 않다.
 //   딱지 위의 단추는 하나뿐이다. 쳐서 넘겨도 된다는 말은 딱지 아래의 한 줄(HitHint)에 둔다.
-// 첫 화면과 받은 딱지(/e/…/?sent=1)가 함께 쓴다. 모양과 움직임은 public/phone.css 에 있다.
+// 첫 화면과 받은 딱지(/e/…/?sent=1)가 함께 쓴다. 모양과 움직임은 app/globals.css 에 있다.
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { walkMin } from '@/lib/geo';
 import { lotShort, type Lot } from '@/lib/judge';

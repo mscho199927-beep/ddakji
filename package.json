@@ -7,10 +7,10 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "next dev app",
-    "build": "next build app",
+    "dev": "node tools/copy-fonts.mjs && next dev",
+    "build": "node tools/copy-fonts.mjs && next build",
     "start": "node tools/serve-out.mjs",
-    "typecheck": "tsc -p app --noEmit && tsc -p tools --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tools --noEmit",
     "test": "vitest run",
     "fonts": "node tools/copy-fonts.mjs",
     "data": "tsx tools/get-data.ts",
@@ -27,7 +27,7 @@
     "check:phone": "node tools/phone-check.mjs",
     "check:readme": "tsx tools/check-readme.ts",
     "check:style": "tsx tools/check-style.ts",
-    "weekly": "npm run fonts && npm run genrank:match && npm run genrank:bake && npm run scene && npm run og && npm run build && npm run check:site"
+    "weekly": "npm run genrank:match && npm run genrank:bake && npm run scene && npm run og && npm run build && npm run check:site"
   },
   "dependencies": {
     "fflate": "^0.8.4",

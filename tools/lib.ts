@@ -2,14 +2,14 @@
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import type { PackIndex } from '../app/lib/types';
+import type { PackIndex } from '../lib/types';
 
 export const ROOT = join(import.meta.dirname, '..');
 export const DATA_TAG = process.env.DATA_TAG || '20260930';          // 묶음 파일의 판 = 상가정보 기준일
 export const RAW = join(ROOT, 'raw');
-export const BAKED_SITE = join(ROOT, 'app', 'public', 'data', DATA_TAG);   // 사이트에 싣는 묶음 파일
+export const BAKED_SITE = join(ROOT, 'public', 'data', DATA_TAG);   // 사이트에 싣는 묶음 파일
 export const BAKED_BUILD = join(RAW, 'build', DATA_TAG);                    // 빌드 때만 쓰는 표 (주소 표 등)
-export const SITE_DATA = join(ROOT, 'app', 'public', 'data');
+export const SITE_DATA = join(ROOT, 'public', 'data');
 export const WEEKS = join(ROOT, 'data', 'genrank');
 
 export function writeJson(path: string, value: unknown) {

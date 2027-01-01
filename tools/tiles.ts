@@ -2,8 +2,8 @@
 //   쓰는 곳: 가게 앞 길가에 차가 설 자리가 있는지 볼 때(road-check.ts), 첫 화면 지도의 밑그림을 그릴 때(bake-scene.ts)
 import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
-import { offset, tileOf, toXY, type LngLat } from '../app/lib/geo';
-import type { XY } from '../app/lib/roads';
+import { offset, tileOf, toXY, type LngLat } from '../lib/geo';
+import type { XY } from '../lib/roads';
 
 const Z = 14, SOURCE = process.env.TILES_URL || 'https://tiles.openfreemap.org/planet';
 const get = (url: string) => fetch(url, { signal: AbortSignal.timeout(10000) }).then(r => { if (!r.ok) throw new Error(`${r.status}`); return r; });

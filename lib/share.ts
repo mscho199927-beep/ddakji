@@ -1,4 +1,4 @@
-// 링크를 공유할 때 뜨는 제목, 설명, 그림. 그림 파일은 tools/bake-og.ts 가 빌드 전에 구워 app/public/og 에 둔다.
+// 링크를 공유할 때 뜨는 제목, 설명, 그림. 그림 파일은 tools/bake-og.ts 가 빌드 전에 구워 public/og 에 둔다.
 // 화면과 굽는 스크립트가 그림 이름을 똑같이 짓도록 이름 짓는 법을 이 파일에만 둔다.
 import type { Metadata } from 'next';
 import type { StorePage } from './site';

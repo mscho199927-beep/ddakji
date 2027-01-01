@@ -1,8 +1,8 @@
 // 오늘의 가게 앞 길가에 정말 차가 서서 딱지를 받을 자리가 있는지 실제 길(지도 타일)로 본다.
 // 시설의 점이 가게와 가까워도, 띠가 붙는 길은 건물 반대편이거나 길가에 닿지 않는 일이 있다. 그런 가게는 첫 화면에 세우지 않는다.
-import { RADIUS, ONE_MINUTE, type ZoneKind } from '../app/lib/fines';
-import { toXY, type LngLat } from '../app/lib/geo';
-import { BAND_REACH, DRIVE, bandFor, link, roadOf, type Road, type XY } from '../app/lib/roads';
+import { RADIUS, ONE_MINUTE, type ZoneKind } from '../lib/fines';
+import { toXY, type LngLat } from '../lib/geo';
+import { BAND_REACH, DRIVE, bandFor, link, roadOf, type Road, type XY } from '../lib/roads';
 import { around } from './tiles';
 
 const FRONT = 35;                                                                          // 차가 서는 자리가 가게에서 이만큼 안이어야 '앞'이다(m)

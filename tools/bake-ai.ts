@@ -1,21 +1,21 @@
 // 주별 자료와 가게 위치, 금지 구역 묶음으로 사이트에 싣는 자료를 굽는다.
-//   app/public/data/ai-index.json   AI가 권한 가게 전부 (검색, 근처 AI 추천, /s/?e=)
-//   app/public/data/q/{질문}.json    질문별 자료 (/s/?e= 가 받는다)
-//   app/public/data/facts/{주}.json  이번 주 숫자
+//   public/data/ai-index.json   AI가 권한 가게 전부 (검색, 근처 AI 추천, /s/?e=)
+//   public/data/q/{질문}.json    질문별 자료 (/s/?e= 가 받는다)
+//   public/data/facts/{주}.json  이번 주 숫자
 //   raw/site/pages.json              정적 페이지를 만들 때 Next.js가 읽는 자료
 // 쓰는 법: npm run genrank:bake [-- --week 2026-12-27]
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { lineCellsAround, nearCurb, unpackCell, ZONE_NEAR, type CurbLine, type LineCell, type LinesMeta } from '../app/lib/curb';
-import { ONE_MINUTE, amount, type ZoneKind } from '../app/lib/fines';
-import { cellsAround, meters, walkMin, type LngLat } from '../app/lib/geo';
-import { LOT_RADIUS, MAP_RADIUS, doorOf, hitsAt, lotsNear, unpack } from '../app/lib/judge';
-import { fullRegion } from '../app/lib/groups';
-import { shortSido } from '../app/lib/regions';
-import type { Facts, QPage, RegionPage, SiteData, StoreLine, StorePage } from '../app/lib/site';
-import { F_ADDR, F_BIG, F_CANDS, F_DASH, F_DOOR, F_PAGE, F_SCHOOL, F_SOLID, F_ZONE, KINDS, LEAF_NAME, type AiIndex, type AiRow, type Area, type Cover, type GridCell, type Places, type Regions, type WeekMeta, type WeekQ } from '../app/lib/types';
-import { bigWon } from '../app/lib/text';
-import { kst, type Weekend } from '../app/lib/when';
+import { lineCellsAround, nearCurb, unpackCell, ZONE_NEAR, type CurbLine, type LineCell, type LinesMeta } from '../lib/curb';
+import { ONE_MINUTE, amount, type ZoneKind } from '../lib/fines';
+import { cellsAround, meters, walkMin, type LngLat } from '../lib/geo';
+import { LOT_RADIUS, MAP_RADIUS, doorOf, hitsAt, lotsNear, unpack } from '../lib/judge';
+import { fullRegion } from '../lib/groups';
+import { shortSido } from '../lib/regions';
+import type { Facts, QPage, RegionPage, SiteData, StoreLine, StorePage } from '../lib/site';
+import { F_ADDR, F_BIG, F_CANDS, F_DASH, F_DOOR, F_PAGE, F_SCHOOL, F_SOLID, F_ZONE, KINDS, LEAF_NAME, type AiIndex, type AiRow, type Area, type Cover, type GridCell, type Places, type Regions, type WeekMeta, type WeekQ } from '../lib/types';
+import { bigWon } from '../lib/text';
+import { kst, type Weekend } from '../lib/when';
 import { pickFront, pickHoods } from './front';
 import { standable } from './road-check';
 import { BAKED_SITE, PackReader, RAW, ROOT, SITE_DATA, WEEKS, arg, fmt, readJson, writeJson } from './lib';

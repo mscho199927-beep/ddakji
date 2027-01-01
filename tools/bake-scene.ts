@@ -3,10 +3,10 @@
 // 쓰는 법: npm run scene       (npm run genrank:bake 뒤에 돌린다)
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { lineCellsAround, unpackCell, type LineCell } from '../app/lib/curb';
-import type { LngLat } from '../app/lib/geo';
-import { doorOf } from '../app/lib/judge';
-import type { SiteData } from '../app/lib/site';
+import { lineCellsAround, unpackCell, type LineCell } from '../lib/curb';
+import type { LngLat } from '../lib/geo';
+import { doorOf } from '../lib/judge';
+import type { SiteData } from '../lib/site';
 import { BAKED_SITE, PackReader, RAW, kb, readJson, writeJson } from './lib';
 import { drawScene } from './scene';
 import { around } from './tiles';

@@ -80,8 +80,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download "data-$DATA_TAG" -p site.zip -p build.zip -D raw/dl || { echo "::error::Release data-$DATA_TAG 이 없다. bake-data 워크플로를 먼저 돌린다."; exit 1; }
-          mkdir -p "app/public/data/$DATA_TAG" "raw/build/$DATA_TAG"
-          unzip -q -o raw/dl/site.zip -d "app/public/data/$DATA_TAG"
+          mkdir -p "public/data/$DATA_TAG" "raw/build/$DATA_TAG"
+          unzip -q -o raw/dl/site.zip -d "public/data/$DATA_TAG"
           unzip -q -o raw/dl/build.zip -d "raw/build/$DATA_TAG"
       - name: GenRank.com 응답 받기
         if: github.event.schedule == '10 19 * * 0-5' || (github.event_name == 'workflow_dispatch' && inputs.fetch)
@@ -113,7 +113,7 @@ jobs:
         run: npm run -s check:readme | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: app/out
+          path: out
   deploy:
     needs: build
     runs-on: ubuntu-latest

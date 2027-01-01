@@ -4,8 +4,8 @@
 // 쓰는 법: npm run bake:shops -- raw/shops.zip
 import yauzl from 'yauzl';
 import { join } from 'node:path';
-import { norm } from '../app/lib/text';
-import type { NameRow, Regions, ShopRow } from '../app/lib/types';
+import { norm } from '../lib/text';
+import type { NameRow, Regions, ShopRow } from '../lib/types';
 import { BAKED_BUILD, BAKED_SITE, CsvLines, DATA_TAG, PackWriter, fmt, inKorea, kb, mb, r5, writeJson } from './lib';
 
 const ZIP = process.argv[2] || join('raw', 'shops.zip');

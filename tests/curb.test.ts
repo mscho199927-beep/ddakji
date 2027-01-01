@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cellOrigin, lineAmount, lineCell, lineCellsAround, nearLine, packLine, unpackCell, type CurbLine, type LineCell } from '@/lib/curb';
 import { meters, offset, type LngLat } from '@/lib/geo';
-import { simplify, tmToLngLat } from '../../tools/shp';
+import { simplify, tmToLngLat } from '../tools/shp';
 
 describe('황색선 묶음', () => {
   const pts: LngLat[] = [[126.990512, 37.566301], [126.990918, 37.566322], [126.991405, 37.566149]];

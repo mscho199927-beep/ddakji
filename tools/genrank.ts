@@ -1,8 +1,8 @@
 // GenRank.com API를 한도에 맞춰 부르고, 응답에서 화면에 쓰는 것만 추린다.
 // 키는 Authorization 머리글에만 넣는다. 어디에도 적지 않는다.
 // 한도: 요청 하나가 분당 1회. /questions/results 는 돌려준 질문 하나마다 하루·한 달 한도를 1씩 쓴다.
-import { norm } from '../app/lib/text';
-import type { WeekQ, WeekStore } from '../app/lib/types';
+import { norm } from '../lib/text';
+import type { WeekQ, WeekStore } from '../lib/types';
 
 const BASE = process.env.GENRANK_BASE || 'https://www.genrank.com/api/v2';
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));

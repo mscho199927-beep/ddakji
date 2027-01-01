@@ -19,7 +19,7 @@ export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 const n = (x: number) => x.toLocaleString();
 // 휴대폰에서 먼저 보이는 색, 글꼴, 여백, 폭마다 바뀌는 배치. 첫 화면은 꾸밈 파일을 기다리지 않도록 HTML 맨 앞(head)에 넣는다.
-const css = () => { for (const dir of [process.cwd(), join(process.cwd(), 'app')]) try { return readFileSync(join(dir, 'public', 'phone.css'), 'utf8'); } catch { /* 다른 폴더에서 다시 찾는다 */ } return ''; };
+const css = () => readFileSync(join(process.cwd(), 'app', 'globals.css'), 'utf8');
 // 숫자 옆의 원본 링크: 그 가게와 그 질문의 GenRank.com 페이지, 그리고 측정 날짜
 const Gen = ({ s, week }: { s: FrontRow; week: string }) => (
   <p className="wk-src">

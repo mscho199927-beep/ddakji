@@ -1,9 +1,9 @@
 // 첫 화면에 놓을 것을 고른다: 오늘의 가게 하나, 이번 주 딱지 여섯, AI가 주차를 말했지만 과태료는 말하지 않은 보기 셋.
 // 오늘의 가게는 날마다 바뀐다. 비싼 딱지, 여러 AI가 추천한 가게, 금지 구역이 가까운 가게부터 하루에 한 곳씩 돌린다. 굽는 날의 날짜로 정하므로 같은 날에는 누가 열어도 같은 가게다.
 //   딱지를 넘기면 싼 값이 나와야 하므로, 그 시간에 여는 가장 가까운 주차장의 2시간 요금이 1만 원을 넘지 않는 가게만 돌린다. 요금을 모르는 곳도 뺀다.
-import { ONE_MINUTE, ZONE_WHY, type ZoneKind } from '../app/lib/fines';
-import type { Front, FrontRow, Hoods, StorePage } from '../app/lib/site';
-import { addDays, lotFor, weekendKey, type Weekend } from '../app/lib/when';
+import { ONE_MINUTE, ZONE_WHY, type ZoneKind } from '../lib/fines';
+import type { Front, FrontRow, Hoods, StorePage } from '../lib/site';
+import { addDays, lotFor, weekendKey, type Weekend } from '../lib/when';
 
 const GAP = 12, WALK = 400, MOST = 10000, FIRST = '2026-12-31';      // 건물에서 이만큼 안에 구역이 있어야 '앞'이라고 하고, 주차장은 이만큼 안에 있어야 한다(m). 2시간 요금의 위쪽 끝(원). 돌리기 시작한 날
 const sure = (s: StorePage, gap: number) => !!s.place && !!s.door.kind && ONE_MINUTE.includes(s.door.kind as ZoneKind) && (s.door.gap ?? 99) <= gap;

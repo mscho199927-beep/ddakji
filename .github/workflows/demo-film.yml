@@ -46,8 +46,8 @@ jobs:
         run: |
           npm ci
           gh release download "data-$DATA_TAG" -p site.zip -p build.zip -D raw/dl
-          mkdir -p "app/public/data/$DATA_TAG" "raw/build/$DATA_TAG"
-          unzip -q -o raw/dl/site.zip -d "app/public/data/$DATA_TAG"
+          mkdir -p "public/data/$DATA_TAG" "raw/build/$DATA_TAG"
+          unzip -q -o raw/dl/site.zip -d "public/data/$DATA_TAG"
           unzip -q -o raw/dl/build.zip -d "raw/build/$DATA_TAG"
           npm run -s fonts && npm run -s genrank:match && npm run -s genrank:bake
           npm run -s scene | tee -a "$GITHUB_STEP_SUMMARY"

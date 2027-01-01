@@ -9,7 +9,7 @@
 // 좌표계는 모두 EPSG:5186이다.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { LINE_PIECE, lineCell, packLine, type CurbKind, type LineCell, type LinesMeta } from '../app/lib/curb';
+import { LINE_PIECE, lineCell, packLine, type CurbKind, type LineCell, type LinesMeta } from '../lib/curb';
 import { BAKED_SITE, PackWriter, RAW, fmt, kb, mb, writeJson } from './lib';
 import { readDbf, readShpLines, readZip, simplify, tmToLngLat } from './shp';
 

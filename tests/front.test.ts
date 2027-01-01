@@ -7,8 +7,8 @@ import { replyText, ticketText } from '@/lib/send';
 import type { StorePage } from '@/lib/site';
 import { verdict } from '@/lib/verdict';
 import { searchAreas } from '@/lib/search';
-import { pickFront, pickHoods } from '../../tools/front';
-import { bandGap } from '../../tools/road-check';
+import { pickFront, pickHoods } from '../tools/front';
+import { bandGap } from '../tools/road-check';
 
 const facts = { known: true, wait: false, pos: 'building' as const, hit: null, line: 0 as const, missing: [], cond: DEFAULT_COND };
 const hit = (k: 'hydrant' | 'bus' | 'school') => ({ k, gap: 5, p: [127, 37.5] as [number, number] });

@@ -1,4 +1,4 @@
-/* 화면마다의 모양. 색, 글자 크기, 여백, 단추, 첫 화면, 딱지, 폭마다 바뀌는 배치는 public/phone.css 에 있다. */
+/* 화면마다의 모양. 색, 글자 크기, 여백, 단추, 첫 화면, 딱지, 폭마다 바뀌는 배치는 app/globals.css 에 있다. */
 /* 한 줄로 두고 옆으로 민다(업종 고르기). 화면 가장자리까지 이어 보이게 한다 */
 .pills.scroll { flex-wrap: nowrap; overflow-x: auto; margin-left: calc(var(--pad) * -1); margin-right: calc(var(--pad) * -1); padding: 0 var(--pad); scrollbar-width: none; }
 .pills.scroll::-webkit-scrollbar { display: none; }
@@ -213,7 +213,7 @@ details.fold > .rows .row:last-child { border-bottom: 0; }
 .tag small { position: relative; font-size: 12px; font-weight: 600; }
 .tag b { position: relative; font-size: 20px; font-weight: 800; }
 /* 첫 화면의 차에는 로고와 같은 작은 딱지를 붙인다. 값과 까닭은 바로 아래의 큰 딱지에 있다 */
-.tag-why { position: relative; animation: stick 0.28s ease-out; } /* 처음 선 자리의 까닭. 모양은 phone.css에 밑그림의 것과 함께 있다 */
+.tag-why { position: relative; animation: stick 0.28s ease-out; } /* 처음 선 자리의 까닭. 모양은 globals.css에 밑그림의 것과 함께 있다 */
 .tag-why.line::before { background: var(--ink); }
 .tag-why u.bar { position: relative; display: block; width: 16px; height: 4px; border-radius: 2px; background: var(--curb); }
 /* 딱지가 아닌 알림: 주차장, 금지 구역 아님, 어린이 보호구역 근처 */

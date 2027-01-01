@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { norm } from '@/lib/text';
-import { derive, type ApiResult } from '../../tools/genrank';
-import { PackReader, PackWriter, splitCsvLine } from '../../tools/lib';
-import { core, parse } from '../../tools/names';
+import { derive, type ApiResult } from '../tools/genrank';
+import { PackReader, PackWriter, splitCsvLine } from '../tools/lib';
+import { core, parse } from '../tools/names';
 
 describe('이름 다듬기', () => {
   it('띄어쓰기와 기호를 떼고 견준다', () => { expect(norm('죠-지 서울')).toBe('죠지서울'); expect(norm('BCBL Coffee')).toBe('bcblcoffee'); });

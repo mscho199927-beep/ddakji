@@ -1,21 +1,21 @@
 // 링크를 공유할 때 뜨는 그림(1200×630)을 굽는다. 화면과 같은 규칙으로 그린다: 흰 바탕, 검정 글자, 노란 딱지 한 장.
 //   첫 화면, 지역 75곳, 질문 339개, 업종, 주별 딱지 값마다 한 장
 //   AI 세 곳 넘게 추천한 가게는 가게 이름이 든 그림, 나머지 가게는 값(소방시설 8만 원 등)이 같은 가게끼리 한 장
-// 쓰는 법: npm run og            (genrank:bake 뒤에 돌린다. 결과는 app/public/og)
+// 쓰는 법: npm run og            (genrank:bake 뒤에 돌린다. 결과는 public/og)
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import sharp from 'sharp';
-import { lineAmount } from '../app/lib/curb';
-import { ZONE_NAME } from '../app/lib/fines';
-import { fullRegion } from '../app/lib/groups';
-import { OG_H, OG_NAMED, OG_W, ogHome, ogLeaf, ogQuestion, ogRegion, ogStore, ogWeek } from '../app/lib/share';
-import type { SiteData, StoreLine, StorePage } from '../app/lib/site';
-import { bigWon, md } from '../app/lib/text';
-import { LEAF_NAME } from '../app/lib/types';
+import { lineAmount } from '../lib/curb';
+import { ZONE_NAME } from '../lib/fines';
+import { fullRegion } from '../lib/groups';
+import { OG_H, OG_NAMED, OG_W, ogHome, ogLeaf, ogQuestion, ogRegion, ogStore, ogWeek } from '../lib/share';
+import type { SiteData, StoreLine, StorePage } from '../lib/site';
+import { bigWon, md } from '../lib/text';
+import { LEAF_NAME } from '../lib/types';
 import { RAW, ROOT, fmt, mb, readJson } from './lib';
 
-const OUT = join(ROOT, 'app', 'public', 'og');
+const OUT = join(ROOT, 'public', 'og');
 const FONTS = join(ROOT, 'node_modules', 'pretendard', 'dist', 'public', 'static');
 const fontFiles = ['Pretendard-Medium.otf', 'Pretendard-Bold.otf', 'Pretendard-ExtraBold.otf'].map(f => join(FONTS, f));
 const d = readJson<SiteData>(join(RAW, 'site', 'pages.json'));

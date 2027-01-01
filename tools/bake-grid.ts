@@ -4,8 +4,8 @@
 // bake:shops 를 먼저 돌려야 한다. 점이 어느 시군구에 있는지를 그때 만든 격자 표로 정한다.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { tileOf } from '../app/lib/geo';
-import type { Cover, GridCell, Regions } from '../app/lib/types';
+import { tileOf } from '../lib/geo';
+import type { Cover, GridCell, Regions } from '../lib/types';
 import { BAKED_BUILD, BAKED_SITE, DATA_TAG, PackWriter, RAW, fmt, inKorea, kb, mb, r5, readCsv, readJson, writeJson } from './lib';
 
 type Kind = 'bus' | 'cross' | 'hydrant' | 'school' | 'lot';

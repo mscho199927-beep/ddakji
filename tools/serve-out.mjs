@@ -1,10 +1,10 @@
-// 빌드 결과물(app/out)을 내 컴퓨터에서 열어 본다. 묶음 파일을 읽으려면 범위 요청(Range)이 되어야 해서 따로 둔다.
+// 빌드 결과물(out)을 내 컴퓨터에서 열어 본다. 묶음 파일을 읽으려면 범위 요청(Range)이 되어야 해서 따로 둔다.
 // 쓰는 법: node tools/serve-out.mjs [포트]      BASE_PATH 가 있으면 그 주소 아래에 얹는다
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 
-const root = join(import.meta.dirname, '..', 'app', 'out');
+const root = join(import.meta.dirname, '..', 'out');
 const base = process.env.BASE_PATH || '';
 const port = +(process.argv[2] || 4173);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.xml': 'application/xml', '.pack': 'application/octet-stream', '.ics': 'text/calendar' };

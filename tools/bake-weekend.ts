@@ -2,7 +2,7 @@
 // 묶음 파일(grid.pack)에는 평일 시간만 들어 있어서 따로 둔다. 원본이 바뀔 때(분기에 한 번) 다시 굽는다.
 // 쓰는 법: npm run bake:weekend            (raw/parking.csv 를 읽는다)
 import { join } from 'node:path';
-import { weekendKey, type Weekend } from '../app/lib/when';
+import { weekendKey, type Weekend } from '../lib/when';
 import { RAW, ROOT, fmt, inKorea, r5, readCsv, writeJson } from './lib';
 
 const { head, rows } = readCsv(join(RAW, 'parking.csv'), 'utf-8'), out: Weekend = {};

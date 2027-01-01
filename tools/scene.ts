@@ -1,16 +1,16 @@
 // 첫 화면 지도의 밑그림을 그린다. 화면의 지도(DoorMap)와 같은 길, 건물, 금지 구역, 황색선을 같은 색과 자리로 그린 그림(SVG)과, 차가 길을 따라 달려와 서는 움직임이다.
 //   자리는 모두 지도의 가운데(focus)를 원점으로 하고, 지도 칸의 보이는 높이가 236px일 때의 크기다. 화면에서는 그 높이의 236분의 1(--u)을 곱해, 휴대폰의 폭과 높이가 달라도 실제 지도와 겹친다.
-import { ONE_MINUTE, RADIUS, type ZoneKind } from '../app/lib/fines';
-import { fromXY, nearestOnSegment, toXY, type LngLat } from '../app/lib/geo';
-import type { Lot, Zone } from '../app/lib/judge';
-import { C, CAR_LEN, CHIPS, HOME as VIEW, NEARBY, RING, VEIL } from '../app/lib/look';
-import { BAND_REACH, DRIVE, ROAD_WIDTH, SPLIT, SPLIT_WIDTH, along, bandFor, bestOn, buildGraph, curbOffset, curbSide, cut, distToLine, link, nearestOnRoads, onBand, onPaved, pathLength, roadOf, route, smooth, snapToCurbs, spread, widthOf, within, type OnRoad, type Road, type XY } from '../app/lib/roads';
-import type { CurbLine } from '../app/lib/curb';
-import type { Scene } from '../app/lib/site';
-import { arrange, bodyOf, type P } from '../app/lib/spots';
+import { ONE_MINUTE, RADIUS, type ZoneKind } from '../lib/fines';
+import { fromXY, nearestOnSegment, toXY, type LngLat } from '../lib/geo';
+import type { Lot, Zone } from '../lib/judge';
+import { C, CAR_LEN, CHIPS, HOME as VIEW, NEARBY, RING, VEIL } from '../lib/look';
+import { BAND_REACH, DRIVE, ROAD_WIDTH, SPLIT, SPLIT_WIDTH, along, bandFor, bestOn, buildGraph, curbOffset, curbSide, cut, distToLine, link, nearestOnRoads, onBand, onPaved, pathLength, roadOf, route, smooth, snapToCurbs, spread, widthOf, within, type OnRoad, type Road, type XY } from '../lib/roads';
+import type { CurbLine } from '../lib/curb';
+import type { Scene } from '../lib/site';
+import { arrange, bodyOf, type P } from '../lib/spots';
 import type { Piece } from './tiles';
 
-export const TALL = 236, SIDE = 260, LOW = 330;                            // 가게에서 사방 VIEW(m)가 236px에 담긴다(HomeTicket의 view, phone.css의 --map + 8px). SIDE, LOW: 가운데에서 옆과 아래로 그려 두는 만큼(px)
+export const TALL = 236, SIDE = 260, LOW = 330;                            // 가게에서 사방 VIEW(m)가 236px에 담긴다(HomeTicket의 view, globals.css의 --map + 8px). SIDE, LOW: 가운데에서 옆과 아래로 그려 두는 만큼(px)
 const S = TALL / (VIEW * 2), COME = 60;                                    // S: 1m가 몇 px인가, COME: 차가 달려오는 거리(m)
 const r1 = (v: number) => String(Math.round(v * 10) / 10), turn = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
 

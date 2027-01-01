@@ -6,7 +6,7 @@
 // 환경변수: LEAVES(받을 업종, 앞에 적은 것부터), MAX_QUESTIONS(한 번에 받을 질문 수의 위 한계)
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import type { WeekMeta } from '../app/lib/types';
+import type { WeekMeta } from '../lib/types';
 import { type ApiRegion, type ApiResult, type ApiRun, GenRank, derive } from './genrank';
 import { WEEKS, arg, readJson, writeJson } from './lib';
 

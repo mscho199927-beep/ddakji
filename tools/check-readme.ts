@@ -3,23 +3,23 @@
 // 쓰는 법: npm run check:readme       (npm run build 와 npm run check:phone 뒤에 돌린다)
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { SiteData } from '../app/lib/site';
-import { bigWon } from '../app/lib/text';
+import type { SiteData } from '../lib/site';
+import { bigWon } from '../lib/text';
 import { RAW, ROOT, fmt, readJson } from './lib';
 
 const read = (...p: string[]) => readFileSync(join(ROOT, ...p), 'utf8');
-const md = read('README.md'), css = read('app', 'public', 'phone.css'), site = readJson<SiteData>(join(RAW, 'site', 'pages.json')), f = site.facts;
-const page = (path: string) => { const p = join(ROOT, 'app', 'out', ...decodeURIComponent(path).split('/').filter(Boolean), 'index.html'); return existsSync(p) ? readFileSync(p, 'utf8') : ''; };
+const md = read('README.md'), css = read('app', 'globals.css'), site = readJson<SiteData>(join(RAW, 'site', 'pages.json')), f = site.facts;
+const page = (path: string) => { const p = join(ROOT, 'out', ...decodeURIComponent(path).split('/').filter(Boolean), 'index.html'); return existsSync(p) ? readFileSync(p, 'utf8') : ''; };
 const bad: string[] = [], seen: string[] = [];
 const same = (ok: boolean, what: string) => { if (!ok) bad.push(what); };
 
-// 꾸밈 코드: README에 옮긴 줄이 phone.css에 글자 그대로, 같은 차례로 있는가. 빌드한 첫 HTML의 <style>에도 그대로 있는가
+// 꾸밈 코드: README에 옮긴 줄이 globals.css에 글자 그대로, 같은 차례로 있는가. 빌드한 첫 HTML의 <style>에도 그대로 있는가
 const told = (/```css\n([\s\S]*?)```/.exec(md)?.[1] ?? '').split('\n').filter(Boolean), sheet = css.split('\n'), style = /<style[^>]*>([\s\S]*?)<\/style>/.exec(page('/'))?.[1] ?? '';
 let at = 0;
-for (const line of told) { const i = sheet.indexOf(line, at); same(i >= 0, `phone.css에 그대로 있지 않은 줄: ${line}`); same(style.includes(line), `첫 HTML의 <style>에 없는 줄: ${line}`); if (i >= 0) at = i + 1; }
+for (const line of told) { const i = sheet.indexOf(line, at); same(i >= 0, `globals.css에 그대로 있지 않은 줄: ${line}`); same(style.includes(line), `첫 HTML의 <style>에 없는 줄: ${line}`); if (i >= 0) at = i + 1; }
 same(told.length >= 7, `README의 꾸밈 코드가 ${told.length}줄뿐이다`);
 const colors = [...new Set([...md.matchAll(/`(#[0-9a-f]{6})`/gi)].map(m => m[1]!.toLowerCase()))];
-const both = css + read('app', 'app', 'globals.css');
+const both = css + read('app', 'screens.css');
 for (const c of colors) same(both.toLowerCase().includes(c), `꾸밈 파일에 없는 색: ${c}`);
 seen.push(`꾸밈 코드 ${told.length}줄, 색 ${colors.length}가지`);
 
@@ -33,7 +33,7 @@ if (sketch.includes(`AI가 추천한 ${site.stores[site.front.slug]!.name}\n`)) 
 }
 same(rows.length >= 9, `README에 글로 옮긴 첫 화면이 모자라다 (${rows.length}줄)`);
 const fit = [...(/^- (374px까지는 .*)$/m.exec(md)?.[1] ?? '').matchAll(/(\d+)px/g)].map(m => +m[1]!);
-for (const x of fit) same(new RegExp(`\\b${x}px`).test(css), `phone.css에 없는 값: ${x}px`);
+for (const x of fit) same(new RegExp(`\\b${x}px`).test(css), `globals.css에 없는 값: ${x}px`);
 same(fit.length >= 6, 'README에 폭마다 바뀌는 값이 없다');
 same(common === 0, `흔한 모양이 ${common}곳 있다`);
 seen.push(`글로 옮긴 첫 화면 ${rows.length}줄`);
@@ -63,12 +63,12 @@ for (const [, path, title, about, og] of heads) {
 same(heads.length >= 2, `README에 옮긴 머리글이 ${heads.length}쪽뿐이다`);
 for (const [path, title] of titles) { const got = /<title>([^<]*)/.exec(page(path))?.[1]?.replace(/&amp;/g, '&') ?? '없음'; same(got === title, `제목이 다르다: ${path} 는 "${got}"`); }
 const blocks = [...md.matchAll(/```ts\n([\s\S]*?)```/g)].map(m => m[1]!), rowsOf = (key: string) => (blocks.find(b => b.startsWith(key)) ?? '').split('\n').filter(Boolean), built = rowsOf('const title'), said = rowsOf('mapSlow:'), say = read('app', 'lib', 'load.ts').split('\n').map(l => l.trim()), store = read('app', 'app', 'e', '[slug]', 'page.tsx').split('\n').map(l => l.trim());      // 제목과 설명을 짓는 코드도 글자 그대로인가
-for (const line of built) same(store.includes(line), `app/app/e/[slug]/page.tsx에 그대로 있지 않은 줄: ${line}`);
+for (const line of built) same(store.includes(line), `app/e/[slug]/page.tsx에 그대로 있지 않은 줄: ${line}`);
 same(built.length >= 3, `README의 제목 짓는 코드가 ${built.length}줄뿐이다`);
-for (const line of said) same(say.includes(line), `app/lib/load.ts에 그대로 있지 않은 줄: ${line}`);          // 안 될 때 화면에 나오는 말
+for (const line of said) same(say.includes(line), `lib/load.ts에 그대로 있지 않은 줄: ${line}`);          // 안 될 때 화면에 나오는 말
 same(said.length >= 4, `README에 옮긴 안내 말이 ${said.length}줄뿐이다`);
 same(titles.length >= 6, `README에 적은 제목이 ${titles.length}개뿐이다`);
-if (md.includes('`/robots.txt`는 `Allow: /`')) { const bot = read('app', 'out', 'robots.txt'); same(/^Allow: \/$/m.test(bot) && !/Disallow/i.test(bot) && heads.every(h => !/noindex/.test(page(h[1]!))), 'README에 적은 것과 달리 검색을 막은 데가 있다'); }
+if (md.includes('`/robots.txt`는 `Allow: /`')) { const bot = read('out', 'robots.txt'); same(/^Allow: \/$/m.test(bot) && !/Disallow/i.test(bot) && heads.every(h => !/noindex/.test(page(h[1]!))), 'README에 적은 것과 달리 검색을 막은 데가 있다'); }
 seen.push(`제목 ${titles.length}개`);
 
 // 원본 링크가 든 HTML과 그 수
@@ -85,7 +85,7 @@ else console.log(`- README의 숫자는 지난 주의 것이다. 사이트는 ${
 
 // 코드의 줄 번호
 const lines = [...md.matchAll(/`([\w/[\].-]+\.(?:ts|tsx|mjs))`[^`\n]{0,8}?(\d+)번째 줄/g)].map(m => [m[1]!, +m[2]!] as const);
-const want: Record<string, RegExp> = { 'tools/genrank.ts': /PARK|BAN/, 'app/app/e/[slug]/page.tsx': /generateMetadata/ };
+const want: Record<string, RegExp> = { 'tools/genrank.ts': /PARK|BAN/, 'app/e/[slug]/page.tsx': /generateMetadata/ };
 for (const [file, n] of lines) if (want[file]) same(want[file]!.test(read(file).split('\n')[n - 1] ?? ''), `${file} ${n}번째 줄이 다르다`);
 const api = read('tools', 'fetch-genrank.ts').split('\n');
 for (const m of md.matchAll(/`GET (\/api\/v2\/[\w/]+)` \((\d+)번째 줄\)/g)) same((api[+m[2]! - 1] ?? '').includes(m[1]!.replace('/api/v2', '')), `tools/fetch-genrank.ts ${m[2]}번째 줄에 ${m[1]} 이 없다`);

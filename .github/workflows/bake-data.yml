@@ -52,7 +52,7 @@ jobs:
           npm run -s bake:lines | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Release에 올리기
         run: |
-          (cd "app/public/data/$DATA_TAG" && zip -q -0 ../../../../site.zip *)
+          (cd "public/data/$DATA_TAG" && zip -q -0 ../../../../site.zip *)
           (cd "raw/build/$DATA_TAG" && zip -q -0 ../../../build.zip *)
           ls -l site.zip build.zip
           gh release view "data-$DATA_TAG" >/dev/null 2>&1 || gh release create "data-$DATA_TAG" --title "data-$DATA_TAG" --notes "공공 자료를 구운 묶음 파일. site.zip 은 사이트에 싣고 build.zip 은 빌드 때만 쓴다. 원본: $RAW_TAG"

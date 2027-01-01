@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import type { NextConfig } from 'next';
 
 // GitHub Pages는 저장소 이름이 주소에 붙는다(/ddakji). 내 컴퓨터에서는 비워 둔다.
@@ -9,7 +8,7 @@ const config: NextConfig = {
   trailingSlash: true,
   basePath,
   images: { unoptimized: true },
-  turbopack: { root: join(import.meta.dirname, '..') },
+  turbopack: { root: import.meta.dirname },
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
     NEXT_PUBLIC_DATA_TAG: process.env.DATA_TAG || '20260930',

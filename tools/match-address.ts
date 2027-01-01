@@ -6,9 +6,9 @@
 // 쓰는 법: npm run genrank:match [-- --week 2026-12-27]
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { meters } from '../app/lib/geo';
-import { norm } from '../app/lib/text';
-import type { Cand, Place, Places, Regions, WeekMeta, WeekQ } from '../app/lib/types';
+import { meters } from '../lib/geo';
+import { norm } from '../lib/text';
+import type { Cand, Place, Places, Regions, WeekMeta, WeekQ } from '../lib/types';
 import { JIBUN, ROAD } from './genrank';
 import { CAFE_LIKE, NOT_BRANCH, core, hintTokens, parse } from './names';
 import { BAKED_BUILD, BAKED_SITE, PackReader, ROOT, WEEKS, arg, fmt, readJson, writeJson } from './lib';
