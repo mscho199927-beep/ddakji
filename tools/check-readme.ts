@@ -23,7 +23,7 @@ for (const [, file, body] of md.matchAll(/\[`([\w/[\].-]+\.(?:ts|tsx|css))`\]\([
   const tidy = (l: string) => l.trim().replace(/ {2,}/g, ' '), src = read(file!).split('\n').map(tidy);
   for (const line of body!.split('\n').map(tidy).filter(l => l && l !== '…' && l !== '}')) { code++; same(src.includes(line), `${file}에 그대로 있지 않은 줄: ${line}`); }
 }
-same(code >= 18, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
+same(code >= 15, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
 
 // 첫 화면의 자리와 크기: 브라우저가 그린 것(npm run check:phone)과 같은가
 type Spot = { name: string; top: number; w: number; h: number };
@@ -43,12 +43,18 @@ for (const [, name, ref, won, why] of picks) {
   same(why === (!a ? '30m 안에 금지 구역이 안 보임' : k === 'school' ? '어린이 보호구역 근처' : ZONE_WHY[k!]), `${name}의 까닭이 다르다: ${k ? ZONE_WHY[k] : '없음'}`);
 }
 same(picks.length >= 4, `README에 적은 가게가 ${picks.length}곳뿐이다`); seen.push(`가게 ${picks.length}곳`);
-const give = /예: ([^\n]+?) 앞 (\d+)만 원이 걸어서 (\d+)분 거리의 (\S+(?: 공영)? 주차장) 2시간 ([\d,]+)원으로/.exec(md), lot = site.stores[slugOf('sent')]?.lots.find(l => l.hours === '00:00~23:59');      // 친구가 받는 딱지의 보기. 하루 종일 여는 가장 가까운 주차장
-same(!!give && !!lot && site.stores[slugOf('sent')]!.name === give[1] && site.stores[slugOf('sent')]!.door.amount === +give[2]! && walkMin(lot.d) === +give[3]! && lotName(lot.n) === give[4] && lot.fee === +give[5]!.replace(/,/g, ''), `친구가 받는 딱지의 보기가 다르다: ${lot ? `${lotName(lot.n)} ${lot.fee}원 ${walkMin(lot.d)}분` : '주차장 없음'}`);
+const give = /넘기면 (\d+)만 원이 ([\d,]+)원으로 바뀝니다\((\S+) 앞/.exec(md), lot = site.stores[slugOf('sent')]?.lots.find(l => l.hours === '00:00~23:59'), who = site.stores[slugOf('sent')];      // 친구가 받는 딱지의 보기. 하루 종일 여는 가장 가까운 주차장
+same(!!give && !!lot && who!.name === give[3] && who!.door.amount === +give[1]! && lot.fee === +give[2]!.replace(/,/g, '') && md.includes(`댈 곳(걸어서 ${walkMin(lot.d)}분, ${lotName(lot.n)})`), `친구가 받는 딱지의 보기가 다르다: ${lot ? `${lotName(lot.n)} ${lot.fee}원 ${walkMin(lot.d)}분` : '주차장 없음'}`);
 
 // 쪽마다의 제목. README에는 사이트 이름을 뺀 것을 적는다
-const titles = [...md.matchAll(/^- `(\/[erqw]\/[^`]+)` \[(.+)\]\[(\w+)\]$/gm)].map(m => { same(refs.get(m[3]!) === m[1], `제목의 링크가 다른 쪽으로 간다: ${m[1]}`); return [m[1]!, m[2]!]; })
-  .concat([...doc.matchAll(/^\| \[`(\/[^`]*)`\]\([^)]*\) \| (.+?) \| \[그림\]/gm)].map(m => [m[1]!, m[2]!.replace(/ · 딱지 값$/, '')]));
+const meta = (h: string, k: string) => flat(new RegExp(`<meta (?:name|property)="${k}" content="([^"]*)"`).exec(h)?.[1] ?? '').replace(/&amp;/g, '&');
+const heads = [...md.matchAll(/^\| \[`(\/[erq]\/[^`]+)`\]\[(\w+)\] \| (.+?) \| (.+?) … \| `([^`]+)` \|$/gm)];
+for (const [, path, ref, , about, og] of heads) {
+  const h = page(path!); same(refs.get(ref!) === path, `제목의 링크가 다른 쪽으로 간다: ${path}`);
+  same(meta(h, 'description').startsWith(about!), `${path}의 설명이 다르다: ${meta(h, 'description').slice(0, 60)}`); same(meta(h, 'og:image').endsWith(og!), `${path}의 공유 그림이 다르다: ${meta(h, 'og:image')}`);
+}
+same(heads.length >= 3, `README에 옮긴 머리글이 ${heads.length}쪽뿐이다`);
+const titles = heads.map(m => [m[1]!, m[3]!]).concat([...doc.matchAll(/^\| \[`(\/[^`]*)`\]\([^)]*\) \| (.+?) \| \[그림\]/gm)].map(m => [m[1]!, m[2]!.replace(/ · 딱지 값$/, '')]));
 for (const [path, title] of titles) { const got = /<title>([^<]*)/.exec(page(path!))?.[1]?.replace(/&amp;/g, '&').replace(/ · 딱지 값$/, '') ?? '없음'; same(got === title, `제목이 다르다: ${path} 는 "${got}"`); }
 same(titles.length >= 7, `적은 제목이 ${titles.length}개뿐이다`); seen.push(`제목 ${titles.length}개`);
 const bot = read('out', 'robots.txt'); same(/^Allow: \/$/m.test(bot) && !/Disallow/i.test(bot) && !titles.some(([p]) => /noindex/.test(page(p!))), '검색을 막은 데가 있다');
@@ -67,8 +73,9 @@ else console.log(`- README의 숫자는 지난 주의 것이다. 사이트는 ${
 
 // 아이폰과 안드로이드에서 열어 본 기록, 파일로 가는 링크
 const phones = read('docs', 'phones.md'), named = /(아이폰 \d+) 사파리와 (안드로이드 \d+) 크롬/.exec(md);
+if (md.includes('접근성·권장 사항·검색 모두 100')) for (const k of ['첫 화면', '가게', '질문']) same(phones.includes(`| ${k} | 100 | 100 | 100 |`), `${k}의 Lighthouse 점수가 100이 아니다`);
 same(!!named && phones.includes(named[1]!.replace('아이폰', 'iPhone')) && phones.includes(named[2]!), 'README의 휴대폰 이름이 docs/phones.md 와 다르다');
-const links = [...[...md.matchAll(/\]\((?!https?:|#)([^)\s]+)\)/g)].map(m => flat(m[1]!)), ...[...doc.matchAll(/\]\((?!https?:|#)([^)\s]+)\)/g)].map(m => join('docs', flat(m[1]!)))];
+const links = [...[...md.matchAll(/\]\((?!https?:|#)([^)\s]+)\)/g)].map(m => flat(m[1]!)), ...[doc, phones, read('docs', 'phone.md')].flatMap(x => [...x.matchAll(/\]\((?!https?:|#)([^)\s]+)\)/g)]).map(m => join('docs', flat(m[1]!)))];
 for (const l of links) same(existsSync(join(ROOT, l.split('#')[0]!)), `없는 파일로 가는 링크: ${l}`);
 seen.push(`파일 링크 ${links.length}개`);
 

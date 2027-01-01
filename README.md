@@ -2,7 +2,7 @@
 
 **내일 갈 맛집 앞에 차를 대면 붙을 주차 딱지를, 오늘 밤 미리 끊어 친구에게 보냅니다.** 맛집을 고른 2030 직장인이 약속 전날 밤에 엽니다. AI가 추천한 가게의 자리를 전국 버스정류소·횡단보도·소방시설·황색선 자료와 겹쳐 "내일 거기 앞에 대면 최대 8만 원"을 딱지 한 장으로 끊고, "거기 앞에 대지 마"라는 말 대신 차 가져올 친구에게 보냅니다.
 
-**처음 보는 것**: 아직 대지도 않은 차에, 내일 약속이 적힌 과태료 딱지가 먼저 옵니다. 과태료는 늘 어기고 나서야 알지만 여기서는 전날 밤에 받아 딱지치기하듯 넘깁니다. 넘기면 과태료가 제대로 댔을 때의 값으로 바뀝니다. 예: 화곡영양족발 앞 8만 원이 걸어서 2분 거리의 화곡5-3 주차장 2시간 1,200원으로.
+**처음 보는 것**: 아직 대지도 않은 차에, 내일 약속이 적힌 과태료 딱지가 먼저 옵니다. 과태료는 늘 어기고 나서야 알지만 여기서는 어기기 전날 밤에 친구의 휴대폰에 도착합니다. 친구가 딱지치기하듯 넘기면 8만 원이 1,200원으로 바뀝니다(화곡영양족발 앞, 제대로 댔을 때의 2시간 값).
 
 **주차장을 찾거나 뽑아 주는 서비스가 아닙니다.** 받는 것은 딱지 한 장이고, 댈 곳은 넘긴 뒤에 한 곳만 나옵니다. 순위표, AI 답 점검표, 챗봇도 아닙니다.
 
@@ -29,11 +29,11 @@ let v = kind === 'school' && c.time === 'night' ? 4 : BASE[kind]; // 어린이 �
 if (c.vehicle === 'van') v += 1;
 ```
 
-[친구에게 딱지 보내기]를 누르면 친구는 가입 없이 노란 앞면부터 받습니다. 넘겨야 댈 곳과 [여기로 길찾기]가 나오고, 휴대폰을 탁 내려쳐도 넘어갑니다. [약속에 담기]는 전날 저녁 8시에 캘린더로 알려 줍니다. 약속이 없는 날에도 새 딱지가 날마다 붙습니다.
+[친구에게 딱지 보내기]를 누르면 친구는 가입 없이 노란 앞면부터 받습니다. 넘겨야 댈 곳(걸어서 2분, 화곡5-3 주차장)과 [여기로 길찾기]가 나옵니다. 휴대폰을 탁 내려쳐도 넘어갑니다. [약속에 담기]는 전날 저녁 8시에 캘린더로 알려 줍니다. 약속이 없는 날에도 새 딱지가 날마다 붙습니다.
 
 ## 화면
 
-전날 밤 한 손에 쥔 휴대폰에서 값부터 읽히게, 얼마(제목), 왜(지도와 딱지), 보내기(검은 단추)를 위에서부터 한 화면에 담았습니다. 모양은 진짜 주차 딱지에서 가져왔습니다. 노란 종이 한 장이고, 떼는 줄의 양 끝은 반달로 뚫려 지도가 비치고, 넘기면 초록이 됩니다. 빨강은 세우면 안 되는 길가, 파랑은 차에만 씁니다. 목록은 카드가 아니라 선으로 나눈 줄이고 그러데이션과 이모지는 없습니다. [`app/globals.css`](app/globals.css):
+전날 밤 한 손에 쥔 휴대폰에서 값부터 읽히게, 얼마(제목), 왜(지도와 딱지), 보내기(검은 단추)를 위에서부터 한 화면에 담았습니다. 모양은 진짜 주차 딱지에서 가져왔습니다. 노란 종이 한 장이고, 떼는 줄의 양 끝은 반달로 뚫려 지도가 비치고, 넘기면 초록이 됩니다. 빨강은 세우면 안 되는 길가, 파랑은 차에만 씁니다. 글자는 Pretendard 여섯 크기(42·27·20·16·14·12px), 여백은 4의 배수만 쓰고, 다른 값이 들어오면 배포가 멈춥니다([`tools/check-style.ts`](tools/check-style.ts)). 목록은 카드가 아니라 선으로 나눈 줄이고 그러데이션과 이모지는 없습니다. [`app/globals.css`](app/globals.css):
 
 ```css
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; }
@@ -55,7 +55,7 @@ y 658  [친구에게 딱지 보내기] 238×56, [약속에 담기] 104×56
 y 760  "내가 갈 가게는 얼마일까요?" 350×56
 ```
 
-360×640부터 412×783까지 다섯 크기에서 보내기 단추까지 스크롤 없이 들어오고, 320~430px에서 가로로 넘치는 것이 없고, 누르는 칸은 44px 이상입니다. 아이폰 17 사파리와 안드로이드 15 크롬에서 열어 본 기록과 Lighthouse 점수(접근성·권장 사항·검색 100)는 [docs/phones.md](docs/phones.md)에 있습니다.
+360×640부터 412×783까지 다섯 크기에서 보내기 단추까지 스크롤 없이 들어오고, 320~430px에서 가로로 넘치는 것이 없고, 누르는 칸은 44px 이상입니다. 구글 Lighthouse 휴대폰 점수는 접근성·권장 사항·검색 모두 100입니다. 아이폰 17 사파리와 안드로이드 15 크롬에서 열어 본 기록은 [docs/phones.md](docs/phones.md)에 있습니다.
 
 ## 쓴 GenRank.com API와 실행
 
@@ -68,19 +68,20 @@ npm run weekly && npm start   # 저장된 답으로 굽고 짓고 열기(키 없
 
 ## 쪽마다 다른 제목, 설명, 공유 그림
 
-가게 4,000쪽, 질문 339쪽, 지역 75쪽을 빌드할 때 HTML로 만듭니다. noindex가 없고 `/robots.txt`는 `Allow: /`입니다. [`app/e/[slug]/page.tsx`](app/e/%5Bslug%5D/page.tsx):
+가게 4,000쪽, 질문 339쪽, 지역 75쪽을 빌드할 때 HTML로 만듭니다. noindex가 없고 `/robots.txt`는 `Allow: /`입니다. 질문([`app/q`](app/q/%5Bslug%5D/page.tsx))과 지역([`app/r`](app/r/%5Bslug%5D/page.tsx))도 같은 `share()`로 짓습니다. [`app/e/[slug]/page.tsx`](app/e/%5Bslug%5D/page.tsx):
 
 ```tsx
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  …
-  const title = `${s.name} 앞에 차를 세우면: ${headOf(s)}`;
-  const description = `${where} ${s.name}(${kind}). AI ${s.total}곳 중 ${s.ai}곳이 추천한 가게. ${verdictOf(s)} 출처 GenRank.com, ${s.week} 측정.`;
-  return share(title, description, `/e/${encodeURIComponent(s.slug)}/`, ogStore(s), title);      // 제목, 설명, 주소, 공유 그림
-}
+const title = `${s.name} 앞에 차를 세우면: ${headOf(s)}`;
+return share(title, description, `/e/${encodeURIComponent(s.slug)}/`, ogStore(s), title); // 제목, 설명, 주소, 공유 그림
 ```
 
-- `/e/오구반점-seoul-jung/` [오구반점 앞에 차를 세우면: 과태료 8만 원 구역][a]
-- `/q/places-dining--seoul-seocho/` [“서초 맛집 추천해 줘”에 AI가 추천한 가게 50곳, 그 앞에 차를 대도 될까][q]
+배포한 세 쪽의 머리글입니다.
+
+| 주소 | `<title>` | `description` | `og:image` |
+|---|---|---|---|
+| [`/e/오구반점-seoul-jung/`][a] | 오구반점 앞에 차를 세우면: 과태료 8만 원 구역 | 서울 중구 을지로동 오구반점(중식). AI 6곳 중 6곳이 … | `/og/e-오구반점-seoul-jung.png` |
+| [`/q/places-dining--seoul-seocho/`][q] | “서초 맛집 추천해 줘”에 AI가 추천한 가게 50곳, 그 앞에 차를 대도 될까 | AI 6곳이 “서초 맛집 추천해 줘”라는 질문에 추천한 … | `/og/q-places-dining--seoul-seocho.png` |
+| [`/r/seoul-jung/`][r] | 서울 중구에서 AI가 추천한 가게 186곳, 그 앞에 차를 대도 될까 | 서울 중구 맛집·카페 질문에 AI가 추천한 가게 186곳 … | `/og/r-seoul-jung.png` |
 
 ## 수 옆의 GenRank.com 링크
 
@@ -115,5 +116,6 @@ stale: (week: string) => `GenRank.com의 새 측정을 아직 받지 못했어�
 [c]: https://mscho199927-beep.github.io/ddakji/e/공린미방-yangsan/
 [d]: https://mscho199927-beep.github.io/ddakji/e/목화반점-asan/
 [q]: https://mscho199927-beep.github.io/ddakji/q/places-dining--seoul-seocho/
+[r]: https://mscho199927-beep.github.io/ddakji/r/seoul-jung/
 [nomap]: https://mscho199927-beep.github.io/ddakji/?demo=nomap
 [stale]: https://mscho199927-beep.github.io/ddakji/?demo=stale
