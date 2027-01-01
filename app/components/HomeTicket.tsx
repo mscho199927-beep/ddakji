@@ -8,6 +8,7 @@ import { DEFAULT_COND, ONE_MINUTE, type Cond } from '@/lib/fines';
 import { walkMin, type LngLat } from '@/lib/geo';
 import { lotName } from '@/lib/judge';
 import { leanOk } from '@/lib/lean';
+import { HOME } from '@/lib/look';
 import { SAY, SLOW_MS, isStale } from '@/lib/load';
 import { absolute, calendar, kakaoMap, kakaoRoute, sentPath } from '@/lib/links';
 import { getCond, getPin, getRegions, getStores, getWon, keepStore, nextVisit, winTicket } from '@/lib/local';
@@ -108,7 +109,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
   };
 
   const near = !!mine?.hood && !other && !guest, own = !!mine && !mine.hood && !other && !guest;
-  const head = (back && lotLines(alt)) || askLines(own ? `${mine!.day ? `${dayText(mine!.day, today)} 가는` : '담아 둔'} ${cur.name}` : `AI가 추천한 ${cur.name}`, v);      // 딱지를 넘기면 제목도 댈 곳의 값으로 바뀐다
+  const head = (back && lotLines(alt, v)) || askLines(own ? `${mine!.day ? `${dayText(mine!.day, today)} 가는` : '담아 둔'} ${cur.name}` : `AI가 추천한 ${cur.name}`, v);      // 딱지를 넘기면 제목도 댈 곳의 값으로 바뀐다
   return (
     <section className="tdy" aria-label={own ? '내 약속의 딱지' : near ? '우리 동네의 오늘 딱지' : '오늘의 딱지'}>
       <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
@@ -119,7 +120,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
       <div className={`map-wrap tdy-map${live ? ' live' : ''}`}>
         {drawn ? <FirstMap s={drawn} name={cur.name} won={v.won} why={v.title} onPark={() => { setParked(true); setHit(h => h + 1); }} /> : <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} />}
         {on && !fail && center && !a.loading && (
-          <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={37} lift={(tk.current?.offsetHeight ?? 134) + 8} bare
+          <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={HOME} lift={(tk.current?.offsetHeight ?? 134) + 8} bare
             arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} stand={drawn?.stand} onArrive={() => (drawn ? setPlaced(true) : setHit(h => h + 1))} onReady={() => setReady(true)} onFail={() => setFail(true)} api={x => { api.current = x; }} />
         )}
         <div className="map-ui l"><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(when, today)}</button></div>
@@ -128,9 +129,9 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
       </div>
       <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} onSlap={setSlap} /></div>
       </div>
-      <Legend curbs={drawn && !a.mapLines.length ? drawn.curbs : curbsNear(center, a.mapLines)} back={back && !!alt} />
       <div className="net-fail" role="alert" hidden={!fail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>
       <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : <HitHint slap={slap} rest="내일은 새 딱지가 붙어요" />}</p>
+      <Legend curbs={drawn && !a.mapLines.length ? drawn.curbs : curbsNear(center, a.mapLines)} back={back && !!alt} />
       <p className="old" role="status" hidden={!gone}>{SAY.gone}</p>
       {data.ai && <p className="old" role="status" hidden={!old}>{SAY.stale(data.ai.week)}</p>}
 

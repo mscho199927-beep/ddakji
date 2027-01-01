@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { fromXY, toXY, type LngLat } from '../lib/geo';
 import { C } from '../lib/look';
-import { VIEW, drawScene, type Around } from '../../tools/scene';
+import { HOME as VIEW } from '../lib/look';
+import { drawScene, type Around } from '../../tools/scene';
 
 const center: LngLat = [126.99, 37.56], at = (x: number, y: number) => fromXY(center, x, y);
 const road = (pts: [number, number][], cls = 'minor') => ({ lines: [pts], rings: [], props: { class: cls } });

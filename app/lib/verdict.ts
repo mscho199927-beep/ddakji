@@ -2,6 +2,7 @@
 import { LINE_NAME, LINE_RULE, lineAmount, type CurbKind } from './curb';
 import { ZONE_NAME, ZONE_RULE, ZONE_WHY, amount, type Cond, type ZoneKind } from './fines';
 import { lotName, type Hit } from './judge';
+import { moneyText } from './text';
 import type { Pos } from './types';
 
 export type Tone = 'fine' | 'maybe' | 'none' | 'ask' | 'wait';    // 딱지의 모양: 과태료 자리, 구역 안이면, 금지 구역 안 보임, 위치 모름, 살펴보는 중
@@ -15,14 +16,18 @@ export type Verdict = {
 const ASK: Record<Exclude<Tone, 'fine'>, string> = { maybe: '앞이 어린이 보호구역일 수 있어요', none: '앞에 금지 구역이 안 보여요', ask: '위치를 아직 찾지 못했어요', wait: '앞을 살펴보는 중이에요' };
 // 굵은 제목 글씨로 적었을 때의 너비(글자 크기의 몇 배). 360px 휴대폰의 한 줄에는 글자 크기의 12배쯤이 들어간다
 const wide = (s: string) => [...s].reduce((n, c) => n + (c === ' ' ? 0.23 : /[ㄱ-힣]/.test(c) ? 0.83 : 0.56), 0);
+// 딱지 값보다 주차장이 얼마나 싼가(원). 딱지가 안 붙는 자리이거나 요금을 모르면 0
+export const lessOf = (v: Pick<Verdict, 'tone' | 'won'>, fee: number | null) => (v.tone === 'fine' && fee !== null ? v.won * 10000 - fee : 0);
 export const wonText = (v: Pick<Verdict, 'won' | 'most'>) => `${v.most ? '최대 ' : ''}${v.won}만 원`;
-export const askLines = (name: string, v: Pick<Verdict, 'tone' | 'won' | 'most'>): [string, string] => (v.tone !== 'fine' ? [name, ASK[v.tone]] : wide(`${name} 앞에`) <= 11.9 ? [`${name} 앞에`, `차 대면 딱지 ${wonText(v)}`] : [name, `앞에 차 대면 딱지 ${wonText(v)}`]);
-// 딱지를 넘기면 제목도 바뀐다: "영남 주차장에 대면 / 2시간에 3,840원". 이름이 길면 "가까운 주차장"으로 줄여 두 줄을 지킨다
-export function lotLines(alt: { lot: { n: string; fee: number | null }; open: boolean | null } | null): [string, string] | null {
+export const askLines = (name: string, v: Pick<Verdict, 'tone' | 'won' | 'most'>): [string, string] => (v.tone !== 'fine' ? [name, ASK[v.tone]] : wide(`${name} 앞에`) <= 12.05 ? [`${name} 앞에`, `차 대면 딱지 ${wonText(v)}`] : [name, `앞에 차 대면 딱지 ${wonText(v)}`]);
+// 친구가 보낸 딱지를 열었을 때의 제목: "친구가 화곡영양족발 앞 / 딱지를 보냈어요"
+export const sentLines = (name: string): [string, string] => (wide(`친구가 ${name} 앞`) <= 12.05 ? [`친구가 ${name} 앞`, '딱지를 보냈어요'] : [name, '앞 딱지를 친구가 보냈어요']);
+// 딱지를 넘기면 제목도 바뀐다: "영남 주차장에 대면 / 7만 6,160원 덜 내요". 값과 이름은 딱지에 적혀 있으니 제목에는 얼마나 덜 내는지를 적는다. 이름이 길면 "가까운 주차장"으로 줄여 두 줄을 지킨다
+export function lotLines(alt: { lot: { n: string; fee: number | null }; open: boolean | null } | null, v: Pick<Verdict, 'tone' | 'won'>): [string, string] | null {
   if (!alt) return null;
-  const full = lotName(alt.lot.n), name = wide(`${full}에 대면`) <= 11.9 ? full : '가까운 주차장', fee = alt.lot.fee;
+  const full = lotName(alt.lot.n), name = wide(`${full}에 대면`) <= 12.05 ? full : '가까운 주차장', fee = alt.lot.fee, less = lessOf(v, fee);
   if (alt.open === false) return [`${name}은`, '그 시간에 문을 닫아요'];
-  return [`${name}에 대면`, fee === null ? '딱지가 안 붙어요' : fee === 0 ? '2시간에 0원' : `2시간에 ${fee.toLocaleString()}원`];
+  return [`${name}에 대면`, fee === null ? '딱지가 안 붙어요' : less > 0 ? `${moneyText(less)} 덜 내요` : fee === 0 ? '2시간에 0원' : `2시간에 ${fee.toLocaleString()}원`];
 }
 export type Facts = {
   known: boolean; wait: boolean; pos: Pos | null; hit: Hit | null;

@@ -6,14 +6,14 @@
 // 첫 화면과 받은 딱지(/e/…/?sent=1)가 함께 쓴다. 모양과 움직임은 public/phone.css 에 있다.
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { walkMin } from '@/lib/geo';
-import { lotName, lotShort, type Lot } from '@/lib/judge';
+import { lotShort, type Lot } from '@/lib/judge';
 import { knock } from '@/lib/knock';
 import { SAY } from '@/lib/load';
 import { SLAP, weightOf } from '@/lib/slap';
-import { moneyText } from '@/lib/text';
 import { useSlap, type SlapState } from '@/lib/useSlap';
 import type { Verdict } from '@/lib/verdict';
 import { hoursText, type When } from '@/lib/when';
+import { ICONS } from './icons';
 import { whyIcon } from './MiniMap';
 
 export type Alt = { lot: Lot & { d: number }; open: boolean | null; text: string } | null;
@@ -26,7 +26,7 @@ type Props = {
   onFlip: (power?: number) => void;                                                       // power: 친 빠르기(m/s). 눌러서 넘겼으면 없다
   hit?: number; noLot?: boolean;
   press?: RefObject<(() => void) | null>;                                                 // 딱지가 화면 밖으로 지나갔을 때 아래의 큰 단추로도 넘길 수 있게 내어 준다
-  below?: boolean;                                                                        // 넘기는 큰 단추가 화면 아래에 따로 있는가(받은 딱지). 그러면 딱지 안의 단추는 뺀다
+  memo?: string;                                                                          // 받은 딱지에 적는 약속 시간. 받은 딱지는 넘기는 큰 단추가 화면 아래에 따로 있어, 딱지 안의 단추 자리에 이것을 적는다
   onSlap?: (s: Slap) => void;                                                             // 휴대폰이 움직임을 읽는지 알린다. 딱지 아래의 한 줄이 받아 적는다
 };
 export type Slap = { state: SlapState; ask: () => void };
@@ -40,14 +40,14 @@ export function HitHint({ slap, rest }: { slap: Slap | null; rest: string }) {
   return <>넘기면 댈 곳이 나와요.{' '}{slap?.state === 'on' ? say : slap?.state === 'ask' ? <button className="tk-ask" onClick={slap.ask}>{say}</button> : rest}</>;
 }
 
-export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, press, below, onSlap }: Props) {
+export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, press, memo, onSlap }: Props) {
   const [fly, setFly] = useState<Fly | null>(null), [tell, setTell] = useState(''), [seen, setSeen] = useState(true), [turned, setTurned] = useState(false);
   const box = useRef<HTMLDivElement>(null), loose = useRef(false);
   const hours = alt && when ? hoursText(alt, when) : '';
-  // 넘긴 면: 값을 알면 2시간 요금과 앞면보다 덜 내는 돈을, 모르면 주차장 이름을 크게 적는다
-  //   앞면과 높이가 같게 두 줄만 적는다: 주차장 이름(길면 끝을 줄인다)과 걷는 시간, 여는 시간
-  const fee = alt && alt.open !== false ? alt.lot.fee : null, less = v.tone === 'fine' && fee !== null ? v.won * 10000 - fee : 0, walk = alt ? `걸어서 ${walkMin(alt.lot.d)}분` : '';
-  const first = !alt ? (noLot ? SAY.noLotData : SAY.noLot) : less > 0 ? <LotWalk name={lotShort(alt.lot.n)} walk={walk} /> : fee !== null ? walk : alt.open === false ? '' : feeText(null);
+  // 넘긴 면: 떼는 조각에는 2시간 요금, 본문에는 주차장 이름과 걷는 시간, 여는 시간. 얼마나 덜 내는지는 화면의 제목이 말한다
+  //   앞면과 높이가 같게 이름은 한 줄(길면 끝을 줄인다), 설명은 두 줄만 적는다
+  const fee = alt && alt.open !== false ? alt.lot.fee : null, walk = alt ? `걸어서 ${walkMin(alt.lot.d)}분` : '';
+  const first = !alt ? (noLot ? SAY.noLotData : SAY.noLot) : fee !== null ? walk : alt.open === false ? '' : feeText(null);
   const air = fly?.hit === hit ? fly : null;                                              // 차가 새로 와서 딱지를 찍으면 앞의 움직임은 잊는다
 
   useEffect(() => {
@@ -81,15 +81,15 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
           <div className="tk-body">
             <h2>{icon && <i className="tk-why"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} /></i>}{v.title}</h2>
             <p>{nb(v.rule)}{v.note && <><br />{nb(v.note).split('·표지').flatMap((t, i) => (i ? [<i key={i} className="wide">·표지</i>, t] : [t]))}</>}</p>
-            {(!below || tell) && <div className="tk-foot">{!below && turn('딱지 넘기기', !back)}{tell && <small>{tell}</small>}</div>}
+            <div className="tk-foot">{memo ? <span className="tk-memo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS.clock }} />{memo}</span> : turn('딱지 넘기기', !back)}{tell && <small>{tell}</small>}</div>
           </div>
         </section>
         {(turned || back) && <section className="tk-face tk-back" aria-hidden={!back} aria-label="넘긴 딱지">
           {paper}{tear}
           <p className="tk-stub">{fee !== null ? <><small>2시간에</small><b className={fee >= 10000 ? 'tk-fee long' : 'tk-fee'}>{fee.toLocaleString()}<i>원</i></b></> : <><b className="tk-p">P</b>{walk && <small>{walk}</small>}</>}</p>
           <div className="tk-body">
-            <h2>{!alt ? '가까운 주차장 자료가 없어요' : less > 0 ? `${moneyText(less)} 덜 내요` : lotName(alt.lot.n)}</h2>
-            <p>{first}{first && hours && typeof first === 'string' && <br />}{hours}</p>
+            <h2><span className="one">{alt ? lotShort(alt.lot.n) : '가까운 주차장 자료가 없어요'}</span></h2>
+            <p>{first}{first && hours && <br />}{hours}</p>
             <div className="tk-foot">{turn('앞면 보기', back)}{tell && <small>{tell}</small>}</div>
           </div>
         </section>}

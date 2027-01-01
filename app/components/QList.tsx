@@ -20,17 +20,17 @@ export default function QList({ q, leaves, place }: { q: QPage; leaves: { slug: 
     <>
       <h1 className="h-ask">{place}에서<br />AI가 추천한 {LEAF_NAME[q.leaf] ?? q.leaf} {q.stores.length}곳</h1>
       <p className="sub key">{LIST_KEY}</p>
-      <ListSource question={q} week={q.week} />
+      <ListSource question={q} week={q.week} label="최근 4주 추천 수" />
       {leaves.length > 1 && (
         <nav className="pills scroll gap" aria-label="업종">
           {leaves.map(l => <Link key={l.slug} className="pill" href={qPath(l.slug)} replace scroll={false} aria-current={l.slug === q.slug ? 'true' : undefined}>{LEAF_NAME[l.leaf] ?? l.leaf}</Link>)}
         </nav>
       )}
       <div className="sorts">
-        {found.some(s => s.lot) && <span role="group" aria-label="늘어놓는 차례"><button aria-pressed={!cheap} onClick={() => setCheap(false)}>AI가 말한 순</button><button aria-pressed={cheap} onClick={() => setCheap(true)}>주차장 싼 순</button></span>}
+        {found.some(s => s.lot) && <span role="group" aria-label="늘어놓는 차례"><button aria-pressed={!cheap} onClick={() => setCheap(false)}>AI가 많이 말한 순</button><button aria-pressed={cheap} onClick={() => setCheap(true)}>주차장 싼 순</button></span>}
         {free.length > 0 && free.length < found.length && <button className="tick" aria-pressed={clear} onClick={() => setClear(v => !v)}><i><Icon name="check" size={14} /></i>‘없음’만 보기</button>}
       </div>
-      <ul className="rows">{rows.map(s => <StoreRow key={s.slug} s={s} sub={s.where.split(' ').at(-1)} />)}</ul>
+      <ul className="rows">{rows.map(s => <StoreRow key={s.slug} s={s} sub={s.where.split(' ').at(-1)} often />)}</ul>
       {lost.length > 0 && !clear && (
         <details className="fold" open={!found.length}>
           <summary className="fold-head"><span><b>위치를 아직 못 찾은 가게 {lost.length}곳</b><small>누르면 지도에서 자리를 골라 값을 볼 수 있어요</small></span><Icon name="down" size={20} /></summary>

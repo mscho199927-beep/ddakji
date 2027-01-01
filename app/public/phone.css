@@ -180,11 +180,11 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .tk-foot small { color: var(--sub); font-size: 12px; white-space: nowrap; }
 .wide { font-style: normal; }
 .pair { display: flex; white-space: nowrap; } /* 주차장 이름과 걷는 시간. 이름이 길면 이름의 끝만 줄인다 */
-.pair .one { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.one { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pair span + span { flex: none; white-space: pre; }
 .tk-turn { display: inline-flex; align-items: center; min-height: 44px; margin: -4px 0; }
 .tk-turn span { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border: 1.6px solid var(--ink); border-radius: 99px; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.got .tk-front .tk-body { justify-content: center; } /* 받은 딱지에서는 넘기기가 첫째 할 일이라 아래의 큰 단추로 둔다 */
+.tk-memo { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; } /* 받은 딱지에 적힌 약속 시간. 넘기기는 아래의 큰 단추로 한다 */
 
 /* 원본 링크는 한 줄에 하나씩. 날짜는 끊지 않는다 */
 .tdy-src, .wk-src, .sum-src { color: var(--dim); font-size: 12px; }
@@ -198,13 +198,13 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .tdy-do [hidden] { display: none; }
 .got-do { margin-top: 0; }
 .act { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 56px; border-radius: 16px; background: var(--fill); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.tdy-next { margin-top: 8px; color: var(--sub); font-size: 14px; }
+.tdy-next { margin-top: 12px; color: var(--sub); font-size: 14px; }
 .tdy-next a, .tdy-next button { font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .tk-ask { min-height: 44px; margin: -12px 0; }
 /* 지도의 색이 무엇인지 한 줄로 */
-.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; color: var(--dim); font-size: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; color: var(--dim); font-size: 12px; }
 .legend span { display: inline-flex; align-items: center; gap: 4px; }
-.page-home .legend { max-height: clamp(0px, (100svh - 656px) * 99, 60px); margin-top: 0; padding-top: 12px; overflow: hidden; } /* 아주 낮은 화면에서는 색 풀이를 빼고 보내기 단추까지 보인다 */
+.page-home .legend { max-height: clamp(0px, (100svh - 656px) * 99, 60px); margin-top: 0; padding-top: 8px; overflow: hidden; } /* 아주 낮은 화면에서는 색 풀이를 빼고 보내기 단추까지 보인다 */
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 .dot.z { background: var(--zone); }
 .dot.p { background: var(--turned); border: 1.6px solid var(--lot); }
@@ -235,7 +235,7 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .won .from { margin-top: 4px; }
 .won .tk-body .from { font-size: 12px; }
 .won .from a { position: relative; display: inline-block; min-height: 24px; text-decoration: underline; text-underline-offset: 2px; }
-.won .day { position: absolute; top: 12px; right: 16px; color: var(--ink); font-size: 12px; }
+.won .day { position: absolute; top: 16px; right: 16px; color: var(--ink); font-size: 12px; }
 .won .tk-stub s { font-size: 12px; font-weight: 600; }
 .won .tk-stub b { font-size: 20px; line-height: 1.3; }
 .won .tk-stub i { font-size: 12px; font-style: normal; translate: none; }

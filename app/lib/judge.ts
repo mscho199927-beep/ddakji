@@ -61,8 +61,8 @@ export function band(gap: number, pos: Pos): string {
 }
 
 export const lotName = (n: string) => (/주차/.test(n) ? n : `${n} 주차장`);
-// 좁은 자리에 적는 이름: 열두 자가 넘으면 "공영주차장" 같은 꼬리를 뗀다(곁에 P나 걷는 시간이 있어 주차장인 줄 안다)
-export const lotShort = (n: string) => { const full = lotName(n); return [...full].length > 12 ? full.replace(/\s*(공영|민영|노외|노상|부설|환승|공용)?\s*주차장$/, '') || full : full; };
+// 좁은 자리에 적는 이름: 열두 자가 넘으면 "공영주차장"을 "주차장"으로 줄이고, 그래도 길면 꼬리를 뗀다(곁에 P나 걷는 시간이 있어 주차장인 줄 안다)
+export const lotShort = (n: string) => { const full = lotName(n); if ([...full].length <= 12) return full; const t = full.replace(/\s*(공영|민영|노외|노상|부설|환승|공용)?\s*주차장$/, ''), lot = `${t} 주차장`; return !t ? full : [...lot].length <= 15 ? lot : t; };
 
 // 가까운 주차장. 가까운 순으로 n곳.
 export function lotsNear(p: LngLat, lots: Lot[], within = LOT_RADIUS, n = 5) {

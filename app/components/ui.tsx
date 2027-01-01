@@ -1,8 +1,9 @@
 // 여러 화면이 함께 쓰는 작은 조각들: 아이콘, 로고, 딱지 표식, 출처 줄, 가게 한 줄.
 import Link from 'next/link';
-import { LINE_NAME, LINE_RULE, lineAmount, type CurbKind, type CurbLine } from '@/lib/curb';
+import { LINE_NAME, LINE_RULE, curbFar, lineAmount, type CurbKind, type CurbLine } from '@/lib/curb';
 import type { ZoneKind } from '@/lib/fines';
-import { meters, type LngLat } from '@/lib/geo';
+import type { LngLat } from '@/lib/geo';
+import { NEARBY } from '@/lib/look';
 import { GENRANK, GENRANK_REGIONS, genrankEntity, genrankPlace, genrankQuestion, genrankRegional, storePath } from '@/lib/links';
 import type { StoreLine } from '@/lib/site';
 import { ICONS, type IconName } from './icons';
@@ -86,7 +87,7 @@ export function SourceLine({ entity, question, place, regions, week, note }: { e
 }
 
 // 지도의 색이 무엇인지 한 줄로. 처음 보이는 범위에 있는 것만 적는다
-export const curbsNear = (center: LngLat | null, lines: CurbLine[]) => (center ? [...new Set(lines.filter(l => l.pts.some(p => meters(center, p) < 60)).map(l => l.k))] : []);
+export const curbsNear = (center: LngLat | null, lines: CurbLine[]) => (center ? [...new Set(lines.filter(l => curbFar(center, l) < NEARBY).map(l => l.k))] : []);
 export function Legend({ curbs, lot, back, school }: { curbs: CurbKind[]; lot?: boolean; back?: boolean; school?: boolean }) {
   return (
     <p className="legend">
@@ -105,7 +106,8 @@ export const LIST_KEY = '딱지는 가게 앞 과태료, P는 가까운 주차�
 // 가게 한 줄. 앞머리의 딱지가 그 가게 둘레의 값이다. plain: 위치를 못 찾은 가게끼리 모은 목록에서는 딱지를 뺀다
 // 줄 끝에는 가게마다 다른 값, 곧 가까운 주차장의 2시간 요금과 걷는 시간을 크게 적는다. 자료가 없으면 없다고 적는다
 // 줄 어디를 눌러도 가게로 가고, 추천 수만은 그 수가 나온 GenRank.com의 가게 페이지로 간다
-export function StoreRow({ s, sub, plain }: { s: StoreLine; sub?: string; plain?: boolean }) {
+// often: 목록이 '많이 말한 순'이면 그 차례의 까닭인 4주 동안의 횟수까지 적는다
+export function StoreRow({ s, sub, plain, often }: { s: StoreLine; sub?: string; plain?: boolean; often?: boolean }) {
   const lot = s.lot;
   return (
     <li className="row">
@@ -113,7 +115,7 @@ export function StoreRow({ s, sub, plain }: { s: StoreLine; sub?: string; plain?
         {!plain && <Ticket door={s.door} maybe={s.kind === 'school'} curb={s.curb} />}
         <span className="row-text">
           <Link href={storePath(s)} className="row-go"><b>{s.name}</b></Link>
-          <small>{(sub ?? s.where) && `${sub ?? s.where} · `}<a href={genrankEntity(s.slug)} target="_blank" rel="noopener" title={`GenRank.com에서 ${s.name} 보기`}>AI {s.ai}곳 추천</a></small>
+          <small>{(sub ?? s.where) && `${sub ?? s.where} · `}<a href={genrankEntity(s.slug)} target="_blank" rel="noopener" title={`GenRank.com에서 ${s.name} 보기`}>AI {s.ai}곳{often ? `이 ${s.m4}번` : ''} 추천</a></small>
         </span>
         {lot ? <span className="row-end"><b><i>P</i>{lot[1] === null ? '요금 확인' : lot[1] ? `${lot[1].toLocaleString()}원` : '무료'}</b><small>걸어서 {lot[0]}분</small></span>
           : lot === null ? <span className="row-end none"><b><i>P</i>자료 없음</b></span> : <Icon name="right" size={18} />}

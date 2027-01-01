@@ -92,8 +92,8 @@ const go = () => page.locator('.tdy-do').innerText(), hides = await page.locator
 await page.locator('.tk-front .tk-turn').click(); await page.waitForTimeout(900);
 check('[딱지 넘기기]를 눌러 넘기기', await page.locator('.tk.back').count() === 1 && await page.locator('.tk-back[aria-hidden="false"]').count() === 1);
 const turned = await text('.tk-back'), fee = one.lots.map(l => l.fee).filter(f => f !== null && turned.includes(`${f.toLocaleString()}원`));
-check('넘기기 전에는 얼마로 바뀌는지 안 보이고, 넘기면 2시간 요금과 덜 내는 돈, [여기로 길찾기]가 나오기', hides && fee.length > 0 && /덜 내요/.test(turned) && /딱지 보내기[\s\S]*여기로 길찾기/.test(await go()));
-check('넘기면 제목도 댈 곳의 값으로 바뀌기', /에 대면\n/.test(await text('.tdy-h')) && fee.some(f => turned.includes(`${f.toLocaleString()}원`)) && /(원|안 붙어요)$/.test((await text('.tdy-h')).trim()));
+check('넘기기 전에는 얼마로 바뀌는지 안 보이고, 넘기면 2시간 요금과 걷는 시간, [여기로 길찾기]가 나오기', hides && fee.length > 0 && /걸어서 \d+분/.test(turned) && /딱지 보내기[\s\S]*여기로 길찾기/.test(await go()));
+check('넘기면 제목도 댈 곳과 덜 내는 돈으로 바뀌기', /에 대면\n.*원 덜 내요$/.test((await text('.tdy-h')).trim()));
 check('넘기면 내 딱지가 되고 오른쪽 위에 모은 장수가 나오기', (await text('.tdy-next')).trim() === '내 딱지가 됐어요 · 모두 1장' && (await text('.top .mine')).trim() === '내 딱지 1장');
 await page.locator('.tdy-map .chip').first().click(); await page.waitForTimeout(400);
 await page.locator('.low-quick .pill').nth(2).click(); await page.waitForTimeout(300);

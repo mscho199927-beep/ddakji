@@ -349,9 +349,36 @@ export function curbStrips(roads: Road[], z: XY, half: number, reach = 40): Stri
   const W = widthOf(road), w = stripWidth(W), lat = curbOffset(W), only = curbSide(road);
   return (only ? [only] : [1, -1]).map(sgn => ({ line: offsetLine(mid, sgn * lat), half: w / 2, poly: ribbon(mid, w / 2, sgn * lat) }));
 }
+// 차를 세워 보일 자리: 띠의 가운데 절반에서 원점(가게)에 가장 가까운 점. 띠의 끝에 걸치지 않아 차가 금지 구역 안에 있는 것이 보인다
+export function bestOn(strips: Strip[]): XY | null {
+  let best: XY | null = null, far = Infinity;
+  for (const s of strips) {
+    const L = pathLength(s.line), part = cut(s.line, L * 0.25, L * 0.75);
+    for (let i = 1; i < part.length; i++) { const m = project([0, 0], part[i - 1], part[i]); if (m.d < far) { far = m.d; best = m.q; } }
+  }
+  return best;
+}
 // 그 자리에 세운 차가 띠에 걸리는가
 export function onBand(b: Band, p: XY, tol = 0.9) {
   return b.strips.some(s => distToLine(p, s.line) <= s.half + tol);
+}
+
+// 가운데에서 r 안에 드는 도막만 남긴다. 선이 나갔다가 다시 들어오면 도막이 여럿이다
+export function within(line: XY[], r: number, [cx, cy]: XY = [0, 0]): XY[][] {
+  const out: XY[][] = []; let now: XY[] = [];
+  const end = () => { if (now.length > 1) out.push(now); now = []; };
+  for (let i = 1; i < line.length; i++) {
+    const [x1, y1] = line[i - 1], [x2, y2] = line[i], dx = x2 - x1, dy = y2 - y1, a = dx * dx + dy * dy; if (!a) continue;
+    const b = (x1 - cx) * dx + (y1 - cy) * dy, c = (x1 - cx) ** 2 + (y1 - cy) ** 2 - r * r, q = b * b - a * c;
+    const t0 = q > 0 ? Math.max(0, (-b - Math.sqrt(q)) / a) : 1, t1 = q > 0 ? Math.min(1, (-b + Math.sqrt(q)) / a) : 0;
+    if (t1 <= t0) { end(); continue; }
+    if (t0 > 0) end();
+    if (!now.length) now.push([x1 + dx * t0, y1 + dy * t0]);
+    now.push([x1 + dx * t1, y1 + dy * t1]);
+    if (t1 < 1) end();
+  }
+  end();
+  return out.filter(p => pathLength(p) >= 5);                              // 토막으로 보이는 짧은 것은 뺀다
 }
 
 // 그 선이 그려진 길 위나 길가에 있는가. 지도에 길이 없는 땅(단지 안, 새로 난 길)의 황색선은 빈 땅을 가로지르는 줄로 보여 그리지 않는다

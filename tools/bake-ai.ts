@@ -157,7 +157,7 @@ for (const q of qs) {
   qPages[q.slug] = {
     slug: q.slug, text: q.text, leaf: q.leaf, region: { slug: q.region, name: regionName.get(q.region) ?? q.region }, week, from4: q.from4,
     models: q.models, answers: q.answers, park: q.answers.filter(a => a.park).length,
-    stores: q.stores.map(s => ({ ...line(stores.get(s.slug)!), ai: s.by.length, models: s.by.map(b => b.model) })),
+    stores: q.stores.map(s => ({ ...line(stores.get(s.slug)!), ai: s.by.length, m4: s.m4, models: s.by.map(b => b.model) })),
   };
 }
 const regionPages: RegionPage[] = meta.regions.map(r => {
