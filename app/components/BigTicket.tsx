@@ -66,7 +66,7 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
           <div className="tk-body">
             <h2>{v.title}</h2>
             <p>{nb(v.rule)}{v.note && <><br />{nb(v.note)}</>}</p>
-            <div className="tk-foot">{turn('딱지 넘기기', !back)}{tell ? <small>{tell}</small> : slap.state !== 'no' && <small className="by-touch hint">허공에 탁 쳐도 돼요</small>}</div>
+            <div className="tk-foot">{turn('딱지 넘기기', !back)}{tell ? <small>{tell}</small> : (slap.state === 'on' || slap.state === 'ask') && <small className="by-touch hint">허공에 탁 쳐도 돼요</small>}</div>
           </div>
         </section>
         {(turned || back) && <section className="tk-face tk-back" aria-hidden={!back} aria-label="넘긴 딱지">

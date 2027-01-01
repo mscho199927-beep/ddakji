@@ -7,7 +7,7 @@ import { replyText, ticketText } from '@/lib/send';
 import type { StorePage } from '@/lib/site';
 import { verdict } from '@/lib/verdict';
 import { searchAreas } from '@/lib/search';
-import { pickFront } from '../../tools/front';
+import { pickFront, pickHoods } from '../../tools/front';
 import { bandGap } from '../../tools/road-check';
 
 const facts = { known: true, wait: false, pos: 'building' as const, hit: null, line: 0 as const, missing: [], cond: DEFAULT_COND };
@@ -29,7 +29,7 @@ describe('딱지에 적는 말', () => {
   });
   it('보내는 글은 때와 가게, 값을 말하고 얼마로 바뀌는지는 넘겨야 안다고 한다', () => {
     const v = verdict({ ...facts, hit: hit('hydrant') });
-    expect(ticketText({ name: '오구반점', v, when: '내일 저녁 7시' })).toBe('내일 저녁 7시 오구반점, 앞에 대면 딱지 8만 원이래. 탁 쳐서 넘기면 값이 바뀐대.');
+    expect(ticketText({ name: '오구반점', v, when: '내일 저녁 7시' })).toBe('내일 저녁 7시 오구반점, 앞에 차 대면 딱지 8만 원이래. 탁 쳐서 넘기면 값이 바뀐대.');
     expect(ticketText({ name: '오구반점', v: verdict(facts), when: '내일 저녁 7시' })).not.toContain('만 원');
     expect(replyText('청계2(북2) 주차장')).toBe('딱지 넘겼어. 청계2(북2) 주차장에 댈게.');
   });
@@ -82,6 +82,23 @@ describe('첫 화면에 먼저 나오는 가게', () => {
     expect(pickFront(all, '2027-01-05', {}, new Set(all.map(s => s.slug))).slug).toBe(a.slug);
   });
   it('구역이 건물에서 먼 가게는 앞이라고 하지 않는다', () => { expect(pickFront([page(1, { door: { amount: 8, kind: 'hydrant', gap: 25 } }), page(2)], '2027-01-05', {}).slug).toBe('s2'); });
+});
+
+describe('동네마다의 오늘 딱지', () => {
+  const page = (i: number, region: string, over: Partial<StorePage> = {}): StorePage => ({
+    slug: `${region}-${i}`, name: `가게${i}`, region: { slug: region, name: region }, leaf: 'places-dining', where: region, place: { how: 'name', lng: 127, lat: 37.5, sgg: 11140, dong: '', shop: '' } as StorePage['place'],
+    door: { amount: 4, kind: 'bus', gap: 6 } as StorePage['door'], ai: 6 - (i % 5), m4: 10, total: 6, page: true, lots: [], qs: [], ...over,
+  } as unknown as StorePage);
+  const all = [...[1, 2, 3, 4].map(i => page(i, 'seoul-jung')), page(1, 'busan'), page(2, 'busan', { door: { amount: 0, kind: null } as StorePage['door'] })];
+  it('앞에 1분 단속 구역이 있는 가게만, 사흘치를 날마다 다른 가게로 적는다', () => {
+    const a = pickHoods(all, '2027-01-02', {});
+    expect(Object.keys(a.hoods)).toEqual(['busan', 'seoul-jung']);
+    expect(new Set(a.hoods['seoul-jung']).size).toBe(3);
+    expect(a.hoods['busan']).toEqual(['busan-1', 'busan-1', 'busan-1']);
+  });
+  it('어제 적어 둔 내일의 가게와 오늘 새로 구운 가게가 같다', () => {
+    expect(pickHoods(all, '2027-01-02', {}).hoods['seoul-jung'][1]).toBe(pickHoods(all, '2027-01-03', {}).hoods['seoul-jung'][0]);
+  });
 });
 
 describe('차가 설 자리', () => {

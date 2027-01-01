@@ -36,8 +36,8 @@ export default function SavedView({ week }: { week: string }) {
           </li>
         ))}
       </ul>
-      <h2 className="h-sec">지역 {regions.length > 0 && <span className="dim">{regions.length}곳</span>}</h2>
-      {ready && !regions.length && <p className="sub">지역 화면에서 ‘이 지역 저장’을 누르면 여기에 모여요.</p>}
+      <h2 className="h-sec">우리 동네 {regions.length > 0 && <span className="dim">{regions.length}곳</span>}</h2>
+      {ready && !regions.length && <p className="sub">동네를 고르면 첫 화면에 날마다 그 동네의 새 딱지가 붙어요. <Link href="/r/"><u>동네 고르기</u></Link></p>}
       <ul className="rows">
         {regions.map(r => (
           <li className="row" key={r.slug}>

@@ -77,7 +77,7 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
 // 첫 화면 390x844: 위에서부터 무엇이 몇 px에 오는가
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage();
 await page.goto(SITE + '/', { waitUntil: 'load' }); await page.waitForTimeout(1200);
-const layout = await page.evaluate(() => [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크(가게)', '.tdy-sub + .tdy-src'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['GenRank.com 원본 링크(질문)', '.tk + .tdy-src'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['넘기면 내 딱지가 된다는 말', '.tdy-next'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
+const layout = await page.evaluate(() => [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크(가게)', '.tdy-sub + .tdy-src'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['GenRank.com 원본 링크(질문)', '.tk + .tdy-src'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['넘기면 댈 곳이 나온다는 말', '.tdy-next'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
   .map(([name, q]) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), s = getComputedStyle(el); return { name, top: Math.round(r.top + scrollY), h: Math.round(r.height), w: Math.round(r.width), font: `${parseFloat(s.fontSize)}px ${s.fontWeight}` }; }));
 const foot = layout.find(o => o.name === '[딱지 보내기]');
 if (foot.top + foot.h > 844) bad.push(`첫 화면 390px: 할 일 단추가 첫 화면 밖에 있다 (${foot.top + foot.h}px)`);
@@ -97,6 +97,11 @@ const chosen = await text('.low-sum b'); await page.keyboard.press('Escape'); aw
 check('시간을 바꾸면 딱지와 지도의 시간이 바뀌기', (await text('.tdy-map .chip')).trim() === chosen.trim());
 await page.goto(SITE + '/saved/', { waitUntil: 'load' }); await page.waitForTimeout(600);
 check('모은 딱지가 [내 딱지] 화면에 가게 이름과 함께 있기', (await text('main')).includes(one.name) && (await text('main')).includes(`모두 넘긴 과태료`));
+const hood = site.regions.find(r => r.slug === 'seoul-jung'), picks = JSON.parse(readFileSync(join(ROOT, 'app', 'out', 'data', 'today.json'), 'utf8')).hoods[hood.slug].map(x => site.stores[x].name);
+await page.goto(SITE + `/r/${hood.slug}/`, { waitUntil: 'load' }); await page.locator('.hood .pill').click(); await page.waitForTimeout(200);
+await page.goto(SITE + '/', { waitUntil: 'load' }); await page.waitForFunction(() => /의 오늘 딱지예요/.test(document.querySelector('.tdy-sub')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => undefined);
+check('동네를 고르면 첫 화면에 그 동네의 오늘 딱지가 붙기', (await text('.tdy-sub')).includes('중구의 오늘 딱지예요') && picks.includes((await text('.tdy-h')).replace(/^AI가 추천한 /, '').split(',')[0].trim()));
+await page.evaluate(() => localStorage.clear());
 await page.goto(SITE + '/?demo=nomap', { waitUntil: 'load' }); await page.waitForTimeout(900);
 check('지도를 못 받았을 때 안내와 [다시 불러오기]', (await text('.net-fail')).includes('지도를 불러오지 못했어요') && await page.locator('.net-fail .pill').isVisible() && await page.locator('.tk-front').isVisible());
 await page.goto(SITE + '/?demo=stale', { waitUntil: 'load' }); await page.waitForTimeout(600);

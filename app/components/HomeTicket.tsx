@@ -1,6 +1,6 @@
 'use client';
 // 첫 화면의 딱지. 열자마자 가게 한 곳의 답이 나온다: 차가 가게 앞 길가로 달려와 서면 딱지가 붙고, 휴대폰을 탁 내려치면 딱지가 넘어가며 차가 댈 곳으로 간다.
-// 맛집을 고른 사람이 전날 밤에 열어, 차를 가져오는 친구에게 떼어 보낸다. 약속에 담아 둔 가게가 있으면 그 가게가 먼저, 없으면 빌드 때 고른 오늘의 가게가 나온다. 글과 링크는 빌드 때 HTML에 들어가고 지도는 그 뒤에 얹는다.
+// 맛집을 고른 사람이 전날 밤에 열어, 차를 가져오는 친구에게 떼어 보낸다. 약속에 담아 둔 가게가 있으면 그 가게가 먼저, 동네를 정해 두었으면 그 동네의 오늘 딱지가, 없으면 빌드 때 고른 오늘의 가게가 나온다. 글과 링크는 빌드 때 HTML에 들어가고 지도는 그 뒤에 얹는다.
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -9,8 +9,10 @@ import { walkMin, type LngLat } from '@/lib/geo';
 import { lotName } from '@/lib/judge';
 import { SAY, SLOW_MS, isStale } from '@/lib/load';
 import { absolute, calendar, kakaoMap, kakaoRoute, sentPath } from '@/lib/links';
-import { getCond, getPin, getStores, getWon, keepStore, nextVisit, winTicket } from '@/lib/local';
+import { getCond, getPin, getRegions, getStores, getWon, keepStore, nextVisit, winTicket } from '@/lib/local';
+import { siteJson } from '@/lib/pack';
 import { sendTicket } from '@/lib/send';
+import type { Hoods } from '@/lib/site';
 import { loadAiStore, loadPath } from '@/lib/storeData';
 import { useAppoint } from '@/lib/useAppoint';
 import { useAround } from '@/lib/useAround';
@@ -25,9 +27,9 @@ import { Icon, Origin } from './ui';
 const DoorMap = dynamic(() => import('./DoorMap'), { ssr: false });
 
 export default function HomeTicket({ data, first, builtDay, weekend }: { data: StoreData; first: When; builtDay: string; weekend: Weekend }) {
-  const [mine, setMine] = useState<{ data: StoreData; day?: string } | null>(null);        // 약속에 담아 둔 가게
+  const [mine, setMine] = useState<{ data: StoreData; day?: string; hood?: string } | null>(null);        // 약속에 담아 둔 가게. hood가 있으면 그 동네의 오늘 딱지
   const [guest, setGuest] = useState<StoreData | null>(null);                             // 주소에 ?e={slug} 가 있으면 그 가게로 첫 화면을 연다
-  const [other, setOther] = useState(false);                                              // 담아 둔 가게 대신 오늘의 가게를 보고 있는가
+  const [other, setOther] = useState(false);                                              // 내 것 대신 오늘의 가게를 보고 있는가
   const { now, today, when: asked, setWhen, table } = useAppoint(first, builtDay, weekend);
   const [base, setBase] = useState<Cond>(DEFAULT_COND);
   const [pin, setPin] = useState<LngLat | null>(null);
@@ -51,9 +53,13 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
 
   useEffect(() => {
     setBase(getCond()); setMany(getWon().length);
-    const slug = new URLSearchParams(location.search).get('e'), next = slug ? null : nextVisit(getStores(), new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10));
+    const slug = new URLSearchParams(location.search).get('e'), day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), next = slug ? null : nextVisit(getStores(), day), hood = slug || next ? undefined : getRegions()[0];
     if (slug) loadAiStore(slug).then(setGuest).catch(() => undefined);
     if (next) loadPath(next.path).then(d => { if (!d) return; setMine({ data: d, day: next.day }); if (next.day) setWhen({ day: next.day, hour: next.hour ?? 19 }); }).catch(() => undefined);
+    if (hood) siteJson<Hoods>('today.json').then(t => {                                    // 사흘치 가운데 오늘 것
+      const list = t.hoods[hood.slug], one = list?.[Math.min(Math.max(Math.round((Date.parse(day) - Date.parse(t.day)) / 86400000), 0), list.length - 1)];
+      return one ? loadAiStore(one) : null;
+    }).then(d => d && setMine({ data: d, hood: hood.name })).catch(() => undefined);
     const demo = new URLSearchParams(location.search).get('demo');                         // 안 될 때의 화면을 일부러 보는 주소: ?demo=nomap, ?demo=stale
     setOld(demo === 'stale' || (!!data.ai && isStale(data.ai.week)));
     if (demo === 'nomap') { setFail(true); return; }
@@ -95,15 +101,15 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
     setSaid(!over ? '' : `${power ? `${power.toFixed(1)}m/s로 쳐서 ` : ''}${v.tone === 'fine' ? '내 딱지가 됐어요' : '넘겼어요'}`);
   };
 
-  const own = !!mine && !other && !guest;
+  const near = !!mine?.hood && !other && !guest, own = !!mine && !mine.hood && !other && !guest;
   const head: [string, string] = [
     own ? `${mine!.day ? `${dayText(mine!.day, today)} 가는` : '담아 둔'} ${cur.name},` : `AI가 추천한 ${cur.name},`,
-    v.tone === 'fine' ? `앞에 대면 딱지 ${v.won}만 원` : v.tone === 'maybe' ? '앞이 어린이 보호구역일 수 있어요' : v.tone === 'none' ? '앞에 금지 구역이 안 보여요' : v.tone === 'ask' ? '위치를 아직 찾지 못했어요' : '앞을 살펴보는 중이에요',
+    v.tone === 'fine' ? `앞에 차 대면 딱지 ${v.won}만 원` : v.tone === 'maybe' ? '앞이 어린이 보호구역일 수 있어요' : v.tone === 'none' ? '앞에 금지 구역이 안 보여요' : v.tone === 'ask' ? '위치를 아직 찾지 못했어요' : '앞을 살펴보는 중이에요',
   ];
   return (
-    <section className="tdy" aria-label={own ? '내 약속의 딱지' : '오늘의 딱지'}>
+    <section className="tdy" aria-label={own ? '내 약속의 딱지' : near ? '우리 동네의 오늘 딱지' : '오늘의 딱지'}>
       <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
-      <p className="tdy-sub">약속 전날 밤, 차 가져오는 친구에게 떼어 보내는 주차 딱지예요.{mine && <> <button onClick={() => setOther(o => !o)}>{other ? '내 약속 보기' : '오늘의 딱지 보기'}</button></>}</p>
+      <p className="tdy-sub">{near ? `${mine!.hood}의 오늘 딱지예요.` : '약속 전날 밤, 차 가져오는 친구에게 떼어 보내는 주차 딱지예요.'}{mine && <> <button onClick={() => setOther(o => !o)}>{!other ? '다른 딱지 보기' : mine.hood ? '우리 동네 딱지 보기' : '내 약속 보기'}</button></>}</p>
       {cur.ai ? <Origin of={cur.ai} part="store" /> : <p className="tdy-src">AI 추천 목록에는 없는 가게예요.</p>}
 
       <div className={`map-wrap tdy-map${ready && !fail ? ' live' : ''}`}>
@@ -116,7 +122,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
         <div className="map-ui r" hidden={!ready || fail}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name="cube" size={18} />{tilt ? '눕히기' : <><span className="by-touch">세워 보기</span><span className="by-mouse">입체로 보기</span></>}</button></div>
         <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
         <div className="net net-fail" role="alert" hidden={!fail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>
-        <p className="map-hint" hidden={!ready || fail || !hint}>지도를 누르면 차가 그리로 가고 딱지가 붙어요</p>
+        {ready && !fail && hint && <p className="map-hint">지도를 누르면 차가 그리로 가고 딱지가 붙어요</p>}
       </div>
 
       <BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} />
@@ -128,7 +134,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
         {!back ? <a className="act" href={cal.google} target="_blank" rel="noopener" onClick={e => { e.preventDefault(); setSheet(true); }}><Icon name="calendar" size={20} />약속에 담기</a>
           : <a className="act" href={alt ? kakaoRoute(lotName(alt.lot.n), alt.lot.p[0], alt.lot.p[1]) : center ? kakaoMap(cur.name, center[0], center[1]) : cur.path} target="_blank" rel="noopener"><Icon name="route" size={20} />{!alt ? '주차장 찾기' : alt.open === false ? '여기 위치 보기' : '여기로 길찾기'}</a>}
       </div>
-      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : many > 0 ? <><Link href="/saved/">내 딱지 {many}장</Link> · 내일은 새 딱지가 붙어요</> : '넘기면 내 딱지가 돼요. 내일은 새 딱지가 붙어요'}</p>
+      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : many > 0 ? <><Link href="/saved/">내 딱지 {many}장</Link> · 내일은 새 딱지가 붙어요</> : '넘기면 댈 곳이 나와요. 내일은 새 딱지가 붙어요'}</p>
       {sheet && <WhenSheet when={when} today={today} now={now} v={v} spot={[lotSay, hours].filter(Boolean).join(' · ')} cal={cal} name={cur.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
     </section>
   );

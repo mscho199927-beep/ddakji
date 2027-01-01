@@ -2,7 +2,7 @@
 // 오늘의 가게는 날마다 바뀐다. 비싼 딱지, 여러 AI가 추천한 가게, 금지 구역이 가까운 가게부터 하루에 한 곳씩 돌린다. 굽는 날의 날짜로 정하므로 같은 날에는 누가 열어도 같은 가게다.
 //   딱지를 넘기면 싼 값이 나와야 하므로, 그 시간에 여는 가장 가까운 주차장의 2시간 요금이 1만 원을 넘지 않는 가게만 돌린다. 요금을 모르는 곳도 뺀다.
 import { ONE_MINUTE, ZONE_WHY, type ZoneKind } from '../app/lib/fines';
-import type { Front, FrontRow, StorePage } from '../app/lib/site';
+import type { Front, FrontRow, Hoods, StorePage } from '../app/lib/site';
 import { addDays, lotFor, weekendKey, type Weekend } from '../app/lib/when';
 
 const GAP = 12, WALK = 400, MOST = 10000, FIRST = '2026-12-31';      // 건물에서 이만큼 안에 구역이 있어야 '앞'이라고 하고, 주차장은 이만큼 안에 있어야 한다(m). 2시간 요금의 위쪽 끝(원). 돌리기 시작한 날
@@ -12,6 +12,18 @@ const sure = (s: StorePage, gap: number) => !!s.place && !!s.door.kind && ONE_MI
 export function hourFor(s: StorePage, day: string, table: Weekend, most = Infinity): number | null {
   for (const hour of [19, 12]) { const o = lotFor(s.lots, { day: addDays(day, 1), hour }, table); if (o?.open && o.lot.d <= WALK && (most === Infinity || (o.lot.fee ?? Infinity) <= most)) return hour; }
   return null;
+}
+// 동네마다 날마다 한 곳씩: 앞에 1분 단속 구역이 있고 여는 주차장이 가까운 가게를, AI가 많이 추천한 차례로 돌린다.
+//   사흘치를 적어 두어, 하루 굽지 못해도 다음 날 새 딱지가 붙는다.
+export function pickHoods(all: StorePage[], day: string, table: Weekend, days = 3): Hoods {
+  const pools = new Map<string, StorePage[]>();
+  for (const s of all) if (s.page && s.name.length <= 12 && sure(s, 15)) pools.set(s.region.slug, [...(pools.get(s.region.slug) ?? []), s]);
+  const from = Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${FIRST}T00:00:00Z`)) / 86400000), hoods: Hoods['hoods'] = {};
+  for (const [slug, pool] of [...pools].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const open = pool.filter(s => hourFor(s, day, table) !== null), list = (open.length >= 3 ? open : pool).sort((a, b) => b.ai - a.ai || b.m4 - a.m4 || a.slug.localeCompare(b.slug));
+    hoods[slug] = Array.from({ length: days }, (_, i) => list[(((from + i) % list.length) + list.length) % list.length]!.slug);
+  }
+  return { day, hoods };
 }
 const row = (s: StorePage, say?: string): FrontRow => {
   const q = [...s.qs].sort((a, b) => b.by.length - a.by.length)[0];

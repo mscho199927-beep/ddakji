@@ -15,6 +15,7 @@ app/public/data/ai-index.json
 app/public/data/q/
 app/public/data/facts/
 app/public/data/weeks.json
+app/public/data/today.json
 app/public/data/lots-weekend.json
 app/public/data/areas.json
 app/public/og/

@@ -153,10 +153,10 @@ export default function StoreView({ data }: { data: StoreData }) {
       {sent ? (
         <header className="answer got">
           <p className="who"><b>딱지가 한 장 왔어요</b><span>{whenText(at, today)} · {data.sub}</span></p>
-          <h1 className="h-ask">{data.name},<br />{v.tone === 'fine' ? `앞에 대면 딱지 ${v.won}만 원` : '차 가져오면 여기부터 보세요'}</h1>
+          <h1 className="h-ask">{data.name},<br />{v.tone === 'fine' ? `앞에 차 대면 딱지 ${v.won}만 원` : '차 가져오면 여기부터 보세요'}</h1>
           <BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} />
           {data.ai && <Origin of={data.ai} />}
-          <p className="tdy-next" role="status">{said || (back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : '넘기면 내 딱지가 되고 값이 바뀌어요')}</p>
+          <p className="tdy-next" role="status">{said || (back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : '넘기면 댈 곳이 나오고 내 딱지가 돼요')}</p>
         </header>
       ) : (
         <header className="answer">

@@ -61,6 +61,8 @@ export type Front = {
   said: FrontRow[];                                                     // AI가 주차를 말하며 추천했는데 앞에 1분 단속 구역이 있는 가게
 };
 
+export type Hoods = { day: string; hoods: Record<string, string[]> };      // 동네마다 그날부터 사흘치의 가게(slug). 첫 화면에 동네를 정해 둔 사람에게 나온다
+
 export type SiteData = {
   week: string; weeks: string[]; tag: string; shopsAsOf: string;
   models: { id: string; name: string; provider: string }[];
@@ -73,5 +75,6 @@ export type SiteData = {
   sources: { tag: string; bakedAt: string; shops: { lines: number; stores: number; big: number; sgg: number }; covered: Record<string, number> } & Record<string, { file: string; rows: number; used: number; newest: string; oldest: string }>;
   featured: string;
   front: Front;
+  hoods: string[];                                                      // 오늘 딱지가 있는 동네. 이 동네의 화면에만 [이 동네 딱지를 날마다 받기]가 나온다
   lines?: LinesMeta | null;                                             // 길가의 황색선 자료(지금은 서울시 차선 자료). 묶음 파일이 없으면 null
 };

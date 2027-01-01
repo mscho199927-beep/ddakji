@@ -16,7 +16,7 @@ import type { Facts, QPage, RegionPage, SiteData, StoreLine, StorePage } from '.
 import { F_ADDR, F_BIG, F_CANDS, F_DASH, F_DOOR, F_PAGE, F_SCHOOL, F_SOLID, F_ZONE, KINDS, LEAF_NAME, type AiIndex, type AiRow, type Area, type Cover, type GridCell, type Places, type Regions, type WeekMeta, type WeekQ } from '../app/lib/types';
 import { bigWon } from '../app/lib/text';
 import { kst, type Weekend } from '../app/lib/when';
-import { pickFront } from './front';
+import { pickFront, pickHoods } from './front';
 import { standable } from './road-check';
 import { BAKED_SITE, PackReader, RAW, ROOT, SITE_DATA, WEEKS, arg, fmt, readJson, writeJson } from './lib';
 
@@ -191,6 +191,9 @@ for (let i = 0; i < 8; i++) {                                                   
   front = next;
 }
 
+const hoods = pickHoods(ordered, today, weekend);
+writeJson(join(SITE_DATA, 'today.json'), hoods);                                // 동네마다의 오늘 딱지
+
 const site: SiteData = {
   week, weeks, tag: BAKED_SITE.split(/[\\/]/).pop()!, shopsAsOf: regions.asOf,
   models: meta.models, leaves: leafOrder.map(l => ({ key: l, name: LEAF_NAME[l] ?? l })),
@@ -199,7 +202,7 @@ const site: SiteData = {
   weekFacts: Object.fromEntries(weeks.filter(w => existsSync(join(WEEKS, w, 'facts.json'))).map(w => [w, readJson<Facts>(join(WEEKS, w, 'facts.json'))])),
   sources: readJson<SiteData['sources']>(join(BAKED_SITE, 'meta.json')),
   featured: (ordered.find(s => s.place && s.door.amount && s.ai >= 3) ?? ordered.find(s => s.place && s.door.amount) ?? ordered[0]).slug,
-  front,
+  front, hoods: Object.keys(hoods.hoods),
   lines: existsSync(join(BAKED_SITE, 'lines.json')) ? readJson<LinesMeta>(join(BAKED_SITE, 'lines.json')) : null,
 };
 writeJson(join(RAW, 'site', 'pages.json'), site);
@@ -214,4 +217,5 @@ console.log(`- AI 넷 이상이 말한 가게 ${facts.manyCount.ai4}곳, 다섯 
 console.log(`- 정적 페이지 ${fmt(Object.keys(site.stores).length)}쪽, 질문 ${qs.length}쪽, 지역 ${regionPages.length}쪽`);
 const one = site.stores[front.slug];
 console.log(`- ${front.day} 오늘의 가게: ${one.name} (${one.where}, ${one.door.amount}만 원, AI ${one.ai}곳, 처음 시간 ${front.hour}시). 후보 ${front.pool}곳 가운데 하나. 이번 주 딱지 ${front.rows.map(r => r.name).join(', ')} / AI가 주차를 말한 보기 ${front.said.map(r => r.name).join(', ')}`);
+console.log(`- 동네마다의 오늘 딱지: 지역 ${Object.keys(hoods.hoods).length}곳 (예: ${Object.entries(hoods.hoods).slice(0, 3).map(([r, l]) => `${r} ${site.stores[l[0]!]!.name}`).join(', ')})`);
 console.log(`- 가게에서 차가 설 자리까지: ${seen.join(' → ')}`);
