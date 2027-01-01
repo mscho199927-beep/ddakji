@@ -80,8 +80,8 @@ export default function Home() {
         <h2 className="h-sec">AI는 주차를 {n(f.park)}번 말했지만<br />과태료는 {f.ban ? `${f.ban}번뿐이었어요` : '한 번도 말하지 않았어요'}</h2>
         <ul className="find-bars">
           <li><span>맛집·카페를 물어 받은 답</span><b>{n(f.answers)}편</b><i style={bar(f.answers)} /></li>
-          <li><span>주차를 말한 답</span><b>{n(f.park)}편</b><i style={bar(f.park)} /></li>
-          <li className="zero"><span>주정차 금지나 과태료를 말한 답</span><b>{n(f.ban)}편</b><i style={bar(f.ban)} /></li>
+          <li><span>그중 주차를 말한 답</span><b>{n(f.park)}편</b><i style={bar(f.park)} /></li>
+          <li className="zero"><span>그중 주정차 금지나 과태료를 말한 답</span><b>{n(f.ban)}편</b><i style={bar(f.ban)} /></li>
         </ul>
         <Sum week={d.week} />
         <details className="fold said">

@@ -70,7 +70,7 @@ return share(title, description, `/e/${encodeURIComponent(s.slug)}/`, ogStore(s)
    글자: Pretendard 하나에 여섯 크기. 42 딱지의 값, 27 제목, 20 갈래 제목, 16 이름과 단추, 14 설명, 12 출처. 굵기는 셋. 800 값과 제목, 600 누르는 것, 400 읽는 글.
    여백: 4의 배수만. 4 한 덩어리, 8 나란한 것, 12 줄 사이, 16 칸 안, 20 화면 옆, 36 다음 이야기. 딱지만 지도 위로 28 올라타서 길가에 붙은 것처럼 보인다.
    색: 흰 바탕에 검정 글자. 채운 색은 딱지 한 장뿐이고 넘기면 노랑이 초록이 된다. 빨강은 세우면 안 되는 길가, 파랑은 차.
-   누르는 칸은 44 이상, 큰 단추는 56. 그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드 격자는 쓰지 않는다. */
+   누르는 칸은 44 이상, 큰 단추는 56. 목록은 선으로 나눈 한 줄씩, 수는 막대와 글로 둔다. 그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드나 숫자 상자의 격자는 쓰지 않는다. */
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; }
 .tk-face { display: grid; grid-template-columns: var(--stub) 1fr; min-height: 134px; border: 1.6px solid var(--ink); border-radius: 16px; background: var(--ticket); }
 .tk-tear line { stroke: var(--ink); stroke-width: 1.6px; stroke-dasharray: 4 3; } /* 떼는 줄 */
@@ -87,7 +87,7 @@ return share(title, description, `/e/${encodeURIComponent(s.slug)}/`, ogStore(s)
 | 585px | [친구에게 딱지 보내기] | 238×56px | 16px 굵기 600 | 검정에 흰 글자. 화면에 하나 |
 | 682px | 내가 갈 가게는 얼마일까요? (가게나 동네를 넣는 칸) | 350×56px | 16px 굵기 600 | 연회색 `#f3f4f6` |
 
-여섯 폭(320~1280px)에서 네 화면을 재니 가로 넘침 0px, 누르는 칸 44px 이상, 대비 4.5:1 이상이고, 그러데이션·이모지·유리 효과·한쪽 색 띠·카드 격자는 0곳입니다([잰 기록](docs/phone.md)). 구글 Lighthouse 휴대폰 점수는 접근성, 권장 사항, 검색 모두 100입니다.
+여섯 폭(320~1280px)에서 네 화면을 재니 가로 넘침 0px, 누르는 칸 44px 이상, 대비 4.5:1 이상이고, 그러데이션·이모지·유리 효과·한쪽 색 띠·카드나 숫자 상자의 격자는 0곳입니다([잰 기록](docs/phone.md)). 구글 Lighthouse 휴대폰 점수는 접근성, 권장 사항, 검색 모두 100입니다.
 
 - 차가 가게 이름이나 단추를 가리면 이름과 딱지가 비켜섭니다(`app/components/DoorMap.tsx`).
 - 374px까지는 화면 옆 16px, 359px까지는 제목 24px, 430px부터는 제목 30px에 지도 300px입니다. 목록은 카드가 아니라 선으로 나눈 한 줄씩입니다.
