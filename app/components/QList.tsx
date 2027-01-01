@@ -12,7 +12,7 @@ import { LEAF_NAME } from '@/lib/types';
 import { Icon, StoreRow } from './ui';
 
 // 이름 아래에 그 값이 붙는 까닭과 동네를 적는다. 시와 구는 제목에 있다
-const why = (s: StoreLine) => [s.kind ? ZONE_NAME[s.kind] : s.curb ? LINE_NAME[s.curb] : '금지 구역 안 보임', s.where.split(' ').at(-1)].filter(Boolean).join(' · ');
+const why = (s: StoreLine) => [s.kind ? ZONE_NAME[s.kind] : s.curb ? LINE_NAME[s.curb] : '', s.where.split(' ').at(-1)].filter(Boolean).join(' · ');
 
 export default function QList({ q, leaves, place }: { q: QPage; leaves: { slug: string; leaf: string }[]; place: string }) {
   const [clear, setClear] = useState(false);

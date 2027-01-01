@@ -506,7 +506,7 @@ export default function DoorMap(props: Props) {
     const { center } = now.current, [x, y] = xy(to), bearing = map.getBearing();
     const near = map.cameraForBounds([offset(center, -view(), -view()), offset(center, view(), view())], { bearing });
     const cam = map.cameraForBounds([offset(center, Math.min(0, x) - 25, Math.min(0, y) - 25), offset(center, Math.max(0, x) + 25, Math.max(0, y) + 25)], { bearing, padding: bare ? { top: 92, bottom: 40 - lift, left: 44, right: 44 } : { top: 110, bottom: 60, left: 50, right: 70 } });
-    if (cam?.zoom !== undefined) map.easeTo({ center: cam.center, zoom: Math.min(cam.zoom, near?.zoom ?? cam.zoom) - (map.getPitch() > 20 ? 0.6 : 0), duration: reduced() ? 0 : 500 });      // 입체에서는 먼 쪽이 좁게 보여 더 물러난다
+    if (cam?.zoom !== undefined) map.easeTo({ center: cam.center, zoom: Math.min(cam.zoom, near?.zoom ?? cam.zoom) + (map.getPitch() > 20 ? 0.5 : 0), duration: reduced() ? 0 : 500 });      // 기울어진 지도에서는 셈이 넉넉하게 나와 조금 다가간다
   }
   // 바깥에서 보낸 곳으로 간다(딱지를 넘기면 그 주차장으로). 처음 달려오는 중이면 선 뒤에 떠나고, 그 둘레의 길을 아직 못 받았으면 받은 뒤에 떠난다.
   function send(p: LngLat) {
@@ -933,11 +933,11 @@ export default function DoorMap(props: Props) {
   }, [props.tilt, props.sensor]);                                                                           // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {                                                                                         // 휴대폰을 세우면 지도가 따라 더 일어선다. 딱지를 내려치는 동안은 멈춘다
     if (!props.sensor) return;
-    let target = 50, cur = st.current.map?.getPitch() ?? 0, raf = 0; const z0 = fitZoom();                  // 기울기가 오기 전에는 그냥 입체로 둔다
+    let target = 50, raf = 0; const z0 = fitZoom();                                                         // 기울기가 오기 전에는 그냥 입체로 둔다
     const onTilt = (e: DeviceOrientationEvent) => { if (e.beta !== null) target = leanPitch(e.beta); };
     const tick = () => {
-      const map = st.current.map;
-      if (map && st.current.ready && performance.now() > still.until) { cur += (target - cur) * 0.18; map.jumpTo({ ...(st.current.homed ? { zoom: z0 + closer(cur) } : {}), pitch: cur, bearing: facing() * Math.min(1, cur / 42) }); if (cur > 6 !== st.current.solid) show3d(cur > 6); }
+      const map = st.current.map, gap = target - (map?.getPitch() ?? 0);                                    // 단추나 손가락으로 지도를 옮기는 동안에는 끼어들지 않는다
+      if (map && st.current.ready && Math.abs(gap) > 0.3 && !map.isMoving() && performance.now() > still.until) { const cur = target - gap * 0.82; map.jumpTo({ ...(st.current.homed ? { zoom: z0 + closer(cur) } : {}), pitch: cur, bearing: facing() * Math.min(1, cur / 42) }); if (cur > 6 !== st.current.solid) show3d(cur > 6); }
       raf = requestAnimationFrame(tick);
     };
     window.addEventListener('deviceorientation', onTilt); raf = requestAnimationFrame(tick);
