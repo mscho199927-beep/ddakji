@@ -88,18 +88,20 @@ export function SourceLine({ entity, question, place, regions, week, note }: { e
 export const ZONE_ICON: Record<ZoneKind, IconName> = { bus: 'bus', cross: 'cross', hydrant: 'hydrant', school: 'school' };
 
 // 가게 한 줄. 앞머리의 딱지가 그 가게 둘레의 값이다. plain: 위치를 못 찾은 가게끼리 모은 목록에서는 딱지를 뺀다
-// lot: 대신 댈 가까운 주차장까지 걸어서 몇 분, 2시간 요금(원). 있으면 줄 끝에 적는다
-export function StoreRow({ s, total = 6, sub, plain, lot }: { s: StoreLine; total?: number; sub?: string; plain?: boolean; lot?: [min: number, fee: number] }) {
+// lot: 대신 댈 가까운 주차장까지 걸어서 몇 분, 2시간 요금(원, 모르면 null). 줄 끝에 적는다. null이면 자료가 없다고 적는다
+// 줄 어디를 눌러도 가게로 가고, 추천 수만은 그 수가 나온 GenRank.com의 가게 페이지로 간다
+export function StoreRow({ s, total = 6, sub, plain, lot }: { s: StoreLine; total?: number; sub?: string; plain?: boolean; lot?: [min: number, fee: number | null] | null }) {
   return (
     <li className="row">
-      <Link href={storePath(s)} className="row-main">
+      <div className="row-main">
         {!plain && <Ticket door={s.door} maybe={s.kind === 'school'} curb={s.curb} />}
         <span className="row-text">
-          <b>{s.name}</b>
-          <small>{[sub ?? s.where, sub ? `AI ${s.ai}곳 추천` : `AI ${total}곳 중 ${s.ai}곳 추천`].filter(Boolean).join(' · ')}</small>
+          <Link href={storePath(s)} className="row-go"><b>{s.name}</b></Link>
+          <small>{(sub ?? s.where) && `${sub ?? s.where} · `}<a href={genrankEntity(s.slug)} target="_blank" rel="noopener" title={`GenRank.com에서 ${s.name} 보기`}>{sub ? `AI ${s.ai}곳 추천` : `AI ${total}곳 중 ${s.ai}곳 추천`}</a></small>
         </span>
-        {lot ? <span className="row-end"><b>{lot[1] ? `${lot[1].toLocaleString()}원` : '무료'}</b><small>걸어서 {lot[0]}분</small></span> : <Icon name="right" size={18} />}
-      </Link>
+        {lot ? <span className="row-end"><b><i>P</i>{lot[1] === null ? '요금 확인' : lot[1] ? `${lot[1].toLocaleString()}원` : '무료'}</b><small>걸어서 {lot[0]}분</small></span>
+          : lot === null ? <span className="row-end none"><small>가까운 주차장<br />자료 없음</small></span> : <Icon name="right" size={18} />}
+      </div>
     </li>
   );
 }

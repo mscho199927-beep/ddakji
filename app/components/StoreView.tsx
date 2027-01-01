@@ -149,7 +149,7 @@ export default function StoreView({ data }: { data: StoreData }) {
     <main className="page page-store">
       <div className="top">
         {sent ? <Logo /> : <Back />}
-        <button className="mine" onClick={save} aria-pressed={saved}><Icon name={saved ? 'check' : 'bookmark'} size={20} />{saved ? '담아 뒀어요' : '가게 담기'}</button>
+        <button className="mine" onClick={save} aria-pressed={saved}><Icon name={saved ? 'check' : 'bookmark'} size={20} />{saved ? '저장했어요' : '가게 저장'}</button>
       </div>
       {stale && data.ai && <div className="box"><p>{SAY.stale(data.ai.week)}</p><button className="pill" onClick={() => location.reload()}>{SAY.again}</button></div>}
 
@@ -192,7 +192,7 @@ export default function StoreView({ data }: { data: StoreData }) {
           <div ref={tk}><BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} /></div>
         </div>
         <p className="tdy-next" role="status">{said || (!sent ? '넘기면 댈 곳이 나와요' : back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : '넘기면 댈 곳이 나오고 내 딱지가 돼요')}</p>
-        <p className="legend"><span><i className="dot z" />빨간 띠는 1분만 세워도 신고되는 길가</span>{mapLines.length > 0 && <span><i className="dot y" />노란 선은 주정차 금지(점선은 주차 금지)</span>}<span><i className="dot p" />초록은 주차장</span>{zones.some(z => z.k === 'school') && <span><i className="dot s" />점선 안은 어린이 보호구역 근처</span>}{!mapFail && <span>지도를 누르면 차가 그리로 가요</span>}</p>
+        <p className="legend"><span><i className="dot z" />빨간 띠는 1분만 세워도 신고되는 길가</span>{mapLines.length > 0 && <><span><i className="dot y" />노란 선은 주정차 금지</span><span><i className="dot y dash" />점선은 주차 금지</span></>}<span><i className="dot p" />초록은 주차장</span>{zones.some(z => z.k === 'school') && <span><i className="dot s" />점선 안은 어린이 보호구역 근처</span>}{!mapFail && <span>지도를 누르면 차가 그리로 가요</span>}</p>
         <p className="sr" aria-live="polite">{carSay}</p>
 
         {data.big && !pin && <button className="nudge" onClick={startPin}><span><b>가게가 많은 큰 건물이에요</b><small>문 자리를 찍으면 더 정확해져요</small></span><Icon name="right" size={18} /></button>}

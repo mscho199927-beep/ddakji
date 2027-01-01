@@ -9,7 +9,7 @@
 @media (max-width: 374px) { :root { --pad: 16px; --stub: 96px; } } /* 360px 휴대폰 */
 @media (max-width: 359px) { :root { --title: 24px; --map: 220px; --stub: 88px; } } /* 좁은 휴대폰 */
 @media (min-width: 430px) { :root { --title: 30px; --map: 272px; --stub: 112px; } } /* 큰 휴대폰 */
-:root { --sub: #4a4e57; --dim: #6b7078; --edge: #b3b7be; --line: #eceef1; --fill: #f3f4f6; --maybe: #fff3ac; --curb: #e5a900; }
+:root { --sub: #4a4e57; --dim: #6b7078; --edge: #b3b7be; --line: #eceef1; --fill: #f3f4f6; --maybe: #fff3ac; --curb: #e5a900; --hole: #f5f6f8; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -134,7 +134,7 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 @keyframes tk-dust { 0% { opacity: 0.8; transform: scale(0.86, 0.4); } 100% { opacity: 0; transform: scale(1.13, 1.7); } }
 .tk-face { grid-area: 1 / 1; position: relative; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .tk-face::before, .tk-face::after { content: ''; position: absolute; left: calc(var(--stub) - 10px); width: 19px; height: 19px; border: 1.6px solid var(--ink); border-radius: 50%; background: #fff; }
-.tdy .tk-face::before, .tdy .tk-face::after { background: var(--line); }
+.tk .tk-face::before, .tk .tk-face::after { background: var(--hole); } /* 지도의 흰 길과 회색 땅 사이의 색이라 구멍처럼 보인다 */
 .tk-tear { position: absolute; left: calc(var(--stub) - 1.5px); top: 9px; width: 2px; height: calc(100% - 18px); }      /* 아이폰 사파리는 한쪽에만 두른 점선 테두리를 그리지 않아 선으로 긋는다 */
 .tk-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .tk-stub small { font-size: 12px; font-weight: 600; }
@@ -180,6 +180,7 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .wk-sum { margin-top: 4px; font-size: 42px; font-weight: 800; line-height: 1.3; letter-spacing: -0.045em; }
 .wk-sum small { display: block; color: var(--sub); font-size: 14px; font-weight: 600; letter-spacing: -0.02em; }
 .won-sum { margin-top: 16px; }
+.won + .tdy-src { margin: 12px 0 4px; }
 /* 내 딱지: 넘긴 딱지를 초록 그대로 쌓는다. 빈 자리는 점선 */
 .won { --stub: 96px; display: grid; gap: 16px; margin: 16px 0 8px; }
 .won .tk-face { min-height: 76px; background: var(--turned); }
@@ -232,9 +233,12 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 /* ---- 폭마다 바뀌는 배치 ----
    375~429px이 기본이다. 화면 옆, 제목, 지도, 떼는 조각의 크기는 맨 위의 값(--pad, --title, --map, --stub)이 바뀌고, 여기서는 나머지를 맞춘다. 768px부터는 가운데에 휴대폰 폭으로 둔다. */
 @media (max-width: 359px) {
+  .page-store { --map: 232px; } /* 딱지 전체가 아래의 단추 줄 위에 들어오게 */
   .tdy-do, .got-do { grid-template-columns: 1fr 88px; }
   .tdy-map .net-fail { top: calc(var(--map) - 96px); }
-  .tk-foot i { display: none; } /* "허공에 쳐서 넘기기"를 "쳐서 넘기기"로 */
+  .tk-foot i { display: none; } /* "허공에 쳐서 넘기기"를 "탁 쳐서 넘기기"로 */
+  .tk-ask::before { content: '탁\00a0'; }
+  .tk-turn span { padding: 0 8px; }
   .tk-stub b i { font-size: 14px; }
   .wk-src, .said-q { padding-left: 0; }
 }

@@ -6,7 +6,7 @@ import { rPath } from '@/lib/links';
 import { getRegions, getStores, getWon, toggleRegion, toggleStore, type SavedRegion, type SavedStore, type WonTicket } from '@/lib/local';
 import { moneyText } from '@/lib/text';
 import { dateText, hourText } from '@/lib/when';
-import { Icon, LogoMark, Ticket } from './ui';
+import { Icon, ListSource, LogoMark, Ticket } from './ui';
 
 const Tear = () => <svg className="tk-tear" aria-hidden="true"><line x1="1" y1="0" x2="1" y2="100%" /></svg>;
 // 아직 비어 있는 자리. 무엇이 들어오는지 한 줄로 적고, 누르면 그것을 하러 간다
@@ -37,9 +37,10 @@ export default function SavedView({ week }: { week: string }) {
         ))}
         {ready && !won.length && <li><Link className="tk-face none" href="/"><Tear /><span className="tk-stub"><LogoMark size={44} /></span><span className="tk-body"><b>첫 딱지를 넘겨 보세요</b><small>첫 화면의 딱지를 넘기면 여기에 쌓여요</small></span></Link></li>}
       </ul>
+      {won.length > 0 && <ListSource week={week} label="AI 추천 가게" />}
       {won.length > 0 && <Link className="more" href="/"><span>날마다 새 딱지가 붙어요. 오늘의 딱지 보기</span><Icon name="right" size={18} /></Link>}
-      <h2 className="h-sec">담아 둔 가게 {stores.length > 0 && <span className="dim">{stores.length}곳</span>}</h2>
-      {ready && !stores.length && <Empty href="/search/" icon="bookmark" title="갈 가게 찾아 담기" sub="약속에 담은 가게가 여기에 모여요" />}
+      <h2 className="h-sec">저장한 가게 {stores.length > 0 && <span className="dim">{stores.length}곳</span>}</h2>
+      {ready && !stores.length && <Empty href="/search/" icon="bookmark" title="갈 가게 찾아 저장하기" sub="약속에 담은 가게도 여기에 모여요" />}
       <ul className="rows">
         {stores.map(s => (
           <li className="row" key={s.key}>

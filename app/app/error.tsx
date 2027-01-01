@@ -8,7 +8,7 @@ export default function Crash({ reset }: { error: Error; reset: () => void }) {
     <main className="page">
       <section className="state" role="alert">
         <h1 className="h-ask">{SAY.crash}</h1>
-        <p className="lead">다시 열면 대개 돌아와요. 담아 둔 가게와 약속은 이 휴대폰에 그대로 있어요.</p>
+        <p className="lead">다시 열면 대개 돌아와요. 저장한 가게와 약속은 이 휴대폰에 그대로 있어요.</p>
         <p className="pills gap"><button className="pill on" onClick={reset}>{SAY.again}</button><a className="pill" href={`${BASE}/`}>첫 화면으로</a></p>
       </section>
     </main>

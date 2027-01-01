@@ -9,7 +9,7 @@ import type { QPage } from '@/lib/site';
 import { LEAF_NAME } from '@/lib/types';
 import { Icon, ListSource, StoreRow } from './ui';
 
-export default function QList({ q, leaves, place, lots }: { q: QPage; leaves: { slug: string; leaf: string }[]; place: string; lots: Record<string, [min: number, fee: number]> }) {
+export default function QList({ q, leaves, place, lots }: { q: QPage; leaves: { slug: string; leaf: string }[]; place: string; lots: Record<string, [min: number, fee: number | null]> }) {
   const [clear, setClear] = useState(false);
   const found = q.stores.filter(s => s.door !== null), lost = q.stores.filter(s => s.door === null), free = found.filter(s => s.door === 0 && !s.curb);
   return (
@@ -25,7 +25,7 @@ export default function QList({ q, leaves, place, lots }: { q: QPage; leaves: { 
       {free.length > 0 && free.length < found.length
         ? <button className="tick" aria-pressed={clear} onClick={() => setClear(v => !v)}><i><Icon name="check" size={14} /></i>금지 구역이 안 보이는 곳만 보기 <span>{free.length}곳</span></button>
         : <div className="gap" />}
-      <ul className="rows">{(clear ? free : found).map(s => <StoreRow key={s.slug} s={s} total={q.models.length} sub={s.where.split(' ').at(-1)} lot={lots[s.slug]} />)}</ul>
+      <ul className="rows">{(clear ? free : found).map(s => <StoreRow key={s.slug} s={s} total={q.models.length} sub={s.where.split(' ').at(-1)} lot={lots[s.slug] ?? null} />)}</ul>
       {lost.length > 0 && !clear && (
         <details className="fold" open={!found.length}>
           <summary className="fold-head"><span><b>위치를 아직 못 찾은 가게 {lost.length}곳</b><small>누르면 지도에서 자리를 골라 값을 볼 수 있어요</small></span><Icon name="down" size={20} /></summary>

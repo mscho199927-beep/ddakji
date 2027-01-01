@@ -14,8 +14,8 @@ export default function QScreen({ q, region, week }: { q: QPage; region: RegionP
   const name = region ? fullRegion(region) : q.region.name;
   const order = Object.keys(LEAF_NAME);                                                    // 맛집, 카페, 한식, 양식, 중식, 일식 차례
   const leaves = (region?.qs.map(x => ({ slug: x.slug, leaf: x.leaf })) ?? [{ slug: q.slug, leaf: q.leaf }]).sort((a, b) => order.indexOf(a.leaf) - order.indexOf(b.leaf));
-  // 가게마다 가장 가까운 주차장까지 걸어서 몇 분, 2시간 요금. 요금을 모르면 적지 않는다
-  const lots = Object.fromEntries(q.stores.flatMap(s => { const l = site().stores[s.slug]?.lots[0]; return l && l.fee !== null ? [[s.slug, [walkMin(l.d), l.fee] as [number, number]]] : []; }));
+  // 가게마다 가장 가까운 주차장까지 걸어서 몇 분, 2시간 요금(모르면 null)
+  const lots = Object.fromEntries(q.stores.flatMap(s => { const l = site().stores[s.slug]?.lots[0]; return l ? [[s.slug, [walkMin(l.d), l.fee] as [number, number | null]]] : []; }));
   return (
     <main className="page">
       <RegionTop slug={q.region.slug} name={name} week={week} hood={!!region && site().hoods.includes(region.slug)} />
