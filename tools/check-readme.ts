@@ -48,6 +48,9 @@ const give = /넘기면 (\d+)만 원이 ([\d,]+)원으로 바뀝니다\((?:\S+ )
 const spots3 = ['2027-01-08', '2027-01-09', '2027-01-10'].map(day => who && lotFor(who.lots, { day, hour: 19 }, table)), lot = spots3[0]?.lot;
 same(!!give && !!lot && who!.name === give[3] && who!.door.amount === +give[1]! && spots3.every(o => o?.open && o.lot.n === lot.n) && lot.fee === +give[2]!.replace(/,/g, '') && md.includes(`댈 곳(걸어서 ${walkMin(lot.d)}분, ${lotName(lot.n)})`), `친구가 받는 딱지의 보기가 다르다: ${lot ? `${lotName(lot.n)} ${lot.fee}원 ${walkMin(lot.d)}분` : '주차장 없음'}`);
 
+const told = /"([^"]+)"라며 추천한 (\S+) 앞도 (.+?), (최대 )?(\d+)만 원/.exec(md), said = site.front.said.find(r => r.name === told?.[2]);       // AI가 주차가 된다고 한 가게의 딱지
+same(!!said && said.say!.includes(told![1]!) && said.why === told![3] && said.won === +told![5]!, `AI가 한 말의 보기가 다르다: ${told?.[0] ?? '없음'}`);
+
 // 쪽마다의 제목. README에는 사이트 이름을 뺀 것을 적는다
 const meta = (h: string, k: string) => flat(new RegExp(`<meta (?:name|property)="${k}" content="([^"]*)"`).exec(h)?.[1] ?? '').replace(/&amp;/g, '&');
 const heads = [...md.matchAll(/^\| \[`(\/[erq]\/[^`]+)`\]\[(\w+)\] \| (.+?) \| (.+?) … \| `([^`]+)` \|$/gm)];
