@@ -73,6 +73,7 @@ jobs:
       - run: |
           mkdir -p /tmp/lh && cp tools/phones/lighthouse.mjs /tmp/lh/ && cd /tmp/lh && npm init -y >/dev/null && npm i -s lighthouse chrome-launcher
           node lighthouse.mjs "$GITHUB_WORKSPACE/out" | tee -a "$GITHUB_STEP_SUMMARY"
+          cp "$GITHUB_WORKSPACE/tools/phones/profile.mjs" . && node profile.mjs "$GITHUB_WORKSPACE/out" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 구글 PageSpeed Insights에도 물어보기
         continue-on-error: true
         run: |
