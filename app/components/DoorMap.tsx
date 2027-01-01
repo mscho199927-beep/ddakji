@@ -316,20 +316,20 @@ export default function DoorMap(props: Props) {
         for (const k of ['down', 'right', 'left']) box.classList.toggle(k, pick[0] === k);
         r = pick[1];
       }
-      if (map) clearNames(map, [r, all.find(o => o.node.classList.contains('mk-store'))?.q ?? null]);
       const ring = s.pos ? s.car?.getElement().getBoundingClientRect() : undefined, sign = all.find(o => o.node.classList.contains('mk-store'));
       for (const o of all) if (o.node.classList.contains('mk') && !o.node.classList.contains('mk-pin')) {              // 다른 자리의 금액은 차, 가게 이름, 지도 위의 단추와 겹쳐도 숨긴다
-        const other = ((!!ring && cross(ring, o.q, 8)) || (!!sign && cross(sign.q, o.q, -10)) || chips.some(q => cross(q, o.q, 3)));
+        const other = ((!!ring && cross(ring, o.q, 8)) || (!!sign && cross(sign.q, o.q, -10)) || chips.some(q => cross(q, o.q, -8)));
         o.node.classList.toggle('under', o !== sign && ((!!r && cross(r, o.q, -6)) || other));           // 가게 이름은 숨기지 않는다
       }
+      if (map) clearNames(map, [r, sign?.q ?? null], all.filter(o => o !== sign && o.node.classList.contains('mk') && !o.node.classList.contains('under')).map(o => o.q));
     });
   }
   // 딱지와 가게 이름표가 덮는 자리에는 길 이름을 놓지 않는다. 반쯤 가린 이름이 남지 않게, 보이지 않는 네모를 그 자리에 먼저 놓아 둔다
-  function clearNames(map: MlMap, boxes: ({ left: number; right: number; top: number; bottom: number } | null)[]) {
+  function clearNames(map: MlMap, boxes: ({ left: number; right: number; top: number; bottom: number } | null)[], tips: { left: number; right: number; top: number; bottom: number }[]) {
     const s = st.current, frame = map.getContainer().getBoundingClientRect(); if (!s.ready || s.moving || map.isMoving() || now.current.free) return;
     const mid = (b: { left: number; right: number; top: number; bottom: number }): LngLat => { const g = map.unproject([(b.left + b.right) / 2 - frame.left, (b.top + b.bottom) / 2 - frame.top]); return [g.lng, g.lat]; };
     const tk = map.getContainer().closest('.tdy-stage')?.querySelector('.tk')?.getBoundingClientRect(), { left, right, top, bottom } = frame;
-    const over = [...chipsOf(map), ...(tk ? [{ left: tk.left - 6, right: tk.right + 6, top: tk.top - 10, bottom: tk.bottom + 6 }] : []),            // 지도 위의 단추와 큰 딱지가 덮는 자리, 화면 끝에 걸쳐 잘릴 자리도 비운다
+    const over = [...chipsOf(map), ...tips, ...(tk ? [{ left: tk.left - 6, right: tk.right + 6, top: tk.top - 10, bottom: tk.bottom + 6 }] : []),            // 지도 위의 단추와 금액표, 큰 딱지가 덮는 자리, 화면 끝에 걸쳐 잘릴 자리도 비운다
       { left: left - 22, right: left + 2, top, bottom }, { left: right - 2, right: right + 22, top, bottom }, { left, right, top: top - 22, bottom: top + 2 }];
     const at = [s.pos, now.current.center], made = [...boxes, ...over].flatMap((b, i) => {
       const p = b && (i < 2 ? at[i] : mid(b)); if (!b || !p) return [];
@@ -534,7 +534,7 @@ export default function DoorMap(props: Props) {
   function see(to: LngLat) {
     const s = st.current, map = s.map; if (!map) return;
     const p = map.project(to), c = map.getContainer(), pad = 44, { center, bare, lift = 0 } = now.current, [x, y] = xy(to), bearing = map.getBearing();
-    const top = s.lotAt ? (y > 0 ? CHIPS + 64 : CHIPS + 50) : pad + (bare ? 20 : 60), low = s.lotAt && lift ? (y > 0 ? 50 : 34) : pad;       // 주차장이 가게보다 위면 위에 요금표, 아래에 가게 이름이 들어갈 자리를 둔다
+    const top = s.lotAt ? (y > 0 ? CHIPS + 64 : CHIPS + 50) : pad + (bare ? 20 : 60), low = s.lotAt && lift ? (y > 0 ? 56 : 34) : pad;       // 주차장이 가게보다 위면 위에 요금표, 아래에 가게 이름이 들어갈 자리를 둔다
     if (p.x >= pad && p.x <= c.clientWidth - pad && p.y >= top && p.y <= c.clientHeight - low - lift) return;
     s.homed = false;
     const near = map.cameraForBounds([offset(center, -view(), -view()), offset(center, view(), view())], { bearing });
