@@ -97,7 +97,7 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .tdy .tk { margin-top: -28px; }
 .tk-face { display: grid; grid-template-columns: 98px 1fr; min-height: 134px; border: 1.6px solid var(--ink); border-radius: 18px; background: var(--ticket); }
 .tk-back { background: var(--turned); transform: rotateX(180deg); }
-.tk-stub { border-right: 1.6px dashed var(--ink); } /* 떼는 줄 */
+.tk-tear line { stroke: var(--ink); stroke-width: 1.6px; stroke-dasharray: 4 3; } /* 떼는 줄 */
 .tk-face::before { top: -10.4px; clip-path: inset(8.8px 0 0 0); } /* 떼는 줄 위의 반달 */
 .tk-face::after { bottom: -10.4px; clip-path: inset(0 0 8.8px 0); } /* 아래의 반달 */
 .tk-stub b { font-size: 42px; font-weight: 800; line-height: 1; } /* 딱지 값 */
@@ -134,6 +134,7 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 .tk-face { grid-area: 1 / 1; position: relative; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .tk-face::before, .tk-face::after { content: ''; position: absolute; left: 88px; width: 19px; height: 19px; border: 1.6px solid var(--ink); border-radius: 50%; background: #fff; }
 .tdy .tk-face::before { background: #e6e9ed; }
+.tk-tear { position: absolute; left: 96.5px; top: 9px; width: 2px; height: calc(100% - 18px); }      /* 아이폰 사파리는 한쪽에만 두른 점선 테두리를 그리지 않아 선으로 긋는다 */
 .tk-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; }
 .tk-stub small { font-size: 12px; font-weight: 700; }
 .tk-stub b { letter-spacing: -0.04em; }
@@ -225,6 +226,7 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
   .wk-sum { font-size: 33px; }
   .tk-face { grid-template-columns: 82px 1fr; }
   .tk-face::before, .tk-face::after { left: 72px; }
+  .tk-tear { left: 80.5px; }
   .tk-stub b { font-size: 36px; }
   .tk-stub .tk-fee { font-size: 20px; }
   .tk-stub .tk-fee.long { font-size: 17px; }

@@ -59,7 +59,12 @@ return { ua: navigator.userAgent, w: innerWidth, h: innerHeight, dpr: devicePixe
 '''
 saw = {'phone': phone['name'], 'ios': ios, 'pages': {}}
 try:
-    s = wd('POST', '/session', {'capabilities': {'alwaysMatch': {'browserName': 'Safari', 'platformName': 'iOS', 'safari:useSimulator': True, 'safari:deviceUDID': udid}}}, 300)
+    for i in range(5):                                     # 느린 시뮬레이터에서는 사파리를 여는 데 오래 걸려 몇 번 다시 해야 할 때가 있다
+        try: s = wd('POST', '/session', {'capabilities': {'alwaysMatch': {'browserName': 'Safari', 'platformName': 'iOS', 'safari:useSimulator': True, 'safari:deviceUDID': udid}}}, 300); break
+        except RuntimeError as e:
+            say(f'  ({i + 1}번째 사파리 열기 안 됨)', str(e)[:160])
+            if i == 4: raise
+            time.sleep(20)
     sid = f"/session/{s['sessionId']}"; say('- 사파리를 손에 쥐었다', json.dumps(s.get('capabilities', {}), ensure_ascii=False)[:400])
     run = lambda js, *a: wd('POST', sid + '/execute/sync', {'script': js, 'args': list(a)})
     def tap(css): e = wd('POST', sid + '/element', {'using': 'css selector', 'value': css}); wd('POST', f"{sid}/element/{list(e.values())[0]}/click", {})

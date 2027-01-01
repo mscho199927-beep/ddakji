@@ -71,7 +71,7 @@ npm start        # http://localhost:4173
    여백: 좌우 22px. 딱지만 지도 위로 28px 올라타서 길가에 붙은 것처럼 보인다. */
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; }
 .tk-face { display: grid; grid-template-columns: 98px 1fr; min-height: 134px; border: 1.6px solid var(--ink); border-radius: 18px; background: var(--ticket); }
-.tk-stub { border-right: 1.6px dashed var(--ink); } /* 떼는 줄 */
+.tk-tear line { stroke: var(--ink); stroke-width: 1.6px; stroke-dasharray: 4 3; } /* 떼는 줄 */
 ```
 
 - 차가 가게 이름이나 단추를 가리면 이름과 딱지가 비켜섭니다(`app/components/DoorMap.tsx`).

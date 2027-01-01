@@ -55,11 +55,13 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
 
   // 할 일은 단추 하나로 보여 준다. 탁 쳐도 된다는 말은 그 옆에 작게 둔다
   const turn = (label: string, on: boolean) => <button className="tk-turn" onClick={e => { e.stopPropagation(); push(); }} tabIndex={on ? 0 : -1}><span>{label}</span></button>;
+  const tear = <svg className="tk-tear" aria-hidden="true"><line x1="1" y1="0" x2="1" y2="100%" /></svg>;
   return (
     <div ref={box} className={`tk tk-${v.tone}${back ? ' back' : ''}`} onClick={push} data-slap={slap.state}>
       <i className="tk-dust" key={`dust${air?.n}`} data-on={air && air.to !== 'hop' ? '' : undefined} aria-hidden="true" />
       <div className="tk-in" key={`${hit}:${air?.n ?? 0}`} data-hit={(!air && hit) || undefined} data-air={air?.to} style={air ? { '--high': `${air.high}px` } as CSSProperties : undefined}>
         <section className="tk-face tk-front" aria-hidden={back} aria-label="미리 보는 딱지">
+          {tear}
           <p className="tk-stub">{v.won ? <><small>{v.tone === 'maybe' ? '구역 안이면' : '세우면'}</small><b>{v.won}<i>만 원</i></b></> : <b className="tk-word">{v.tone === 'none' ? '없음' : v.tone === 'ask' ? '?' : '…'}</b>}</p>
           <div className="tk-body">
             <h2>{v.title}</h2>
@@ -70,6 +72,7 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
           </div>
         </section>
         {(turned || back) && <section className="tk-face tk-back" aria-hidden={!back} aria-label="넘긴 딱지">
+          {tear}
           <p className="tk-stub">{fee !== null ? <><small>2시간에</small><b className={fee >= 10000 ? 'tk-fee long' : 'tk-fee'}>{fee.toLocaleString()}<i>원</i></b></> : <><b className="tk-p">P</b>{walk && <small>{walk}</small>}</>}</p>
           <div className="tk-body">
             <h2>{!alt ? '가까운 주차장 자료가 없어요' : less > 0 ? `${moneyText(less)} 덜 내요` : lotName(alt.lot.n)}</h2>

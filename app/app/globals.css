@@ -208,7 +208,7 @@ details.fold > .rows .row:last-child { border-bottom: 0; }
 .tag-chip.is-ok i { background: #e7f6ee; color: #087f47; }
 .tag-chip.is-info i { background: #fff1c9; color: #7a5200; }
 .tag-chip i u.bar { display: block; width: 16px; height: 3.4px; border-radius: 2px; background: #d99a00; }
-.tag-chip i u.dash { display: block; width: 16px; height: 0; border-top: 3px dashed #d99a00; }
+.tag-chip i u.dash { display: block; width: 6px; height: 3px; margin-right: 10px; background: #d99a00; box-shadow: 10px 0 0 #d99a00; }
 @keyframes pop { from { transform: translateY(6px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes stick { from { transform: rotate(-16deg) scale(1.35); opacity: 0.2; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
 
