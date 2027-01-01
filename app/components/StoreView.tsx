@@ -185,7 +185,7 @@ export default function StoreView({ data }: { data: StoreData }) {
               <button aria-pressed={!tilt} onClick={flat}>평면</button>
               <button aria-pressed={tilt} onClick={stand}>입체</button>
             </div></div>
-            {sensor && <p className="map-hint lean">휴대폰을 세우면 더 일어서요</p>}
+            {sensor && <p className="map-hint lean">휴대폰을 세워 보세요</p>}
             <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
             {pinning && !slow && <p className="map-hint">가게 문 자리를 눌러 주세요</p>}
           </>)}

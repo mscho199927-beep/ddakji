@@ -23,19 +23,21 @@ const both = css + read('app', 'app', 'globals.css');
 for (const c of colors) same(both.toLowerCase().includes(c), `꾸밈 파일에 없는 색: ${c}`);
 seen.push(`꾸밈 코드 ${told.length}줄, 색 ${colors.length}가지`);
 
-// 첫 화면의 자리, 크기, 글자: README의 표가 브라우저가 그린 값과 같은가. 폭마다 바뀌는 값은 꾸밈 파일에 있는가
+// 글로 옮긴 첫 화면: 적은 글이 빌드한 첫 HTML에 있고, 적은 자리가 브라우저가 그린 자리와 같은가. 오늘의 가게는 날마다 바뀌므로, README에 옮긴 날의 가게일 때만 견준다
 type Spot = { name: string; top: number; w: number; h: number; font: string };
-const { layout, common } = readJson<{ layout: Spot[]; common: number }>(join(RAW, 'phone.json')), rows = [...md.matchAll(/^\| (\d+)px \| (.+?) \| (\d+)×(\d+)px \| (.+?) \| (.+?) \|$/gm)];
-for (const [, top, what, w, h, font] of rows) {
-  const o = layout.find(x => Math.abs(x.top - +top!) <= 1 && Math.abs(x.w - +w!) <= 1 && Math.abs(x.h - +h!) <= 1), m = /^(\d+)px 굵기 (\d+)$/.exec(font!);
-  same(!!o, `첫 화면의 ${top}px에 ${w}×${h}px짜리가 없다: ${what}`); if (o && m) same(o.font === `${m[1]}px ${m[2]}`, `${what}의 글자가 다르다: 잰 값은 ${o.font}`);
+const { layout, common } = readJson<{ layout: Spot[]; common: number }>(join(RAW, 'phone.json')), sketch = /\n```\n( *0px[\s\S]*?)```/.exec(md)?.[1] ?? '', rows = [...sketch.matchAll(/^ *(\d+)px {2}(.+)$/gm)];
+const words = page('/').replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '').replace(/<br\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/\u00a0|&nbsp;/g, ' ');
+if (sketch.includes(`AI가 추천한 ${site.stores[site.front.slug]!.name},`)) {
+  for (const [, top, what] of rows.slice(1)) same(layout.some(x => Math.abs(x.top - +top!) <= 1), `첫 화면의 ${top}px에 아무것도 없다: ${what}`);
+  for (const [, w, h] of sketch.matchAll(/(\d+)×(\d+)/g)) same(layout.some(x => x.w === +w! && x.h === +h!), `첫 화면에 ${w}×${h}px짜리가 없다`);
+  for (const line of sketch.split('\n').map(l => l.replace(/^ *(?:\d+px)? */, '').replace(/ {3}\(.*$/, '')).filter(l => l && !/^(?:지도 |노란 |왼쪽|오른쪽|딱지 값 ·)|\[/.test(l))) same(words.includes(line), `첫 HTML에 없는 글: ${line}`);
 }
-same(rows.length >= 6 && rows.some(r => r[5]!.includes(layout.find(o => o.name === '딱지에 적힌 값')!.font.replace(' ', ' 굵기 '))), `README의 첫 화면 표가 모자라다 (${rows.length}줄)`);
+same(rows.length >= 9, `README에 글로 옮긴 첫 화면이 모자라다 (${rows.length}줄)`);
 const fit = [...(/^- (374px까지는 .*)$/m.exec(md)?.[1] ?? '').matchAll(/(\d+)px/g)].map(m => +m[1]!);
 for (const x of fit) same(new RegExp(`\\b${x}px`).test(css), `phone.css에 없는 값: ${x}px`);
 same(fit.length >= 6, 'README에 폭마다 바뀌는 값이 없다');
 same(common === 0, `흔한 모양이 ${common}곳 있다`);
-seen.push(`첫 화면의 자리와 크기 ${rows.length}곳`);
+seen.push(`글로 옮긴 첫 화면 ${rows.length}줄`);
 
 // 정해 둔 값만 쓴 자리의 수: npm run check:style 이 센 것과 같은가
 const style2 = readJson<{ size: number; weight: number; gap: number }>(join(RAW, 'style.json')), told3 = /글자 크기 (\d+)곳, 굵기 (\d+)곳, 여백 (\d+)곳/.exec(md);
