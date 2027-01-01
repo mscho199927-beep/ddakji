@@ -130,13 +130,14 @@
 .dot.ok { background: var(--turned); border: 1.6px solid var(--ink); border-radius: 50%; }
 .dot.s { background: none; border: 1.6px dashed var(--zone); border-radius: 50%; }
 .dot.y { width: 14px; height: 4px; border-radius: 2px; background: var(--curb); }
+.dot.g { width: 14px; height: 4px; border-radius: 2px; background: var(--lot); }
 .dot.y.dash { width: 6px; margin-right: 12px; box-shadow: 10px 0 0 var(--curb); }
 .rows.solo { border-top: 0; }
 .nudge { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 12px 16px; border-radius: 16px; background: var(--fill); }
 .nudge span { display: flex; flex-direction: column; }
 .nudge b { font-size: 16px; }
 .nudge small { font-size: 14px; color: var(--dim); }
-.alt { margin-top: 28px; }
+.alt { margin-top: 20px; }
 .alt .sub { margin-top: 4px; }
 /* 접어 둔 줄: 누를 때만 편다 */
 .folds { margin-top: 28px; border-top: 1px solid var(--line); }
@@ -200,11 +201,9 @@ details.fold > .rows .row:last-child { border-bottom: 0; }
 .tag small { position: relative; font-size: 12px; font-weight: 600; }
 .tag b { position: relative; font-size: 20px; font-weight: 800; }
 /* 첫 화면의 차에는 로고와 같은 작은 딱지를 붙인다. 값과 까닭은 바로 아래의 큰 딱지에 있다 */
-.tag-sign { width: 56px; height: 38px; }
-.tag-sign .why { position: absolute; left: -8px; top: -8px; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 2px solid #fff; border-radius: 50%; background: var(--zone); color: #fff; }
-.tagbox.down .tag-sign .why { top: auto; bottom: -8px; }
-.tag-sign .why svg { position: static; width: 14px; height: 14px; }
-.tag-sign .why svg * { fill: none; stroke: currentColor; stroke-width: 2.4; }
+.tag-why { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 2px solid #fff; border-radius: 50%; background: var(--zone); color: #fff; box-shadow: 0 2px 6px rgba(14, 14, 16, 0.24); animation: stick 0.28s ease-out; } /* 처음 선 자리의 까닭 */
+.tag-why.line { background: var(--ink); }
+.tag-why u.bar { display: block; width: 16px; height: 4px; border-radius: 2px; background: var(--curb); }
 /* 딱지가 아닌 알림: 주차장, 금지 구역 아님, 어린이 보호구역 근처 */
 .tag-chip { flex-direction: row; gap: 8px; width: auto; height: 44px; padding: 0 16px 0 8px; border-radius: 99px; background: #fff; transform: none; text-align: left; filter: none; box-shadow: 0 2px 8px rgba(14, 14, 16, 0.22); white-space: nowrap; animation: pop 0.2s ease-out; }
 .tag-chip i { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--lot); color: #fff; font-style: normal; font-size: 16px; font-weight: 800; }

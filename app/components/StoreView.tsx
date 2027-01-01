@@ -117,7 +117,7 @@ export default function StoreView({ data }: { data: StoreData }) {
   const stand = async () => { if (tilt) { setSensor(false); setTilt(false); } else { setTilt(true); setSensor(await leanOk()); } };       // 휴대폰에서는 세우는 만큼 지도가 더 일어선다
   const turnOver = (power?: number) => {                                                                   // 받은 딱지도 넘기면 내 것이 된다
     const over = !back; setBack(over);
-    if (over && v.tone === 'fine') winTicket({ key: data.key, name: data.name, path: data.path, won: v.won, fee: alt && alt.open !== false ? alt.lot.fee : null, day: today });
+    if (over && v.tone === 'fine') winTicket({ key: data.key, name: data.name, path: data.path, won: v.won, fee: alt && alt.open !== false ? alt.lot.fee : null, day: today, ...(alt && alt.open !== false ? { lot: lotName(alt.lot.n), min: walkMin(alt.lot.d) } : {}) });
     setSaid(!over ? '' : `${power ? `${power.toFixed(1)}m/s로 쳐서 ` : ''}${v.tone === 'fine' ? '내 딱지가 됐어요' : '넘겼어요'}${sent ? '. 보낸 사람에게 답해 주세요' : ''}`);
   };
   const toMap = () => mapBox.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -158,7 +158,7 @@ export default function StoreView({ data }: { data: StoreData }) {
           <h1 className="tdy-h">{data.name} 앞 딱지가<br />한 장 왔어요</h1>
           <p className="tdy-sub">{whenText(at, today)}, {data.sub}</p>
         </>) : (<>
-          <h1 className="tdy-h">{data.name},<br />{askLine(v)}</h1>
+          <h1 className="tdy-h">{data.name}<br />{askLine(v)}</h1>
           <p className="tdy-sub">{data.sub}</p>
         </>)}
         {data.ai && <Origin of={data.ai} />}
@@ -184,7 +184,7 @@ export default function StoreView({ data }: { data: StoreData }) {
               onReady={() => { setMapOn(true); if (wantLot.current && lots[0]) { wantLot.current = false; api.current?.driveTo(lots[0].p); } }} pin={pin} pinning={pinning} onPin={pinHere} onFail={() => setMapFail(true)}
               arrive={doorHit && ONE_MINUTE.includes(doorHit.k) ? doorHit.p : null} onArrive={() => setHit(h => h + 1)} />}
             <div className="map-ui l"><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(at, today)}</button></div>
-            <div className="map-ui r" hidden={!mapOn || mapFail}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name="cube" size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
+            <div className="map-ui r" hidden={!mapOn || mapFail}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name={tilt ? 'flat' : 'cube'} size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
             {pinning ? <p className="map-hint">가게 문 자리를 눌러 주세요</p> : sensor && <p className="map-hint lean">휴대폰을 세워 보세요</p>}
             <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
             <div className="net net-fail" role="alert" hidden={!mapFail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={() => { setMapFail(false); setMapOn(false); setMapKey(k => k + 1); }}>{SAY.again}</button></div>
@@ -192,7 +192,7 @@ export default function StoreView({ data }: { data: StoreData }) {
           <div ref={tk}><BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} /></div>
         </div>
         <p className="tdy-next" role="status">{said || (!sent ? '넘기면 댈 곳이 나와요' : back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : '넘기면 댈 곳이 나오고 내 딱지가 돼요')}</p>
-        <p className="legend"><span><i className="dot z" />빨간 띠는 1분만 세워도 신고되는 길가</span>{mapLines.length > 0 && <><span><i className="dot y" />노란 선은 주정차 금지</span><span><i className="dot y dash" />점선은 주차 금지</span></>}<span><i className="dot p" />초록은 주차장</span>{zones.some(z => z.k === 'school') && <span><i className="dot s" />점선 안은 어린이 보호구역 근처</span>}{!mapFail && <span>지도를 누르면 차가 그리로 가요</span>}</p>
+        <p className="legend">{back && alt ? <><span><i className="dot p" />초록 네모는 댈 주차장</span><span><i className="dot g" />초록 선은 가게까지 걷는 길</span></> : <><span><i className="dot z" />빨간 띠는 1분만 세워도 신고되는 길가</span>{mapLines.length > 0 && <><span><i className="dot y" />노란 선은 주정차 금지</span><span><i className="dot y dash" />점선은 주차 금지</span></>}<span><i className="dot p" />초록은 주차장</span></>}{zones.some(z => z.k === 'school') && <span><i className="dot s" />점선 안은 어린이 보호구역 근처</span>}{!mapFail && <span>지도를 누르면 차가 그리로 가요</span>}</p>
         <p className="sr" aria-live="polite">{carSay}</p>
 
         {data.big && !pin && <button className="nudge" onClick={startPin}><span><b>가게가 많은 큰 건물이에요</b><small>문 자리를 찍으면 더 정확해져요</small></span><Icon name="right" size={18} /></button>}

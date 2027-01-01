@@ -1,5 +1,9 @@
-// 지도가 뜨기 전, 그리고 지도를 불러오지 못했을 때 보이는 간단한 그림. 가게 앞 길가의 빨간 띠, 그 위에 선 차와 딱지, 대신 댈 주차장을 그린다.
+// 지도가 뜨기 전, 그리고 지도를 불러오지 못했을 때 보이는 간단한 그림. 가게 앞 길가의 빨간 띠, 그 위에 선 차와 까닭 표시, 대신 댈 주차장을 그린다.
 // 실제 지도와 같은 색을 쓴다. 자리는 실제와 다르다.
+import { ICONS } from './icons';
+
+// 왜 딱지가 붙는지의 그림. 딱지의 제목(소방시설 5m 안 …)에서 고른다
+const iconOf = (why: string) => (/소방/.test(why) ? ICONS.hydrant : /버스/.test(why) ? ICONS.bus : /횡단/.test(why) ? ICONS.cross : '');
 export default function MiniMap({ name, won, why }: { name: string; won: number; why: string }) {
   const label = name.length > 12 ? name.slice(0, 11) + '…' : name, w = label.length * 13 + 24;
   return (
@@ -13,7 +17,7 @@ export default function MiniMap({ name, won, why }: { name: string; won: number;
         <g className="mm-car"><rect x="164" y="141" width="46" height="21" rx="8" fill="#2F6BFF" stroke="#1B49C9" /><rect x="176" y="143.5" width="7" height="16" rx="2" fill="#101D40" /><rect x="196" y="143.5" width="6" height="16" rx="2" fill="#101D40" /></g>
       </g>
       <g transform={`translate(${172 - w / 2} 78)`}><rect width={w} height="32" rx="16" fill="#0E0E10" /><text x={w / 2} y="21" textAnchor="middle" fontSize="14" fontWeight="800" fill="#fff">{label}</text></g>
-      {won > 0 && <g className="mm-tag" transform="translate(206 106) rotate(-6) scale(1.7)"><path d="M7 8.5h18a3 3 0 0 1 3 3v2.3a2.2 2.2 0 0 0 0 4.4v2.3a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-2.3a2.2 2.2 0 0 0 0-4.4v-2.3a3 3 0 0 1 3-3z" fill="#FFD91C" stroke="#0E0E10" /><path d="M11.6 12.7l2 6.6 2.4-5.4 2.4 5.4 2-6.6M10.2 15.7h11.6" fill="none" stroke="#0E0E10" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></g>}
+      {won > 0 && <g className="mm-tag" transform="translate(222 112)"><circle cx="16" cy="16" r="15" fill="#F23F3A" stroke="#fff" strokeWidth="2" />{iconOf(why) && <g transform="translate(7 7) scale(0.75)" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: iconOf(why) }} />}</g>}
     </svg>
   );
 }

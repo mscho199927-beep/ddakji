@@ -27,9 +27,9 @@ seen.push(`꾸밈 코드 ${told.length}줄, 색 ${colors.length}가지`);
 type Spot = { name: string; top: number; w: number; h: number; font: string };
 const { layout, common } = readJson<{ layout: Spot[]; common: number }>(join(RAW, 'phone.json')), sketch = /\n```\n( *0px[\s\S]*?)```/.exec(md)?.[1] ?? '', rows = [...sketch.matchAll(/^ *(\d+)px {2}(.+)$/gm)];          // 지도는 ░, 딱지는 ┌│┊└로 그린다
 const words = page('/').replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '').replace(/<br\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/\u00a0|&nbsp;/g, ' ');
-if (sketch.includes(`AI가 추천한 ${site.stores[site.front.slug]!.name},`)) {
+if (sketch.includes(`AI가 추천한 ${site.stores[site.front.slug]!.name}\n`)) {
   for (const [, top, what] of rows.slice(1)) same(layout.some(x => Math.abs(x.top - +top!) <= 1), `첫 화면의 ${top}px에 아무것도 없다: ${what}`);
-  for (const line of sketch.split(/\n|┊| {2,}/).map(l => l.replace(/^ *(?:\d+px)?/, '').replace(/[░│┌┐└┘┬┴─━₩■()[\]]/g, '').trim()).filter(l => l && !/^(?:빨간 길가 +파란 차)$|입체로 보기/.test(l))) same(words.replace(/\s+/g, ' ').includes(line.replace(/\s+/g, ' ')), `첫 HTML에 없는 글: ${line}`);
+  for (const line of sketch.split(/\n|┊| {2,}/).map(l => l.replace(/^ *(?:\d+px)?/, '').replace(/[░│┌┐└┘┬┴─━₩■()[\]]/g, '').trim()).filter(l => l && !/^빨간 길가 +파란 차|입체로 보기/.test(l))) same(words.replace(/\s+/g, ' ').includes(line.replace(/\s+/g, ' ')), `첫 HTML에 없는 글: ${line}`);
 }
 same(rows.length >= 9, `README에 글로 옮긴 첫 화면이 모자라다 (${rows.length}줄)`);
 const fit = [...(/^- (374px까지는 .*)$/m.exec(md)?.[1] ?? '').matchAll(/(\d+)px/g)].map(m => +m[1]!);
@@ -68,6 +68,7 @@ same(built.length >= 3, `README의 제목 짓는 코드가 ${built.length}줄뿐
 for (const line of said) same(say.includes(line), `app/lib/load.ts에 그대로 있지 않은 줄: ${line}`);          // 안 될 때 화면에 나오는 말
 same(said.length >= 4, `README에 옮긴 안내 말이 ${said.length}줄뿐이다`);
 same(titles.length >= 6, `README에 적은 제목이 ${titles.length}개뿐이다`);
+if (md.includes('`/robots.txt`는 `Allow: /`')) { const bot = read('app', 'out', 'robots.txt'); same(/^Allow: \/$/m.test(bot) && !/Disallow/i.test(bot) && heads.every(h => !/noindex/.test(page(h[1]!))), 'README에 적은 것과 달리 검색을 막은 데가 있다'); }
 seen.push(`제목 ${titles.length}개`);
 
 // 원본 링크가 든 HTML과 그 수

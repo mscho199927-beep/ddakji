@@ -32,7 +32,7 @@ export function nextVisit(all: SavedStore[], today: string): SavedStore | null {
 }
 
 // 내 딱지. 딱지치기처럼 넘긴 딱지는 내 것이 된다. 가게마다 한 장씩 이 기기에만 모은다.
-export type WonTicket = { key: string; name: string; path: string; won: number; fee: number | null; day: string };   // won: 앞면의 과태료(만 원), fee: 넘겼을 때 나온 2시간 요금(원), day: 넘긴 날
+export type WonTicket = { key: string; name: string; path: string; won: number; fee: number | null; day: string; lot?: string; min?: number };   // won: 앞면의 과태료(만 원), fee: 넘겼을 때 나온 2시간 요금(원), day: 넘긴 날
 export const getWon = () => read<WonTicket[]>('won', []);
 export function winTicket(t: WonTicket) {
   const all = getWon();

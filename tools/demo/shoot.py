@@ -67,8 +67,8 @@ FIRST = '/' + (Q or '?e=' + quote('화곡영양족발-seoul-gangseo'))      # �
 STORE = '/e/' + quote('오구반점-seoul-jung') + '/'      # QUERY=?demo=roads 를 주면 지도 자료 없이 시험할 수 있다
 SPOT1, SPOT2 = [[float(v) for v in os.environ.get(k, d).split(',')] for k, d in (('SPOT1', '8,-27'), ('SPOT2', '29,-25'))]   # 차를 세워 볼 두 자리: 가게에서 동쪽, 북쪽으로 몇 미터
 CAR = "!!document.querySelector('.car:not(.wait)')"
-TAG = "!!document.querySelector('.tagbox .tag')"
-GONE = "!document.querySelector('.tagbox .tag')"
+TAG = "!!document.querySelector('.tagbox .hold')"
+GONE = "!document.querySelector('.tagbox .hold')"
 LOT = "!!document.querySelector('.tagbox .is-lot')"
 WHO = "window.__film.state().who.on && window.__film.state().who.u >= 1"
 MAPBOX = "(() => { const r = document.querySelector('.map-wrap').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()"

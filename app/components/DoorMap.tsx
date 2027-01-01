@@ -41,7 +41,7 @@ type Props = {
 
 const M_PER_10K = 0.4;                    // 솟는 높이: 1만 원에 0.4m. 8만 원이면 3.2m라 길과 건물을 가리지 않는다
 const WALL_NEAR = 45;                     // 가게에서 이만큼(m) 안에 있는 구역만 세운다. 먼 것은 바닥에 둔다
-const CHIPS = 56, MARK_H = 38;            // 지도 위쪽의 단추가 차지하는 높이, 차에 붙는 작은 딱지의 높이(px)
+const CHIPS = 56, MARK_H = 32;            // 지도 위쪽의 단추가 차지하는 높이, 선 차 곁에 붙는 까닭 표시의 높이(px)
 const CLEAR = 20;                         // 입체에서 가게와 차에서 이만큼(m) 안에 있는 건물은 낮게 누른다
 const FLAT = 5, THREE = 10;               // 지도 자료는 높이를 모르는 건물에 5m를 적어 둔다. 납작하게 보이지 않게 3층쯤(10m)으로 그린다
 const VIEW = 70;                          // 처음 보이는 범위: 가게에서 사방 70m. 바깥에서 view로 바꿀 수 있다
@@ -59,8 +59,6 @@ const LINE_DATA = 150;                    // 이만큼 안에 황색선이 하�
 const BIG = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'];                                   // 걷는 길을 보여 줄 때도 이름을 남기는 큰길
 const C = { land: '#ECEEF1', road: '#FFFFFF', edge: '#D9DCE1', roof: '#FBFCFD', block: '#DCE1E8', wall: '#D3D7DD', water: '#D8E3EE', green: '#E1EAE2', zone: '#F23F3A', zoneEdge: '#D92D20', lot: '#06B85C', lotFill: '#BFEBD2', lotInk: '#087F47', car: '#2F6BFF', shop: '#C3CAD4', shopTop: '#9DA9B9', text: '#6B7078', curb: '#FFC400', curbEdge: '#A87400' };
 const TICKET = 'M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z';
-// 로고와 같은 작은 딱지. 첫 화면의 차에 붙는다
-const MARK = '<svg viewBox="2.6 7 26.8 18" aria-hidden="true"><path d="M7 8.5h18a3 3 0 0 1 3 3v2.3a2.2 2.2 0 0 0 0 4.4v2.3a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-2.3a2.2 2.2 0 0 0 0-4.4v-2.3a3 3 0 0 1 3-3z" style="stroke-width:1.1"/><path d="M11.6 12.7l2 6.6 2.4-5.4 2.4 5.4 2-6.6M10.2 15.7h11.6" style="fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"/></svg>';
 // 위에서 본 차. 머리가 위(북쪽)를 본다. 크기는 CSS가 정한다.
 const CAR = '<svg viewBox="0 0 28 52" aria-hidden="true">'
   + '<rect x="0.4" y="15.5" width="3.4" height="2.6" rx="1.2" fill="#1B49C9"/><rect x="24.2" y="15.5" width="3.4" height="2.6" rx="1.2" fill="#1B49C9"/>'
@@ -109,7 +107,7 @@ function style(lat: number): StyleSpecification {
       { id: 'bldg', type: 'fill', source: 'ofm', 'source-layer': 'building', paint: { 'fill-color': C.roof, 'fill-outline-color': C.wall } },
       { id: 'bldg-3d', type: 'fill-extrusion', source: 'ofm', 'source-layer': 'building', layout: { visibility: 'none' },
         paint: { 'fill-extrusion-color': C.block, 'fill-extrusion-height': tall('render_height', 7, []), 'fill-extrusion-base': tall('render_min_height', 0, []), 'fill-extrusion-vertical-gradient': true } },
-      { id: 'road-name', type: 'symbol', source: 'ofm', 'source-layer': 'transportation_name', layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name:ko'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-padding': 10, 'symbol-spacing': 320 },
+      { id: 'road-name', type: 'symbol', source: 'ofm', 'source-layer': 'transportation_name', layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name:ko'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-padding': 8, 'symbol-spacing': 150 },
         paint: { 'text-color': C.text, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4 } },
     ],
   };
@@ -261,7 +259,7 @@ export default function DoorMap(props: Props) {
     const chip = (cls: string, icon: string, small: string, big: string, under = false) => `<div class="tag tag-chip ${cls}"><i>${icon}</i><span>${under ? `<b>${big}</b><small>${small}</small>` : `<small>${small}</small><b>${big}</b>`}</span></div>`;
     const inner = !h ? ''
       : h.zone === 'school' ? chip('is-info', svg('school', 16), '어린이 보호구역 근처', `구역 안이면 ${a}만 원`)
-      : (now.current.bare || !s.touched) && (h.zone || h.line === 2) ? `<div class="tag tag-sign">${MARK}${h.zone ? `<i class="why">${svg(kindIcon(h.zone), 14)}</i>` : ''}</div>`      // 처음 선 자리: 값과 까닭은 바로 아래의 큰 딱지에 있어서 작은 딱지만 붙인다. 사람이 차를 옮기면 그 자리의 값을 적는다
+      : (now.current.bare || !s.touched) && (h.zone || h.line === 2) ? `<div class="tag-why${h.zone ? '' : ' line'}">${h.zone ? svg(kindIcon(h.zone), 18) : '<u class="bar"></u>'}</div>`      // 처음 선 자리: 값은 바로 아래의 큰 딱지에 있어서 까닭(소방시설, 버스정류소, 횡단보도, 황색선)의 그림만 붙이고 빨간 띠를 덜 가린다. 사람이 차를 옮기면 그 자리의 값을 적는다
       : h.zone ? `<div class="tag"><svg viewBox="0 0 56 42"><path d="${TICKET}" vector-effect="non-scaling-stroke"/></svg><small>${ZONE_NAME[h.zone]}</small><b>${a}만 원</b></div>`
       : h.lot ? `<div class="tag tag-chip is-lot one"><i>P</i><b>${s.sent && meters(h.lot.p, s.sent) < 1 ? lotLabel(h.lot.n) : feeShort(h.lot.fee)}</b></div>`
       : h.line === 2 ? `<div class="tag"><svg viewBox="0 0 56 42"><path d="${TICKET}" vector-effect="non-scaling-stroke"/></svg><small>${LINE_NAME[2]}</small><b>${a}만 원</b></div>`
@@ -334,7 +332,8 @@ export default function DoorMap(props: Props) {
     const tk = map.getContainer().closest('.tdy-stage')?.querySelector('.tk')?.getBoundingClientRect(), { left, right, top, bottom } = frame;
     const over = [...chipsOf(map), ...tips, ...(tk ? [{ left: tk.left - 6, right: tk.right + 6, top: tk.top - 10, bottom: tk.bottom + 6 }] : []),            // 지도 위의 단추와 금액표, 큰 딱지가 덮는 자리, 화면 끝에 걸쳐 잘릴 자리도 비운다
       { left: left - 22, right: left + 2, top, bottom }, { left: right - 2, right: right + 22, top, bottom }, { left, right, top: top - 22, bottom: top + 2 }];
-    const at = [s.pos, now.current.center], made = [...boxes, ...over].flatMap((b, i) => {
+    const red = s.only >= 0 ? [] : s.bands.flatMap(b => { const q = b ? map.project(ll(b.mid)) : null; return q && q.x > 0 && q.y > 0 && q.x < right - left && q.y < bottom - top ? [{ left: left + q.x - 10, right: left + q.x + 10, top: top + q.y - 10, bottom: top + q.y + 10 }] : []; }).slice(0, 40);      // 길 이름이 빨간 띠에 물리지 않게
+    const at = [s.pos, now.current.center], made = [...boxes, ...over, ...red].flatMap((b, i) => {
       const p = b && (i < 2 ? at[i] : mid(b)); if (!b || !p) return [];
       const c = map.project(p), w = Math.ceil((b.right - b.left) / 8) * 8, h = Math.ceil((b.bottom - b.top) / 8) * 8, name = `hold-${w}x${h}`;
       if (!map.hasImage(name)) map.addImage(name, { width: w, height: h, data: new Uint8Array(w * h * 4) });
@@ -712,7 +711,7 @@ export default function DoorMap(props: Props) {
   function focus(): LngLat {
     const { center, arrive } = now.current, s = st.current, stand = s.first ?? arrive; if (!stand || !s.map || now.current.free) return center;
     const [x, y] = xy(stand), k = ppmAt(center[1], fitZoom()), cx = x * k, cy = -y * k, far = s.len * 0.5 + 8 + MARK_H, half = (s.marks.find(m => m.getElement().classList.contains('mk-store'))?.getElement().offsetWidth ?? 80) / 2;
-    const under = Math.abs(cx) < half + 34 && cy - far < -4 && cy > -54, top = Math.min(-42, under ? cy - 20 : cy - far), bottom = Math.max(10, under ? cy + far : cy + 20);      // under: 차 위에 붙이면 이름표와 닿아 아래에 붙는 때
+    const roof = now.current.tilt ? (s.shop || 8) * k * 0.77 : 0, under = Math.abs(cx) < half + 22 && cy - far < -4 && cy > -54 - roof, top = Math.min(-42 - roof, under ? cy - 20 : cy - far), bottom = Math.max(10, under ? cy + far : cy + 20);      // under: 차 위에 붙이면 이름표와 닿아 아래에 붙는 때
     return offset(center, x / 2, (CHIPS / 2 - (top + bottom) / 2) / k);
   }
   function home() {
@@ -967,7 +966,7 @@ export default function DoorMap(props: Props) {
   useEffect(() => {                                                                                         // 평면 <-> 입체. 0.7초에 일어선다
     const map = st.current.map; if (!map || !st.current.ready || props.sensor) return;
     if (props.tilt) show3d(true);
-    map.easeTo({ ...(st.current.homed ? { zoom: fitZoom() + closer(props.tilt ? 50 : 0) } : {}), pitch: props.tilt ? 50 : 0, bearing: props.tilt ? facing() : 0, duration: reduced() ? 0 : 700 });
+    map.easeTo({ ...(st.current.homed ? { center: focus(), zoom: fitZoom() + closer(props.tilt ? 50 : 0) } : {}), pitch: props.tilt ? 50 : 0, bearing: props.tilt ? facing() : 0, duration: reduced() ? 0 : 700 });
     if (!props.tilt) { const t = setTimeout(() => show3d(false), reduced() ? 0 : 700); return () => clearTimeout(t); }
   }, [props.tilt, props.sensor]);                                                                           // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {                                                                                         // 휴대폰을 세우면 지도가 따라 더 일어선다. 딱지를 내려치는 동안은 멈춘다

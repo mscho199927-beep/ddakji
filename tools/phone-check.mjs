@@ -103,7 +103,7 @@ check('모은 딱지가 [내 딱지] 화면에 가게 이름과 함께 있기', 
 const hood = site.regions.find(r => r.slug === 'seoul-jung'), picks = JSON.parse(readFileSync(join(ROOT, 'app', 'out', 'data', 'today.json'), 'utf8')).hoods[hood.slug].map(x => site.stores[x].name);
 await page.goto(SITE + `/r/${hood.slug}/`, { waitUntil: 'load' }); await page.locator('.hood').click(); await page.waitForTimeout(200);
 await page.goto(SITE + '/', { waitUntil: 'load' }); await page.waitForFunction(() => /의 오늘 딱지예요/.test(document.querySelector('.tdy-sub')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => undefined);
-check('동네를 고르면 첫 화면에 그 동네의 오늘 딱지가 붙기', (await text('.tdy-sub')).includes('중구의 오늘 딱지예요') && picks.includes((await text('.tdy-h')).replace(/^AI가 추천한 /, '').split(',')[0].trim()));
+check('동네를 고르면 첫 화면에 그 동네의 오늘 딱지가 붙기', (await text('.tdy-sub')).includes('중구의 오늘 딱지예요') && picks.includes((await text('.tdy-h')).replace(/^AI가 추천한 /, '').split('\n')[0].trim()));
 await page.evaluate(() => localStorage.clear());
 await page.goto(SITE + '/?demo=nomap', { waitUntil: 'load' }); await page.waitForTimeout(900);
 check('지도를 못 받았을 때 안내와 [다시 불러오기]', (await text('.net-fail')).includes('지도를 불러오지 못했어요') && await page.locator('.net-fail .pill').isVisible() && await page.locator('.tk-front').isVisible());

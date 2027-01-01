@@ -1,4 +1,4 @@
-// 아이콘 31개. 24칸 격자, 선 굵기 1.9, 끝과 모서리는 둥글게. 설계서 부록 A.4와 같다.
+// 아이콘 32개. 24칸 격자, 선 굵기 1.9, 끝과 모서리는 둥글게. 설계서 부록 A.4와 같다.
 export const ICONS = {
   ticket: '<path d="M5.6 6.8h12.8A1.6 1.6 0 0 1 20 8.4v1.9a1.7 1.7 0 0 0 0 3.4v1.9a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 15.6v-1.9a1.7 1.7 0 0 0 0-3.4V8.4a1.6 1.6 0 0 1 1.6-1.6z"></path><path d="M9.6 9.6v4.8" stroke-dasharray="1.6 2.6"></path>',
   search: '<circle cx="10.8" cy="10.8" r="6.3"></circle><path d="M15.6 15.6 20 20"></path>',
@@ -32,6 +32,7 @@ export const ICONS = {
   car: '<path d="M4.5 16.5v-3.6l1.9-4.4A2.4 2.4 0 0 1 8.6 7h6.8a2.4 2.4 0 0 1 2.2 1.5l1.9 4.4v3.6"></path><path d="M3.5 16.5h17"></path><path d="M7 16.5v2.3M17 16.5v2.3"></path><path d="M5.2 12.4h13.6"></path>',
   question: '<circle cx="12" cy="12" r="8.4"></circle><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.9"></path><path d="M12 16.6v.1" stroke-width="2.6"></path>',
   route: '<circle cx="6" cy="18.5" r="2.3"></circle><circle cx="18" cy="5.5" r="2.3"></circle><path d="M8.3 18.5h6.2a3.3 3.3 0 0 0 0-6.6h-5a3.2 3.2 0 0 1 0-6.4h6.2"></path>',
+  flat: '<path d="M3.5 7.2 9 4.6l6 2.6 5.5-2.6v12.2L15 19.4l-6-2.6-5.5 2.6z"></path><path d="M9 4.6v12.2M15 7.2v12.2"></path>',
   cube: '<path d="M12 3.5 19.5 7.6v8.8L12 20.5l-7.5-4.1V7.6z"></path><path d="M4.5 7.6 12 11.8l7.5-4.2M12 11.8v8.7"></path>',
 } as const;
 export type IconName = keyof typeof ICONS;

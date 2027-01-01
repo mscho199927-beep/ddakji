@@ -31,7 +31,8 @@ export default function SavedView({ week }: { week: string }) {
             <Link className="tk-face" href={t.path}>
               <Tear />
               <span className="tk-stub">{t.fee === null ? <b>{t.won}만<i> 원</i></b> : <><s>{t.won}만 원</s><b>{t.fee ? <>{t.fee.toLocaleString()}<i>원</i></> : '무료'}</b></>}</span>
-              <span className="tk-body"><b>{t.name}</b><small>{t.fee ? '2시간 요금 · ' : ''}{dateText(t.day)}</small></span>
+              <span className="tk-body"><b>{t.name}</b><small>{t.lot ? `${t.lot}, 걸어서 ${t.min}분` : t.fee ? '2시간 요금' : '가까운 주차장 자료 없음'}</small></span>
+              <small className="day">{dateText(t.day)}</small>
             </Link>
           </li>
         ))}
