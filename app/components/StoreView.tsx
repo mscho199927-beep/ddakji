@@ -55,7 +55,6 @@ export default function StoreView({ data }: { data: StoreData }) {
   const [saved, setSaved] = useState(false);
   const [said, setSaid] = useState('');
   const [carSay, setCarSay] = useState('');
-  const [moved, setMoved] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [sent, setSent] = useState(false);
   const [back, setBack] = useState(false);
@@ -117,11 +116,10 @@ export default function StoreView({ data }: { data: StoreData }) {
     setSaid(!over ? '' : `${power ? `${power.toFixed(1)}m/s로 쳐서 ` : ''}${v.tone === 'fine' ? '내 딱지가 됐어요' : '넘겼어요'}. 보낸 사람에게 답해 주세요`);
   };
   const toMap = () => mapBox.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  const pinHere = (p: LngLat) => { setPin(data.key, p); setPinState(p); setPinning(false); setMoved(false); setCarSay(''); setSaid('가게 위치를 바꿨어요. 이 기기에만 저장돼요'); };
-  const unpin = () => { setPin(data.key, null); setPinState(null); setMoved(false); setCarSay(''); };
+  const pinHere = (p: LngLat) => { setPin(data.key, p); setPinState(p); setPinning(false); setCarSay(''); setSaid('가게 위치를 바꿨어요. 이 기기에만 저장돼요'); };
+  const unpin = () => { setPin(data.key, null); setPinState(null); setCarSay(''); };
   const startPin = () => { setPinning(true); setSaid('지도에서 가게 문 자리를 눌러 주세요'); toMap(); };
   const onCar = (c: CarInfo) => {
-    setMoved(true);
     setCarSay(c.zone === 'school' ? `여기는 어린이 보호구역 근처예요. 구역 안이면 과태료 ${amount('school', cond)}만 원` : c.zone ? `여기에 세우면 ${ZONE_WHY[c.zone]}, 예상 과태료 ${amount(c.zone, cond)}만 원` : c.lot ? `여기는 ${lotName(c.lot.n)}, ${feeText(c.lot.fee)}`
       : c.line === 3 ? `여기는 주정차 금지 구간이에요${c.when ? `(${c.when})` : ''}. 세우면 과태료 ${lineAmount(cond)}만 원`
       : c.line === 2 ? `여기는 황색 실선 길가예요. 주정차 금지, 과태료 ${lineAmount(cond)}만 원` : c.line === 1 ? `여기는 황색 점선 길가예요. 5분 안에 떠나는 정차만 되고, 주차하면 과태료 ${lineAmount(cond)}만 원`
@@ -193,10 +191,10 @@ export default function StoreView({ data }: { data: StoreData }) {
             </div></div>
             <div className="map-ui r tilt-only"><button className="chip" aria-pressed={sensor} onClick={askSensor}><Icon name="cube" size={18} />{sensor ? '세워 보는 중' : '휴대폰 세워 보기'}</button></div>
             <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
-            {(pinning || !moved) && !slow && <p className="map-hint">{pinning ? '가게 문 자리를 눌러 주세요' : '지도를 누르면 차가 그리로 가요'}</p>}
+            {pinning && !slow && <p className="map-hint">가게 문 자리를 눌러 주세요</p>}
           </>)}
         </div>
-        <p className="legend"><span><i className="dot z" />빨간 띠는 1분만 세워도 신고되는 길가</span>{mapLines.length > 0 && <span><i className="dot y" />노란 선은 주정차 금지(점선은 주차 금지)</span>}<span><i className="dot p" />초록은 주차장</span>{zones.some(z => z.k === 'school') && <span><i className="dot s" />점선 안은 어린이 보호구역 근처</span>}</p>
+        <p className="legend"><span><i className="dot z" />빨간 띠는 1분만 세워도 신고되는 길가</span>{mapLines.length > 0 && <span><i className="dot y" />노란 선은 주정차 금지(점선은 주차 금지)</span>}<span><i className="dot p" />초록은 주차장</span>{zones.some(z => z.k === 'school') && <span><i className="dot s" />점선 안은 어린이 보호구역 근처</span>}{!mapFail && <span>지도를 누르면 차가 그리로 가요</span>}</p>
         <p className="sr" aria-live="polite">{carSay}</p>
 
         {data.big && !pin && <button className="nudge" onClick={startPin}><span><b>가게가 많은 큰 건물이에요</b><small>문 자리를 찍으면 더 정확해져요</small></span><Icon name="right" size={18} /></button>}
