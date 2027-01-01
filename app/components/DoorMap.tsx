@@ -258,13 +258,15 @@ export default function DoorMap(props: Props) {
       : chip('is-ok', svg('check', 16), '황색 실선인지는 확인하세요', '과태료 구역 아님', true);          // 황색선 자료가 없는 지역에서는 현장에서 보라고 알린다
     node.innerHTML = inner ? `<div class="hold">${inner}</div>` : '';
   }
-  // 가게 이름은 가게 자리 위에 둔다. 선 차가 이름을 가리면 가게 자리 아래로 옮긴다.
+  const chipsOf = (map: MlMap) => [...(map.getContainer().parentElement?.querySelectorAll('.map-ui:not([hidden])') ?? [])].map(e => e.getBoundingClientRect());      // 지도 위에 떠 있는 단추들
+  // 가게 이름은 가게 자리 위에 둔다. 선 차나 지도 위의 단추가 이름을 가리면 가게 자리 아래로 옮긴다.
   function nameSide() {
     const s = st.current, map = s.map, mark = s.marks.find(m => m.getElement().classList.contains('mk-store'));
     if (!map || !mark || !s.pos || !s.car || s.moving) return;
     const node = mark.getElement(), w = node.offsetWidth, h = node.offsetHeight, p = map.project(now.current.center), c = map.project(s.pos), r = s.car.getElement().offsetWidth * 0.42;
     const hits = (top: number) => Math.abs(p.x - c.x) < w / 2 + r && c.y + r > top && c.y - r < top + h;
-    const y = !hits(p.y - 10 - h) ? -10 : !hits(p.y + 10) ? 10 + h : Math.min(-10, Math.round(c.y - r - 4 - p.y));      // 둘 다 가리면 차보다 위로 올린다
+    const f = map.getContainer().getBoundingClientRect(), covered = (top: number) => chipsOf(map).some(q => p.x + w / 2 > q.left - f.left && p.x - w / 2 < q.right - f.left && top < q.bottom - f.top && top + h > q.top - f.top);
+    const y = !hits(p.y - 10 - h) && !(covered(p.y - 10 - h) && !hits(p.y + 10)) ? -10 : !hits(p.y + 10) ? 10 + h : Math.min(-10, Math.round(c.y - r - 4 - p.y));      // 둘 다 가리면 차보다 위로 올린다
     if (mark.getOffset().y !== y) mark.setOffset([0, y]);
   }
   // 차 위에 붙는 것이 가게 표식을 가리면 차 아래에 붙인다. 그래도 가린 말풍선은 숨겨 둔다. 다음 그림을 그리기 직전에 한 번만 잰다.
@@ -277,6 +279,7 @@ export default function DoorMap(props: Props) {
       const all = [...s.marks, ...s.tips].map(m => ({ node: m.getElement(), q: m.getElement().getBoundingClientRect() }));
       type Box = { left: number; right: number; top: number; bottom: number };
       const cross = (a: Box, b: Box, slack: number) => a.left < b.right - slack && a.right > b.left + slack && a.top < b.bottom - slack && a.bottom > b.top + slack;
+      const chips = map ? chipsOf(map) : [];
       let r: Box | null = null;
       if (map && box && hold && s.pos) {
         const frame = map.getContainer().getBoundingClientRect(), c = map.project(s.pos), w = hold.offsetWidth, h = hold.offsetHeight;
@@ -290,14 +293,16 @@ export default function DoorMap(props: Props) {
         const shop = all.filter(o => o.node.classList.contains('mk-store') || o.node.classList.contains('mk-dot'));
         const hides = (t: Box) => shop.some(o => cross(t, o.q, 2));
         const ctl: Box = now.current.bare ? { left: 0, right: 0, top: 0, bottom: 0 } : { left: frame.right - 62, right: frame.right, top: frame.bottom - 196, bottom: frame.bottom - 48 };   // 확대·축소 단추
-        const chips = [...(map.getContainer().parentElement?.querySelectorAll('.map-ui:not([hidden])') ?? [])].map(e => e.getBoundingClientRect());
         const clear = (t: Box) => t.top >= frame.top + 6 && !chips.some(q => cross(t, q, 0)) && t.bottom <= frame.bottom - 8 - (now.current.lift ?? 0) * 0.5 && t.left >= frame.left + 6 && t.right <= frame.right - 6 && !cross(t, ctl, 0);
         const pick = spots.find(k => !hides(k[1]) && clear(k[1])) ?? spots.find(k => !hides(k[1])) ?? spots[0];
         for (const k of ['down', 'right', 'left']) box.classList.toggle(k, pick[0] === k);
         r = pick[1];
       }
-      const ring = s.pos ? s.car?.getElement().getBoundingClientRect() : undefined;                              // 다른 자리의 금액이 차와 겹쳐도 숨긴다
-      for (const o of all) if (o.node.classList.contains('mk') && !o.node.classList.contains('mk-pin')) o.node.classList.toggle('under', (!!r && cross(r, o.q, 6)) || (!!ring && !o.node.classList.contains('mk-store') && cross(ring, o.q, 8)));
+      const ring = s.pos ? s.car?.getElement().getBoundingClientRect() : undefined, sign = all.find(o => o.node.classList.contains('mk-store'));
+      for (const o of all) if (o.node.classList.contains('mk') && !o.node.classList.contains('mk-pin')) {              // 다른 자리의 금액은 차, 가게 이름, 지도 위의 단추와 겹쳐도 숨긴다
+        const other = o !== sign && ((!!ring && cross(ring, o.q, 8)) || (!!sign && cross(sign.q, o.q, 3)) || chips.some(q => cross(q, o.q, 3)));
+        o.node.classList.toggle('under', (!!r && cross(r, o.q, 6)) || other);
+      }
     });
   }
   // 말풍선 하나. 구역이나 주차장의 금액을 적고, 누르면 차가 그리로 간다.

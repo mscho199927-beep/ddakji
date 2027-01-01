@@ -225,6 +225,8 @@ input, select { font: inherit; letter-spacing: inherit; color: inherit; }
   .tk-face { grid-template-columns: 82px 1fr; }
   .tk-face::before, .tk-face::after { left: 72px; }
   .tk-stub b { font-size: 36px; }
+  .tk-stub .tk-fee { font-size: 20px; }
+  .tk-stub .tk-fee.long { font-size: 17px; }
   .tk-body { padding-left: 16px; }
   .wk-src, .said-q { padding-left: 0; }
   .map-wrap .map-zoom { bottom: 84px; }
