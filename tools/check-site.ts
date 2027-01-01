@@ -91,7 +91,7 @@ need(homeText.length >= 2500, `글자가 ${homeText.length}자뿐이다(2,500자
 need(gen('e') >= 8 && gen('q') >= 8 && gen('c') >= 1, `GenRank.com 원본 링크가 모자라다(가게 ${gen('e')}, 질문 ${gen('q')}, 지역 순위 ${gen('c')})`);
 need(homeText.includes(one.name) && homeText.includes(`${one.door.amount} 만 원`), '오늘의 가게 이름과 금액이 다 있지는 않다');
 need(!home.includes('aria-label="넘긴 딱지"'), '넘기기 전인데 딱지 뒷면이 들어 있다');
-for (const [what, re] of [['캘린더 링크', /href="https:\/\/calendar\.google\.com\//], ['보내기 링크', /sent=1/], ['딱지를 넘기는 단추', /딱지 넘기기/], ['넘기면 댈 곳이 나온다는 말', /넘기면 댈 곳이 나와요/], ['다시 여는 까닭', /약속에 담으면 전날 저녁 8시에 알려 드려요[\s\S]*우리 동네 딱지가 날마다 새로 붙어요/], ['쳐도 넘어간다는 말', /탁 내려쳐도 넘어가고/], ['딱지 보내기 단추', /딱지 보내기<\/a>/], ['이번 주 딱지 값', /많게는[\s\S]{0,40}만 원/]] as [string, RegExp][]) need(re.test(home), `${what}가 없다`);
+for (const [what, re] of [['캘린더 링크', /href="https:\/\/calendar\.google\.com\//], ['보내기 링크', /sent=1/], ['딱지를 넘기는 단추', /딱지 넘기기/], ['넘기면 댈 곳이 나온다는 말', /넘기면 댈 곳이 나와요/], ['다시 여는 까닭', /약속에 담으면 전날 저녁 8시에 알려 드려요[\s\S]*우리 동네 딱지가 날마다 새로 붙어요/], ['딱지를 미리 보낸다는 말', /미리 끊어 보내는 딱지/], ['딱지 보내기 단추', /딱지 보내기<\/a>/], ['이번 주 딱지 값', /많게는[\s\S]{0,40}만 원/]] as [string, RegExp][]) need(re.test(home), `${what}가 없다`);
 const rules = /<style[^>]*>[^<]*폭마다 바뀌는 배치[\s\S]*?@media \(max-width: 359px\)/.exec(home);
 need(!!rules && rules.index < 1500 && rules.index < home.indexOf('<body'), '휴대폰 규칙(app/globals.css)이 맨 앞(head)에 없다');
 if (existsSync(join(RAW, 'site', 'scene.json'))) need(home.includes('<use href="#first-map"') && home.includes('<g id="first-map"><path'), '진짜 길로 그린 밑그림이 없다');
