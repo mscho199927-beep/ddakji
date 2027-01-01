@@ -115,7 +115,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
       <div className={`map-wrap tdy-map${ready && !fail ? ' live' : ''}`}>
         <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} />
         {on && !fail && center && !a.loading && (
-          <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={37} lift={innerWidth < 360 ? 74 : 96} bare
+          <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={37} lift={innerWidth < 430 ? 74 : 96} bare
             arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} onArrive={() => { setHit(h => h + 1); setHint(true); }} onReady={() => setReady(true)} onFail={() => setFail(true)} onCar={() => setHint(false)} api={x => { api.current = x; }} />
         )}
         <div className="map-ui l"><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(when, today)}</button></div>

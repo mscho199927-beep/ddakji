@@ -50,13 +50,12 @@ export default function Home() {
   return (<>
     <style href="phone" precedence="first">{css()}</style>
     <main className="page page-home">
-      <div className="top"><Logo /><MineLink /></div>
+      <div className="top"><Logo /><span className="top-r"><Link href="/search/" aria-label="내가 갈 가게 찾기"><Icon name="search" /></Link><MineLink /></span></div>
 
       <HomeTicket data={fromPage(one, d.models, d.shopsAsOf)} first={{ day: addDays(t.day, 1), hour: t.hour }} builtDay={t.day} weekend={t.weekend} />
 
-      <section className="ask">
-        <h2 className="h-read">내가 갈 가게는 얼마일까요?</h2>
-        <Link href="/search/" className="search"><Icon name="search" size={20} /><span>갈 가게나 동네를 적어 보세요</span></Link>
+      <section className="ask" aria-label="내가 갈 가게">
+        <Link href="/search/" className="search"><Icon name="search" size={20} /><span>내가 갈 가게는 얼마일까요?</span></Link>
         <NearPicks total={f.models.length} />
         <details className="fold ask-region">
           <summary className="fold-head"><span><b>지역으로 고르기</b><small>시·도를 먼저 고르고 동네로 좁혀요</small></span><Icon name="down" size={20} /></summary>
