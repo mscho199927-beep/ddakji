@@ -68,7 +68,7 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
   useEffect(() => { if (press) press.current = push; });
   useEffect(() => { onSlap?.({ state: slap.state, ask: () => { slap.ask().then(ok => setTell(ok ? '이제 탁 쳐 보세요' : '')); } }); }, [slap.state]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const icon = whyIcon(v.title), paper = <i className="tk-paper" aria-hidden="true" />;     // paper: 떼는 줄의 위아래가 반달로 뚫린 종이. 뚫린 자리로 지도가 비친다
+  const icon = whyIcon(v.title), paper = <><i className="tk-edge" aria-hidden="true" /><i className="tk-paper" aria-hidden="true" /></>;     // paper: 떼는 줄의 위아래가 반달로 뚫린 종이. 뚫린 자리로 지도가 비친다
   const turn = (label: string, on: boolean) => <button className="tk-turn" onClick={e => { e.stopPropagation(); push(); }} tabIndex={on ? 0 : -1}><span>{label}</span></button>;
   const tear = <svg className="tk-tear" aria-hidden="true"><line x1="1" y1="0" x2="1" y2="100%" /></svg>;
   return (

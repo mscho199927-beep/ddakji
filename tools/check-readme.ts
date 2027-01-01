@@ -1,5 +1,5 @@
 // README와 docs/details.md에 옮겨 적은 코드와 값이 실제와 같은지 본다. 하나라도 다르면 실패해서 올라가지 않는다.
-//   코드(적은 파일에 글자 그대로 있는가) · 첫 화면의 자리와 크기 · 고른 가게마다의 딱지 · 쪽마다의 제목 · 원본 링크가 든 HTML과 그 수 · 그 주의 숫자 · 파일로 가는 링크
+//   코드(적은 파일에 글자 그대로 있는가) · 화면을 잰 값 · 고른 가게마다의 딱지 · 쪽마다의 제목 · 원본 링크가 든 HTML과 그 수 · 그 주의 숫자 · 파일로 가는 링크
 // 쓰는 법: npm run check:readme       (npm run build 와 npm run check:phone 뒤에 돌린다)
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,15 +26,16 @@ for (const [, file, body] of md.matchAll(/\[`([\w/[\].-]+\.(?:ts|tsx|css))`\]\([
 }
 same(code >= 12, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
 
-// 첫 화면의 자리와 크기: 브라우저가 그린 것(npm run check:phone)과 같은가
-type Spot = { name: string; top: number; w: number; h: number };
-const { layout, common, told: measured } = readJson<{ layout: Spot[]; common: number; told: string[] }>(join(RAW, 'phone.json')), spots = [...md.matchAll(/^y +(\d+) {2}(.+)$/gm)];
-for (const [, top, what] of spots) {
-  const here = layout.filter(x => Math.abs(x.top - +top!) <= 1); same(here.length > 0, `첫 화면의 ${top}px에 아무것도 없다: ${what}`);
-  for (const m of what!.matchAll(/(\d+)×(\d+)/g)) same(here.some(x => x.w === +m[1]! && x.h === +m[2]!), `${top}px에 있는 것의 크기가 다르다: ${m[0]}, 잰 값 ${here.map(x => `${x.w}×${x.h}`).join(', ')}`);
-}
-for (const l of measured) same(md.includes(l), `README에 없는 잰 값: ${l}`);
-same(spots.length >= 5, `README에 적은 자리가 ${spots.length}줄뿐이다`); same(common === 0, `흔한 모양이 ${common}곳 있다`); seen.push(`자리 ${spots.length}줄`);
+// 화면의 표: 정한 것마다 브라우저가 잰 값(npm run check:phone)과 꾸밈 파일에서 센 값(npm run check:style)이 그대로인가
+type Told = { widths: number[]; fits: string[]; over: number; short: number; low: number; odd: number; sizes: number[]; common: Record<string, number> };
+const { layout, told: m } = readJson<{ layout: { name: string; top: number }[]; told: Told }>(join(RAW, 'phone.json')), gaps = readJson<{ gap: number }>(join(RAW, 'style.json')).gap, top = (name: string) => layout.find(x => x.name === name)!.top;
+const cells = new Map([...md.matchAll(/^\| ([^|]+) \| [^|]+ \| ([^|]+) \|$/gm)].map(c => [c[1]!, c[2]!])), wants: Record<string, string> = {
+  '순서': `390×844에서 y ${top('제목 두 줄')} 제목, ${top('지도')} 지도, ${top('딱지 한 장')} 딱지, ${top('[딱지 보내기]')} 보내기`,
+  '한 화면': `${m.fits.map(x => x.replace('x', '×')).join(', ')} 모두`, '색': `이름 붙인 색 밖의 색 ${m.odd}`, '글꼴': `그려진 글자 ${m.sizes.join(' ')}px뿐`, '여백': `${gaps}곳 모두 4의 배수`, '누르는 칸': `가장 낮은 것 ${m.short}px`, '대비': `가장 낮은 글자 ${m.low}:1`,
+  '흔한 모양': Object.entries(m.common).map(([k, n]) => `${k} ${n}`).join(', '),
+}, near = (a: string, b: string) => a.replace(/\d+/g, '#') === b.replace(/\d+/g, '#') && [...a.matchAll(/\d+/g)].every((x, i) => Math.abs(+x[0] - +[...b.matchAll(/\d+/g)][i]![0]) <= 1);      // 글자를 그리는 컴퓨터마다 자리가 1px까지 다르다
+for (const [k, want] of Object.entries(wants)) { const got = cells.get(k) ?? ''; same(got === want || (k === '순서' && near(got, want)), `화면의 표에서 ${k}: 잰 값은 "${want}"인데 README에는 "${got}"`); }
+seen.push(`잰 값 ${Object.keys(wants).length}줄`);
 
 // 고른 가게마다의 딱지
 const picks = [...md.matchAll(/^\| [^|]*\[([^\]]+)\]\[(\w+)\][^|]*\| ([^|]+) \| ([^|]+) \|$/gm)];
@@ -47,7 +48,7 @@ for (const [, name, ref, won, why] of picks) {
 same(picks.length >= 4, `README에 적은 가게가 ${picks.length}곳뿐이다`); seen.push(`가게 ${picks.length}곳`);
 const give = /넘기면 (\d+)만 원이 ([\d,]+)원으로 바뀝니다\((?:\S+ )?(\S+) 앞/.exec(md), who = site.stores[slugOf('sent')], table = readJson<Weekend>(join(ROOT, 'data', 'lots-weekend.json'));       // 친구가 받는 딱지의 보기. 평일, 토요일, 일요일 어느 날에 열어도 같은 값이어야 한다
 const spots3 = ['2027-01-08', '2027-01-09', '2027-01-10'].map(day => who && lotFor(who.lots, { day, hour: 19 }, table)), lot = spots3[0]?.lot;
-same(!!give && !!lot && who!.name === give[3] && who!.door.amount === +give[1]! && spots3.every(o => o?.open && o.lot.n === lot.n) && lot.fee === +give[2]!.replace(/,/g, '') && md.includes(`댈 곳(걸어서 ${walkMin(lot.d)}분, ${lotName(lot.n)})`), `친구가 받는 딱지의 보기가 다르다: ${lot ? `${lotName(lot.n)} ${lot.fee}원 ${walkMin(lot.d)}분` : '주차장 없음'}`);
+same(!!give && !!lot && who!.name === give[3] && who!.door.amount === +give[1]! && spots3.every(o => o?.open && o.lot.n === lot.n) && lot.fee === +give[2]!.replace(/,/g, ''), `친구가 받는 딱지의 보기가 다르다: ${lot ? `${lotName(lot.n)} ${lot.fee}원 ${walkMin(lot.d)}분` : '주차장 없음'}`);
 
 const told = /"([^"]+)"라며 추천한 (\S+) 앞도 (.+?), (최대 )?(\d+)만 원/.exec(md), said = site.front.said.find(r => r.name === told?.[2]);       // AI가 주차가 된다고 한 가게의 딱지
 same(!!said && said.say!.includes(told![1]!) && said.why === told![3] && said.won === +told![5]!, `AI가 한 말의 보기가 다르다: ${told?.[0] ?? '없음'}`);

@@ -124,10 +124,10 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; }
 .tk-back { --paper: var(--turned); transform: rotateX(180deg); }
 /* 종이: 검은 종이 위에 2px 작은 노란 종이를 얹어 테두리를 만들고, 둘 다 떼는 줄의 위아래를 반달로 뚫는다. 뚫린 자리로 지도가 비친다 */
-.tk-paper, .tk-paper::before { position: absolute; inset: 0; border-radius: 16px; background: var(--ink); --hole: transparent var(--r), var(--ink) calc(var(--r) + 0.6px); --r: 8px; --x: var(--stub); --y: 0px;
+.tk-edge, .tk-paper { position: absolute; inset: 0; border-radius: 16px; background: var(--ink); --hole: transparent var(--r), var(--ink) calc(var(--r) + 0.6px); --r: 8px; --x: var(--stub); --y: 0px;
   -webkit-mask: radial-gradient(circle at var(--x) var(--y), var(--hole)) top / 100% 51% no-repeat, radial-gradient(circle at var(--x) calc(100% - var(--y)), var(--hole)) bottom / 100% 51% no-repeat;
   mask: radial-gradient(circle at var(--x) var(--y), var(--hole)) top / 100% 51% no-repeat, radial-gradient(circle at var(--x) calc(100% - var(--y)), var(--hole)) bottom / 100% 51% no-repeat; }
-.tk-paper::before { content: ''; inset: 2px; border-radius: 14px; background: var(--paper); --r: 10px; --x: calc(var(--stub) - 2px); --y: -2px; }
+.tk-paper { inset: 2px; border-radius: 14px; background: var(--paper); --r: 10px; --x: calc(var(--stub) - 2px); --y: -2px; }
 .tk-tear line { stroke: var(--ink); stroke-width: 1.6px; stroke-dasharray: 4 3; } /* 떼는 줄 */
 .tk-stub b { font-size: 42px; font-weight: 800; line-height: 1; } /* 딱지 값 */
 .tk { position: relative; z-index: 8; perspective: 1100px; cursor: pointer; }
@@ -233,7 +233,7 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .won { --stub: 96px; display: grid; gap: 16px; margin: 16px 0 8px; }
 .won .tk-face { --paper: var(--turned); min-height: 76px; }
 .won .tk-face.none { border: 1.6px dashed var(--edge); border-radius: 16px; }
-.won .none .tk-tear, .won .none .tk-paper { display: none; }
+.won .none .tk-tear, .won .none .tk-edge, .won .none .tk-paper { display: none; }
 .won .tk-body { justify-content: center; padding: 12px 16px; }
 .won .tk-body b { font-size: 16px; }
 .won .tk-body small { color: var(--ink); font-size: 14px; }
