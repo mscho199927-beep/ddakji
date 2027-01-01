@@ -11,6 +11,7 @@ export type StoreLine = {
   slug: string; name: string; ai: number; m4: number;
   door: number | null;                 // 문 앞 값(만 원). 0은 가까운 금지 구역 없음, null은 위치 모름
   kind: ZoneKind | null; page: boolean; where: string; pos: Pos | null; cands: boolean; park: boolean;
+  lot?: [min: number, fee: number | null] | null;   // 가장 가까운 주차장까지 걸어서 몇 분, 2시간 요금(원. 모르면 null). null이면 600m 안에 자료가 없다. 위치를 모르는 가게에는 없다
   curb?: CurbKind;                     // 1분 단속 구역은 없지만 가게 옆 길가(15m 안)에 황색선이 있다. 1은 점선(주차 금지), 2는 실선(주정차 금지), 3은 주정차 금지 구간(25m 안)
 };
 
@@ -68,7 +69,9 @@ export type Hoods = { day: string; hoods: Record<string, string[]> };      // �
 export type Scene = {
   slug: string; svg: string;
   pose: string; steps: string;                                          // 차가 선 모습(transform)과 거기까지 달려오는 움직임(@keyframes의 안쪽)
-  car: number; dot: [number, number]; name: [number, number]; why: [number, number];   // 차의 길이, 가게 자리, 이름표와 까닭 표시의 가운데
+  car: number; dot: [number, number];                                   // 차의 길이, 가게 자리. 지도와 함께 커지고 작아진다
+  name: [number, number]; why: [x: number, y: number, dx: number, dy: number];   // 이름표의 가운데(가게 자리에서 몇 px)와 까닭 표시의 가운데(지도의 자리, 거기서 몇 px). 글씨는 늘 같은 크기라 px로 떼어 둔다
+  curbs: CurbKind[];                                                    // 보이는 범위에 있는 황색선의 종류
   stand: { at: LngLat; dir: number; focus: LngLat };                    // 실제 지도가 이어받을 것: 차가 선 자리와 방향, 지도의 가운데
 };
 

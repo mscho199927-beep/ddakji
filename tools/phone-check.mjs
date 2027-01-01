@@ -80,19 +80,20 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
 // 첫 화면 390x844: 위에서부터 무엇이 몇 px에 오는가
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage();
 await page.goto(SITE + '/', { waitUntil: 'load' }); await page.addStyleTag({ content: '.net-fail { display: none !important; }' }); await page.waitForTimeout(1200);      // 지도를 못 받는 컴퓨터에서 재도 그 알림에 자리가 밀리지 않게 한다
-const layout = await page.evaluate(() => { const hex = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? []; return m[3] === 0 ? '' : '#' + m.slice(0, 3).map(x => Math.round(x).toString(16).padStart(2, '0')).join(''); }, face = el => el.querySelector('.tk-front') ?? (el.matches('.tk-turn') ? el.firstElementChild : el); return [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크(가게)', '.tdy-sub + .tdy-src span'], ['GenRank.com 원본 링크(질문)', '.tdy-sub + .tdy-src span + span'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['넘기면 댈 곳이 나온다는 말', '.tdy-next'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
+const layout = await page.evaluate(() => { const hex = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? []; return m[3] === 0 ? '' : '#' + m.slice(0, 3).map(x => Math.round(x).toString(16).padStart(2, '0')).join(''); }, face = el => el.querySelector('.tk-front') ?? (el.matches('.tk-turn') ? el.firstElementChild : el); return [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크', '.tdy-sub + .tdy-src a'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['넘기면 댈 곳이 나온다는 말', '.tdy-next'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
   .map(([name, q]) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), s = getComputedStyle(face(el)); return { name, top: Math.round(r.top + scrollY), left: Math.round(r.left), h: Math.round(r.height), w: Math.round(r.width), font: `${parseFloat(s.fontSize)}px ${s.fontWeight}`, color: hex(s.color), back: hex(s.backgroundColor) }; }); });
 const foot = layout.find(o => o.name === '[딱지 보내기]');
 if (foot.top + foot.h > 844) bad.push(`첫 화면 390px: 할 일 단추가 첫 화면 밖에 있다 (${foot.top + foot.h}px)`);
 
 // 눌러 보기
-const tried = [], check = (what, ok) => { tried.push([what, ok]); if (!ok) bad.push(`안 된다: ${what}`); };
+const tried = [], fits = [], check = (what, ok) => { tried.push([what, ok]); if (!ok) bad.push(`안 된다: ${what}`); };
 const text = q => page.locator(q).first().innerText();
 const go = () => page.locator('.tdy-do').innerText(), hides = await page.locator('.tk-back').count() === 0 && !/길찾기/.test(await go());
 await page.locator('.tk-front .tk-turn').click(); await page.waitForTimeout(900);
 check('[딱지 넘기기]를 눌러 넘기기', await page.locator('.tk.back').count() === 1 && await page.locator('.tk-back[aria-hidden="false"]').count() === 1);
 const turned = await text('.tk-back'), fee = one.lots.map(l => l.fee).filter(f => f !== null && turned.includes(`${f.toLocaleString()}원`));
 check('넘기기 전에는 얼마로 바뀌는지 안 보이고, 넘기면 2시간 요금과 덜 내는 돈, [여기로 길찾기]가 나오기', hides && fee.length > 0 && /덜 내요/.test(turned) && /딱지 보내기[\s\S]*여기로 길찾기/.test(await go()));
+check('넘기면 제목도 댈 곳의 값으로 바뀌기', /에 대면\n/.test(await text('.tdy-h')) && fee.some(f => turned.includes(`${f.toLocaleString()}원`)) && /(원|안 붙어요)$/.test((await text('.tdy-h')).trim()));
 check('넘기면 내 딱지가 되고 오른쪽 위에 모은 장수가 나오기', (await text('.tdy-next')).trim() === '내 딱지가 됐어요 · 모두 1장' && (await text('.top .mine')).trim() === '내 딱지 1장');
 await page.locator('.tdy-map .chip').first().click(); await page.waitForTimeout(400);
 await page.locator('.low-quick .pill').nth(2).click(); await page.waitForTimeout(300);
@@ -114,6 +115,18 @@ check('이번 주 자료에 없는 가게로 열면 알리고 오늘의 가게�
 await page.goto(SITE + '/search/?q=' + encodeURIComponent('없는가게이름'), { waitUntil: 'load' });
 await page.waitForFunction(() => /‘없는가게이름’ 가게를 찾지 못했어요/.test(document.querySelector('.results')?.textContent ?? ''), null, { timeout: 20000 }).catch(() => undefined);      // 찾기 전의 화면에도 '위치를 찾지 못했어요'가 숨어 있어 가게 이름까지 본다
 check('못 찾았을 때 안내', (await text('.results')).includes('‘없는가게이름’ 가게를 찾지 못했어요'));
+
+await page.goto(SITE + '/q/places-dining--seoul-seocho/', { waitUntil: 'load' }); await page.getByRole('button', { name: '주차장 싼 순' }).click(); await page.waitForTimeout(200);
+const fees = (await page.locator('.rows .row-end b').allInnerTexts()).map(t => t.replace(/[^\d]/g, '')).filter(Boolean).map(Number);
+check('목록을 주차장 싼 순으로 늘어놓기', fees.length > 5 && fees.every((f, i) => !i || f >= fees[i - 1]));
+// 주소창 때문에 화면이 낮은 휴대폰: 첫 화면은 [친구에게 딱지 보내기]까지, 가게 화면은 딱지까지 아래의 단추 줄에 가리지 않고 한 화면에 들어온다
+for (const [w, h] of [[360, 640], [375, 667], [390, 664], [412, 783], [390, 844]]) {
+  const c = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), p = await c.newPage(), edge = q => p.evaluate(q => document.querySelector(q)?.getBoundingClientRect().bottom ?? 1e4, q);
+  await p.goto(SITE + '/', { waitUntil: 'load' }); await p.addStyleTag({ content: '.net-fail { display: none !important; }' }); await p.waitForTimeout(500); const send = await edge('.tdy-do .btn');
+  await p.goto(SITE + `/e/${encodeURIComponent(site.front.slug)}/`, { waitUntil: 'load' }); await p.addStyleTag({ content: '.net-fail { display: none !important; }' }); await p.waitForTimeout(500); const tk = await edge('.tk'), bar = await p.evaluate(() => document.querySelector('.fixed > div').getBoundingClientRect().top), next = await edge('.tdy-next');
+  fits.push(`${w}x${h}`); check(`${w}x${h}에서 첫 화면은 보내기 단추까지, 가게 화면은 딱지까지 한 화면에 들어오기`, send <= h && tk <= bar && (h < 760 || next <= bar));
+  await c.close();
+}
 
 // 몸짓: 움직임 센서 값을 흉내 내어 넣는다. 아래로 far(m)를 take초에 내려와 stop초에 멈추는 손을, 휴대폰이 재는 두 값(가속도, 중력을 더한 가속도)으로 바꾼다
 const G = 9.81, TILT = 0.7, up = [0, Math.sin(TILT) * G, Math.cos(TILT) * G], xyz = a => ({ xyz: { x: a[0], y: a[1], z: a[2] } });
@@ -164,7 +177,7 @@ for (const run of [slapHome, slapSent]) {
   await p.goto(SITE + '/?demo=nomap', { waitUntil: 'load' }); await p.waitForSelector('.tk-ask', { timeout: 8000 }).catch(() => undefined);
   await p.locator('.tk-front .tk-turn').click(); await p.waitForTimeout(900); const quiet = await p.locator('.tk.back').count() === 1 && await asked() === 0;
   await p.locator('.tk-back .tk-turn').click(); await p.waitForTimeout(900); const shown = await p.locator('.tk-ask').isVisible(); if (shown) await p.locator('.tk-ask').click(); await p.waitForTimeout(300);
-  check('아이폰에서는 딱지를 넘길 때 아무것도 묻지 않고, [허공에 쳐서 넘기기]를 눌렀을 때만 움직임 허락을 묻기', quiet && shown && await asked() === 1 && (await p.locator('.tk-front .tk-foot').innerText()).includes('이제 탁 쳐 보세요'));
+  check('아이폰에서는 딱지를 넘길 때 아무것도 묻지 않고, [휴대폰을 탁 내려쳐도 돼요]를 눌렀을 때만 움직임 허락을 묻기', quiet && shown && await asked() === 1 && (await p.locator('.tk-front .tk-foot').innerText()).includes('이제 탁 쳐 보세요'));
   await c.close();
 }
 

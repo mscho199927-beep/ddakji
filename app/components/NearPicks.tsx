@@ -34,7 +34,7 @@ export function pickNear(index: AiIndex, me: LngLat, n = FIRST, kind: Kind = 'al
   return { picks, within };
 }
 
-export default function NearPicks({ total, week }: { total: number; week: string }) {
+export default function NearPicks({ week }: { week: string }) {
   const [view, setView] = useState<View>({ kind: 'idle' });
   const [kind, setKind] = useState<Kind>('all');
   const [more, setMore] = useState(false);
@@ -71,7 +71,7 @@ export default function NearPicks({ total, week }: { total: number; week: string
         {KINDS.map(([k, label]) => <button key={k} className="pill" aria-pressed={kind === k} onClick={() => { setKind(k); setMore(false); }}>{label}</button>)}
       </div>
       <ListSource week={week} />
-      <ul className="rows">{got.picks.map(s => <StoreRow key={s.slug} s={s} total={total} sub={far(s.d)} />)}</ul>
+      <ul className="rows">{got.picks.map(s => <StoreRow key={s.slug} s={s} sub={far(s.d)} />)}</ul>
       {!got.picks.length && <p className="sub gap">{SAY.nearNone}</p>}
       {!more && got.picks.length >= FIRST && <button className="more" onClick={() => setMore(true)}><span>더 보기</span><Icon name="down" size={18} /></button>}
     </section>

@@ -12,5 +12,5 @@ export const metadata: Metadata = share(
 
 export default function Page() {
   const d = site();
-  return <SearchView week={d.week} total={d.models.length} groups={regionGroups(d.regions)} />;
+  return <SearchView week={d.week} groups={regionGroups(d.regions)} />;
 }

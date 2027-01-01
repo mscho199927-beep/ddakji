@@ -11,7 +11,7 @@ const town = (more: Partial<Around> = {}): Around => ({
   center, name: '가게', slug: 'shop', zones: [{ k: 'hydrant', p: at(12, -6) }], lots: [], lines: [{ k: 2, pts: [at(-60, -16), at(60, -16)] }], hit: { k: 'hydrant', p: at(12, -6) },
   layers: { transportation: [road([[-200, -12], [-60, -12], [60, -12], [200, -12]]), road([[40, -200], [40, -12], [40, 200]], 'secondary')], building: [house(0, 0), house(-30, 8)], park: [], water: [] }, ...more,
 });
-const xy = (t: string) => { const m = /translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(t)!; return [+m[1]!, +m[2]!] as const; };
+const xy = (t: string) => { const m = /translate\(calc\(var\(--u\)\*(-?[\d.]+)\),calc\(var\(--u\)\*(-?[\d.]+)\)\)/.exec(t)!; return [+m[1]!, +m[2]!] as const; };
 
 describe('첫 화면 지도의 밑그림', () => {
   const s = drawScene(town())!;
@@ -25,7 +25,7 @@ describe('첫 화면 지도의 밑그림', () => {
     expect(steps.length).toBe(31); expect(steps.at(-1)).toBe(s.pose); expect(Math.hypot(a[0] - b[0], a[1] - b[1]) / (236 / (VIEW * 2))).toBeGreaterThan(26);
   });
   it('가게 이름표와 까닭 표시는 차와 서로를 가리지 않고, 위의 단추와 아래의 딱지 사이에 있다', () => {
-    const [cx, cy] = xy(s.pose), [nx, ny] = s.name, [wx, wy] = s.why;
+    const [cx, cy] = xy(s.pose), nx = s.dot[0] + s.name[0], ny = s.dot[1] + s.name[1], wx = s.why[0] + s.why[2], wy = s.why[1] + s.why[3];
     expect(Math.abs(nx - cx) > 25 + 20 || Math.abs(ny - cy) > 16 + 10).toBe(true);
     expect(Math.hypot(wx - cx, wy - cy)).toBeGreaterThan(30);
     for (const y of [ny - 16, wy - 16]) expect(y).toBeGreaterThan(-118 + 50);

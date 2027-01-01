@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { lineCellsAround, nearCurb, unpackCell, ZONE_NEAR, type CurbLine, type LineCell, type LinesMeta } from '../app/lib/curb';
 import { ONE_MINUTE, amount, type ZoneKind } from '../app/lib/fines';
-import { cellsAround, meters, type LngLat } from '../app/lib/geo';
+import { cellsAround, meters, walkMin, type LngLat } from '../app/lib/geo';
 import { LOT_RADIUS, MAP_RADIUS, doorOf, hitsAt, lotsNear, unpack } from '../app/lib/judge';
 import { fullRegion } from '../app/lib/groups';
 import { shortSido } from '../app/lib/regions';
@@ -105,14 +105,14 @@ ordered.slice(0, MAX_STATIC).forEach(st => { st.page = true; });
 // ---- 사이트에 싣는 목록 ----
 // 목록의 딱지에는 1분 단속 구역이 먼저다. 그런 구역이 없을 때만 가게 옆 길가의 황색선을 붙인다.
 const curbOf = (st: Store) => (st.door.amount === 0 ? st.door.curb : undefined);
-const line = (st: Store): StoreLine => ({ slug: st.slug, name: st.name, ai: st.ai, m4: st.m4, door: st.door.amount, kind: st.door.kind, page: st.page, where: st.where, pos: st.place ? (st.place.how === 'door' ? 'door' : 'building') : null, cands: !!st.cands?.length, park: st.qs.some(x => x.park.length > 0), ...(curbOf(st) ? { curb: curbOf(st) } : {}) });
+const line = (st: Store): StoreLine => ({ slug: st.slug, name: st.name, ai: st.ai, m4: st.m4, door: st.door.amount, kind: st.door.kind, page: st.page, where: st.where, pos: st.place ? (st.place.how === 'door' ? 'door' : 'building') : null, cands: !!st.cands?.length, park: st.qs.some(x => x.park.length > 0), ...(st.place ? { lot: st.lots[0] ? [walkMin(st.lots[0].d), st.lots[0].fee] : null } : {}), ...(curbOf(st) ? { curb: curbOf(st) } : {}) });
 const regionIdx = new Map(meta.regions.map((r, i) => [r.slug, i]));
 const flags = (st: Store) => (st.page ? F_PAGE : 0) | (st.place?.big ? F_BIG : 0) | (st.place?.how === 'door' ? F_DOOR : 0) | (st.door.school ? F_SCHOOL : 0) | (st.place?.how === 'addr' ? F_ADDR : 0) | (st.cands?.length ? F_CANDS : 0) | (st.door.curb === 2 ? F_SOLID : st.door.curb === 1 ? F_DASH : st.door.curb === 3 ? F_ZONE : 0);
 const index: AiIndex = {
   week, models: meta.models.length,
   regions: meta.regions.map(r => [r.slug, r.name]),
   leaves: leafOrder.map(l => [l, LEAF_NAME[l] ?? l]),
-  stores: ordered.map((st): AiRow => [st.slug, st.name, regionIdx.get(st.region.slug) ?? 0, leafOrder.indexOf(st.leaf), st.ai, st.m4, st.door.amount, KINDS.indexOf(st.door.kind), st.place?.lng ?? null, st.place?.lat ?? null, flags(st)]),
+  stores: ordered.map((st): AiRow => [st.slug, st.name, regionIdx.get(st.region.slug) ?? 0, leafOrder.indexOf(st.leaf), st.ai, st.m4, st.door.amount, KINDS.indexOf(st.door.kind), st.place?.lng ?? null, st.place?.lat ?? null, flags(st), ...(!st.place ? [] : st.lots[0] ? [walkMin(st.lots[0].d), st.lots[0].fee] : [0]) as [number?, (number | null)?]]),
 };
 writeJson(join(SITE_DATA, 'ai-index.json'), index);
 rmSync(join(SITE_DATA, 'q'), { recursive: true, force: true });

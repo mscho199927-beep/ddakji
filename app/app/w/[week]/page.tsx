@@ -4,8 +4,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Back } from '@/components/Back';
-import { Icon, Notice, SourceLine, StoreRow } from '@/components/ui';
+import { Icon, Notice, SourceLine, StoreRow, SumSource } from '@/components/ui';
 import { site } from '@/lib/data';
+import { genrankRegional } from '@/lib/links';
 import { ogWeek, share } from '@/lib/share';
 import { bigWon, md } from '@/lib/text';
 import { LEAF_NAME } from '@/lib/types';
@@ -52,11 +53,13 @@ export default async function Page({ params }: Props) {
       <h1 className="h-big">AI가 추천한 가게<br />{one}곳 중 1곳 앞에<br />과태료 자리가 있어요</h1>
       <Tally of={one} hit={1} />
       <p className="lead">위치를 확인한 {n(f.placed)}곳 가운데 {n(f.near)}곳({pc(f.near, f.placed)}%)은 건물 30m 안에 1분만 세워도 신고되는 길가가 있어요.{f.bill && ` 그 앞에 한 번씩 세우면 과태료가 많게는 ${bigWon(f.bill.most)}이에요.`}</p>
+      <SumSource week={week} />
 
       <section className="report-sec">
         <h2>{f.ban === 0 ? '그런데 AI는 알려 주지 않아요' : '그런데 AI는 거의 알려 주지 않아요'}</h2>
         <p className="big">{n(f.ban)}번</p>
         <p>AI {total}곳에 맛집·카페를 묻는 질문 {n(f.questions)}개를 해서 추천을 {n(f.answers)}번 받았어요. 그 가운데 주차 금지 구역이나 과태료를 알려 준 횟수예요. 주차 이야기를 한 것은 {n(f.park)}번({pc(f.park, f.answers)}%)이었어요.</p>
+        <SumSource week={week} />
       </section>
 
       {kinds.length > 0 && (
@@ -74,6 +77,7 @@ export default async function Page({ params }: Props) {
           <h2>서울만 보면 10곳 중 {seoul10}곳</h2>
           <Tally of={10} hit={seoul10} />
           <p>서울은 소방시설 위치가 공개돼 있어요. 그 자료까지 넣어 보면 서울의 AI 추천 가게 {n(f.seoul.placed)}곳 가운데 {n(f.seoul.near)}곳({pc(f.seoul.near, f.seoul.placed)}%) 앞에 과태료 자리가 있어요. 다른 지역은 소방시설 자료가 없어서 실제보다 적게 잡힌 숫자예요.</p>
+          <SumSource week={week} />
         </section>
       )}
 
@@ -86,26 +90,26 @@ export default async function Page({ params }: Props) {
             <table className="nums">
               <tbody>
                 <tr><th>업종</th><th>추천 가게</th><th>위치 확인</th><th>과태료 자리</th></tr>
-                {Object.entries(f.byLeaf).map(([k, v]) => <tr key={k}><td>{LEAF_NAME[k] ?? k}</td><td>{n(v.stores)}</td><td>{n(v.placed)}</td><td>{n(v.near)}곳 ({pc(v.near, v.placed)}%)</td></tr>)}
+                {Object.entries(f.byLeaf).map(([k, v]) => <tr key={k}><td><a href={genrankRegional(k)} target="_blank" rel="noopener" title={`GenRank.com에서 ${LEAF_NAME[k] ?? k} 질문 보기`}>{LEAF_NAME[k] ?? k}</a></td><td>{n(v.stores)}</td><td>{n(v.placed)}</td><td>{n(v.near)}곳 ({pc(v.near, v.placed)}%)</td></tr>)}
               </tbody>
             </table>
-            <p className="small">한 가게가 여러 업종의 질문에 나오면 업종마다 세요. 비율은 위치를 확인한 가게 가운데서 센 값이에요.</p>
+            <p className="small">한 가게가 여러 업종의 질문에 나오면 업종마다 세요. 비율은 위치를 확인한 가게 가운데서 센 값이에요. 업종 이름을 누르면 GenRank.com의 그 업종({week} 측정)이 열려요.</p>
           </div>
         </details>
         {f.parkSaid.list.length > 0 && (
           <details className="fold">
             <summary className="fold-head"><span><b>AI가 주차 이야기를 했는데 과태료 자리가 있는 가게</b><small>주차를 말한 가게 {n(f.parkSaid.placed)}곳 가운데 {n(f.parkSaid.near)}곳</small></span><Icon name="down" size={20} /></summary>
-            <ul className="rows">{f.parkSaid.list.map(s => <StoreRow key={s.slug} s={s} total={total} />)}</ul>
+            <ul className="rows">{f.parkSaid.list.map(s => <StoreRow key={s.slug} s={s} />)}</ul>
           </details>
         )}
         <details className="fold">
           <summary className="fold-head"><span><b>여러 AI가 함께 추천한 가게</b><small>AI {total}곳 중 넷 이상이 추천한 가게는 {n(f.manyCount.ai4)}곳, 한 곳만 추천한 가게는 {n(f.manyCount.one)}곳</small></span><Icon name="down" size={20} /></summary>
-          <ul className="rows">{f.many.map(s => <StoreRow key={s.slug} s={s} total={total} />)}</ul>
+          <ul className="rows">{f.many.map(s => <StoreRow key={s.slug} s={s} />)}</ul>
         </details>
         {f.fresh.length > 0 && (
           <details className="fold">
             <summary className="fold-head"><span><b>이번 주에 새로 추천된 가게</b><small>최근 4주 가운데 이 주에만 나온 가게</small></span><Icon name="down" size={20} /></summary>
-            <ul className="rows">{f.fresh.map(s => <StoreRow key={s.slug} s={s} total={total} />)}</ul>
+            <ul className="rows">{f.fresh.map(s => <StoreRow key={s.slug} s={s} />)}</ul>
           </details>
         )}
         {d.weeks.filter(w => d.weekFacts[w]).length > 1 && (

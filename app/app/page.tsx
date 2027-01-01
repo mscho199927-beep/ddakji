@@ -7,9 +7,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import HomeTicket from '@/components/HomeTicket';
 import MineLink from '@/components/MineLink';
-import { Icon, Ld, Logo, Notice, Row, SourceLine, Ticket } from '@/components/ui';
+import { Icon, Ld, Logo, Notice, Row, SourceLine, SumSource, Ticket } from '@/components/ui';
 import { scene, site } from '@/lib/data';
-import { absolute, genrankEntity, genrankQuestion, genrankRegional, rPath } from '@/lib/links';
+import { absolute, genrankEntity, genrankQuestion, rPath } from '@/lib/links';
 import type { FrontRow } from '@/lib/site';
 import { fromPage } from '@/lib/storeData';
 import { bigWon } from '@/lib/text';
@@ -25,10 +25,6 @@ const Gen = ({ s, week }: { s: FrontRow; week: string }) => (
   <p className="wk-src">
     <a href={genrankEntity(s.slug)} target="_blank" rel="noopener">GenRank.com: AI {s.ai}곳 {s.m4}번 추천</a> · <a href={genrankQuestion(s.q.slug)} target="_blank" rel="noopener" title={s.q.text} aria-label={`GenRank.com에서 “${s.q.text}” 질문 보기`}>질문</a> · <time dateTime={week}>{+week.slice(5, 7)}/{+week.slice(8, 10)}</time> 측정
   </p>
-);
-// 합친 숫자 바로 아래의 원본 링크: 그 숫자를 센 지역 질문들의 GenRank.com 목록과 측정 날짜
-const Sum = ({ week }: { week: string }) => (
-  <p className="sum-src">원본 GenRank.com: <a href={genrankRegional('places-dining')} target="_blank" rel="noopener">지역별 식당</a> · <a href={genrankRegional('places-cafes')} target="_blank" rel="noopener">지역별 카페</a> · <time dateTime={week}>{week}</time> 측정</p>
 );
 // 딱지 한 줄. say가 있으면 AI가 그 가게를 추천하며 한 말을 함께 적는다
 const WeekRow = ({ s, week }: { s: FrontRow; week: string }) => (
@@ -59,7 +55,7 @@ export default function Home() {
         <h2 className="h-sec">이번 주 딱지 값</h2>
         {bill && <p className="wk-sum"><small>많게는</small>{bigWon(bill.most)}</p>}
         <p className="sub">AI {f.models.length}곳이 추천한 가게 {n(f.near)}곳 앞에 한 번씩 세웠을 때예요.{gap !== 0 && ` 지난주보다 ${bigWon(Math.abs(gap))} ${gap > 0 ? '늘었어요' : '줄었어요'}.`}</p>
-        <Sum week={d.week} />
+        <SumSource week={d.week} />
         <ul className="rows">{t.rows.slice(0, 3).map(s => <WeekRow key={s.slug} s={s} week={d.week} />)}</ul>
         <details className="fold wk-more">
           <summary className="fold-head"><span><b>세 곳 더 보기</b></span><Icon name="down" size={20} /></summary>
@@ -75,7 +71,7 @@ export default function Home() {
           <li><span>그중 주차를 말한 답</span><b>{n(f.park)}편</b><i style={bar(f.park)} /></li>
           <li className="zero"><span>그중 주정차 금지나 과태료를 말한 답</span><b>{n(f.ban)}편</b><i style={bar(f.ban)} /></li>
         </ul>
-        <Sum week={d.week} />
+        <SumSource week={d.week} />
         <details className="fold said">
           <summary className="fold-head"><span><b>‘주차돼요’라던 가게 앞의 딱지</b><small>그 말만 믿고 가게 앞에 대면</small></span><Icon name="down" size={20} /></summary>
           <ul className="rows">{t.said.map(s => <WeekRow key={s.slug} s={s} week={d.week} />)}</ul>
@@ -84,10 +80,10 @@ export default function Home() {
           <summary className="fold-head"><span><b>어떻게 셌나요</b><small>물은 질문, 센 낱말, 더한 방법</small></span><Icon name="down" size={20} /></summary>
           <div className="how">
             <p>GenRank.com이 매주 맛집·카페 질문 {n(f.questions)}개를 AI {f.models.length}곳({f.models.join(', ')})에 물은 답 {n(f.answers)}편을 API로 받아 셌어요. 질문에서 주차를 묻지는 않았어요.</p>
-            <Sum week={d.week} />
+            <SumSource week={d.week} />
             <p>답에 ‘주차’, ‘발레’, ‘파킹’이 있으면 주차를 말한 답으로, ‘주정차’, ‘과태료’, ‘단속’, ‘불법 주차’, ‘견인’이 있으면 금지를 말한 답으로 셌어요.</p>
             <p>딱지 값은 AI가 추천한 가게 가운데 전국 상가 자료에서 위치를 정한 곳만 더했어요. 건물 30m 안에 버스정류소나 횡단보도가 있으면 4만 원, 소방시설이 있으면 8만 원이에요. 소방시설 자료는 서울에만 있어서 다른 지역은 실제보다 적게 잡혀요.{bill && ` 소방시설에 빨간 선이나 표지가 없으면 4만 원이라, 적게는 ${bigWon(bill.least)}이에요.`}</p>
-            <Sum week={d.week} />
+            <SumSource week={d.week} />
             <p><Link href="/method/"><u>판정 기준 모두 보기</u></Link></p>
           </div>
         </details>

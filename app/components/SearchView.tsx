@@ -13,13 +13,13 @@ import type { Area } from '@/lib/types';
 import { Back } from './Back';
 import NearPicks from './NearPicks';
 import RegionPick from './RegionPick';
-import { Icon, ListSource, Notice, SourceLine, StoreRow, Ticket } from './ui';
+import { Icon, LIST_KEY, ListSource, Notice, SourceLine, StoreRow, Ticket } from './ui';
 
 type Region = { codes: number[]; name: string };
 type Result = { q: string; areas: Area[]; ai: StoreLine[]; shops: ShopHit[]; state: 'ok' | 'many' | 'fail'; where?: string; askSido?: string };
 const EXAMPLES = ['성심당', '스타벅스 수원역'];
 
-export default function SearchView({ week, total: models, groups }: { week: string; total: number; groups: RegionGroup[] }) {
+export default function SearchView({ week, groups }: { week: string; groups: RegionGroup[] }) {
   const [base, setBase] = useState<Base | null>(null);
   const [fail, setFail] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -73,7 +73,7 @@ export default function SearchView({ week, total: models, groups }: { week: stri
     : res.askSido && !region ? `${res.askSido}의 어느 구인지 고르면 더 잘 찾아요` : total && !shopsN ? '동네를 골라 보세요' : total ? `이름으로 찾은 가게 ${shopsN}곳${res.shops.length >= 60 ? ' 이상' : ''}${res.where ? ` · ${res.where}` : ''}` : '찾은 가게가 없어요';
 
   return (
-    <main className="page page-search">
+    <main className={`page page-search${typed ? ' typed' : ''}`}>
       <div className="top"><Back /><span /></div>
       <h1 className="h-ask">어느 가게에 가세요?</h1>
       <label className="search">
@@ -110,19 +110,16 @@ export default function SearchView({ week, total: models, groups }: { week: stri
           <p className="pills">{EXAMPLES.map(t => <button key={t} className="pill" onClick={() => setQ(t)}>{t}</button>)}</p>
         </>))}
         {!typed && !fail && (<>
-          <NearPicks total={models} week={week} />
+          <NearPicks week={week} />
           <p className="label gap">AI 추천 가게를 지역으로 고르기</p>
-          <RegionPick groups={groups} />
+          <RegionPick groups={groups} week={week} />
         </>)}
 
         {typed && res && !waiting && (<>
-          {res.ai.length > 0 && <p className="sub">딱지는 가게 앞에 세우면 붙는 과태료예요.{res.ai.some(s => s.door === 0 && !s.curb) && <><br />‘없음’은 금지 구역이 안 보이는 곳이에요.</>}</p>}
-          {res.areas.length + res.ai.length > 0 && <ListSource week={week} />}
+          {res.areas.length > 0 && <p className="pills areas">{res.areas.map(([slug, name]) => <Link key={slug} className="pill" href={rPath(slug)}>{name} 전체 보기<Icon name="right" size={14} /></Link>)}</p>}
+          {res.ai.length > 0 && <><p className="sub">{LIST_KEY}</p><ListSource week={week} /></>}
           <ul className="rows">
-            {res.areas.map(([slug, name, stores]) => (
-              <li className="row" key={slug}><Link className="row-main" href={rPath(slug)}><span className="row-text"><b>{name} 전체 보기</b><small>AI가 추천한 가게 {stores.toLocaleString()}곳</small></span><Icon name="right" size={18} /></Link></li>
-            ))}
-            {res.ai.map(s => <StoreRow key={s.slug} s={s} total={base?.index.models ?? 6} />)}
+            {res.ai.map(s => <StoreRow key={s.slug} s={s} />)}
             {res.shops.map(h => (
               <li className="row" key={`${h.name}${h.lng}${h.lat}`}>
                 <Link className="row-main" href={shopPath(h.name, h.lng, h.lat, h.sgg) + `&c=${encodeURIComponent(h.cat)}&d=${encodeURIComponent(h.dong)}${h.big ? '&b=1' : ''}`}>

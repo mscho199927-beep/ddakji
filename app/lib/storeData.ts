@@ -17,8 +17,8 @@ export function fromPage(s: StorePage, models: { id: string; name: string }[], s
 }
 
 export function lineOf(row: AiRow): StoreLine {
-  const [slug, name, , , ai, m4, door, kind, lng, , flags] = row;
-  return { slug, name, ai, m4, door, kind: KINDS[kind] ?? null, page: !!(flags & F_PAGE), where: '', pos: lng === null ? null : flags & F_DOOR ? 'door' : 'building', cands: !!(flags & F_CANDS), park: false,
+  const [slug, name, , , ai, m4, door, kind, lng, , flags, min, fee] = row;
+  return { slug, name, ai, m4, door, kind: KINDS[kind] ?? null, page: !!(flags & F_PAGE), where: '', pos: lng === null ? null : flags & F_DOOR ? 'door' : 'building', cands: !!(flags & F_CANDS), park: false, ...(lng === null ? {} : { lot: min ? [min, fee ?? null] as [number, number | null] : null }),
     ...(door === 0 && flags & F_SOLID ? { curb: 2 as const } : door === 0 && flags & F_ZONE ? { curb: 3 as const } : door === 0 && flags & F_DASH ? { curb: 1 as const } : {}) };
 }
 

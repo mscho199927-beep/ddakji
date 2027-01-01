@@ -2,7 +2,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Back } from '@/components/Back';
-import { Icon, SourceLine, Ticket } from '@/components/ui';
+import { Icon, SourceLine, SumSource, Ticket } from '@/components/ui';
 import { site } from '@/lib/data';
 import { FINES_AS_OF } from '@/lib/fines';
 import { ogHome, share } from '@/lib/share';
@@ -60,6 +60,7 @@ export default function Page() {
 
       <h2 id="place">가게 위치를 정하는 방법</h2>
       <p>GenRank.com의 자료에는 주소가 없습니다. 그래서 세 가지로 위치를 정합니다. 이번 주에는 AI가 추천한 가게 {n(f.stores)}곳 가운데 {n(f.placed)}곳({Math.round((f.placed / f.stores) * 100)}%)의 위치를 정했습니다.</p>
+      <SumSource week={d.week} />
       <ul>
         <li><b>AI가 알려 준 주소</b>: AI가 가게 이름 바로 뒤에 주소를 적었고, 그 주소가 상가정보에 있는 건물이면 그 건물의 좌표를 씁니다.</li>
         <li><b>상호</b>: 그 지역의 음식 업종 가게 가운데 상호가 같은 곳이 한 곳뿐이면 그 좌표를 씁니다. 지점 이름이 있으면 지점까지 맞을 때만 씁니다.</li>
@@ -83,6 +84,7 @@ export default function Page() {
       <p>같은 자리에 2시간 넘게 세우면 1만 원이 더해집니다. 황색 실선은 표지판에 허용 시간이 적혀 있으면 그 시간에는 세울 수 있습니다. 서울시 자료에는 황색 복선(언제나 금지)이 실선과 따로 나뉘어 있지 않아 모두 실선으로 적습니다. 어린이 보호구역은 경계 자료가 없어서 ‘근처’라고만 말하고(구역 안이면 그 금액), 8~20시 밖에는 일반 금액으로 셉니다. 소방시설 8만 원은 안전표지가 있는 곳의 금액입니다. 금액은 도로교통법 시행령의 과태료 기준이고({FINES_AS_OF}부터 적용된 표), <a href="https://www.geumcheon.go.kr/portal/contents.do?key=235" target="_blank" rel="noopener">금천구청의 과태료 표</a>와 <a href="https://www.law.go.kr/LSW/flDownload.do?flSeq=94788209" target="_blank" rel="noopener">시행령 별표</a>에서 옮겼습니다. 교차로 모퉁이 5m 안과 인도 위도 금지지만 좌표 자료가 없어 지도에 그리지 못합니다.</p>
 
       <h2 id="count">이번 주 딱지 값을 세는 방법</h2>
+      <SumSource week={d.week} />
       <ul>
         <li><b>AI가 주차를 말한 횟수</b>: AI의 대답 원문에 ‘주차’, ‘발레’, ‘파킹’이 든 것. 이번 주 {n(f.answers)}번 가운데 {n(f.park)}번.</li>
         <li><b>주차 금지 구역을 알려 준 횟수</b>: ‘주정차’, ‘과태료’, ‘단속’, ‘불법 주차’, ‘견인’이 든 것. 이번 주 {f.ban}번.</li>

@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { RegionGroup } from '@/lib/groups';
 import { rPath } from '@/lib/links';
-import { Icon } from './ui';
+import { Icon, ListSource } from './ui';
 
 const count = (n: number) => `AI 추천 가게 ${n.toLocaleString()}곳`;
 
-export default function RegionPick({ groups }: { groups: RegionGroup[] }) {
+export default function RegionPick({ groups, week }: { groups: RegionGroup[]; week: string }) {
   const [open, setOpen] = useState<RegionGroup | null>(null);
   useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [open]);
   useEffect(() => {
@@ -30,7 +30,8 @@ export default function RegionPick({ groups }: { groups: RegionGroup[] }) {
         <div className="sheet-in">
           <div className="top"><button onClick={() => setOpen(null)} aria-label="뒤로"><Icon name="back" /></button><span /></div>
           <h2 className="h-ask">{open.key} 어디로 가세요?</h2>
-          <ul className="rows gap-l">
+          <ListSource week={week} label="추천 가게 수" />
+          <ul className="rows gap">
             {open.whole && <li className="row"><Link className="row-main" href={rPath(open.whole.slug)}><span className="row-text"><b>{open.key} 전체</b><small>{count(open.whole.stores)}</small></span><Icon name="right" size={18} /></Link></li>}
             {open.parts.map(r => <li className="row" key={r.slug}><Link className="row-main" href={rPath(r.slug)}><span className="row-text"><b>{r.name}</b><small>{count(r.stores)}</small></span><Icon name="right" size={18} /></Link></li>)}
           </ul>

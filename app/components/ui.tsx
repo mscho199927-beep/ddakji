@@ -1,8 +1,9 @@
 // 여러 화면이 함께 쓰는 작은 조각들: 아이콘, 로고, 딱지 표식, 출처 줄, 가게 한 줄.
 import Link from 'next/link';
-import { LINE_NAME, LINE_RULE, lineAmount, type CurbKind } from '@/lib/curb';
+import { LINE_NAME, LINE_RULE, lineAmount, type CurbKind, type CurbLine } from '@/lib/curb';
 import type { ZoneKind } from '@/lib/fines';
-import { GENRANK, GENRANK_REGIONS, genrankEntity, genrankPlace, genrankQuestion, storePath } from '@/lib/links';
+import { meters, type LngLat } from '@/lib/geo';
+import { GENRANK, GENRANK_REGIONS, genrankEntity, genrankPlace, genrankQuestion, genrankRegional, storePath } from '@/lib/links';
 import type { StoreLine } from '@/lib/site';
 import { ICONS, type IconName } from './icons';
 
@@ -53,16 +54,15 @@ export function Ticket({ door, small, maybe, curb, turned }: { door: number | nu
 
 // 출처 줄. GenRank.com에서 온 값 곁에 둔다. 목록이 아니라 그 가게, 그 질문의 원본으로 보낸다.
 // place는 [업종, 지역]이고 그 지역의 순위로, regions는 지역 지수 목록으로 보낸다.
-// 추천 수 바로 옆의 원본 링크. 한 줄에 하나씩: 그 가게와 추천 수, 그 아래에 물어본 질문과 측정 날짜
-type Named = { slug: string; ai: number; m4: number; week: string; qs: { slug: string; text: string }[] };
+// 제목 아래의 한 줄: 추천 수(그 가게의 원본으로 가는 링크)와 측정 날짜. 물어본 질문과 AI가 한 말은 가게 화면의 접은 줄에 있다
+type Named = { slug: string; ai: number; m4: number; week: string };
 export function Origin({ of: s }: { of: Named }) {
-  const q = s.qs[0], dot = '\u00a0· ', week = <time dateTime={s.week}>{s.week} 측정</time>;       // 가운뎃점은 앞말에 붙인다. 줄이 바뀌어도 점으로 시작하는 줄이 없게
-  return (
-    <p className="tdy-src own">
-      <span><a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 4주 동안 ${s.m4}번 추천`}</a>{!q && <>{dot}{week}</>}</span>{' '}
-      {q && <span><a href={genrankQuestion(q.slug)} target="_blank" rel="noopener">{`“${q.text}”`}</a>{dot}{week}</span>}
-    </p>
-  );
+  return <p className="tdy-src own"><a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 4주 동안 ${s.m4}번 추천`}</a>{'\u00a0· '}<time dateTime={s.week}>{s.week} 측정</time></p>;      // 가운뎃점은 앞말에 붙인다. 줄이 바뀌어도 점으로 시작하는 줄이 없게
+}
+
+// 합친 숫자 바로 아래의 원본 링크: 그 숫자를 센 지역 질문들의 GenRank.com 목록과 측정 날짜
+export function SumSource({ week }: { week: string }) {
+  return <p className="sum-src">원본 GenRank.com: <a href={genrankRegional('places-dining')} target="_blank" rel="noopener">지역별 식당</a> · <a href={genrankRegional('places-cafes')} target="_blank" rel="noopener">지역별 카페</a> · <time dateTime={week}>{week}</time> 측정</p>;
 }
 
 // 목록의 제목 바로 아래에 두는 원본 링크. 추천 수가 나온 GenRank.com의 그 질문이나 지역 목록과 측정 날짜
@@ -85,22 +85,38 @@ export function SourceLine({ entity, question, place, regions, week, note }: { e
   );
 }
 
+// 지도의 색이 무엇인지 한 줄로. 처음 보이는 범위에 있는 것만 적는다
+export const curbsNear = (center: LngLat | null, lines: CurbLine[]) => (center ? [...new Set(lines.filter(l => l.pts.some(p => meters(center, p) < 60)).map(l => l.k))] : []);
+export function Legend({ curbs, lot, back, school }: { curbs: CurbKind[]; lot?: boolean; back?: boolean; school?: boolean }) {
+  return (
+    <p className="legend">
+      {back ? <><span><i className="dot p" />댈 주차장</span><span><i className="dot g" />가게까지 걷는 길</span></>
+        : <><span><i className="dot z" />1분만 세워도 신고</span>{curbs.some(k => k !== 1) && <span><i className="dot y" />주정차 금지</span>}{curbs.includes(1) && <span><i className="dot y dash" />주차 금지</span>}{lot && <span><i className="dot p" />주차장</span>}</>}
+      {school && <span><i className="dot s" />어린이 보호구역 근처</span>}
+    </p>
+  );
+}
+
 export const ZONE_ICON: Record<ZoneKind, IconName> = { bus: 'bus', cross: 'cross', hydrant: 'hydrant', school: 'school' };
 
+// 목록 읽는 법 한 줄. 줄의 왼쪽과 오른쪽 값이 무엇인지 적는다
+export const LIST_KEY = '딱지는 가게 앞 과태료, P는 가까운 주차장 2시간 값이에요.';
+
 // 가게 한 줄. 앞머리의 딱지가 그 가게 둘레의 값이다. plain: 위치를 못 찾은 가게끼리 모은 목록에서는 딱지를 뺀다
-// lot: 대신 댈 가까운 주차장까지 걸어서 몇 분, 2시간 요금(원, 모르면 null). 줄 끝에 적는다. null이면 자료가 없다고 적는다
+// 줄 끝에는 가게마다 다른 값, 곧 가까운 주차장의 2시간 요금과 걷는 시간을 크게 적는다. 자료가 없으면 없다고 적는다
 // 줄 어디를 눌러도 가게로 가고, 추천 수만은 그 수가 나온 GenRank.com의 가게 페이지로 간다
-export function StoreRow({ s, total = 6, sub, plain, lot }: { s: StoreLine; total?: number; sub?: string; plain?: boolean; lot?: [min: number, fee: number | null] | null }) {
+export function StoreRow({ s, sub, plain }: { s: StoreLine; sub?: string; plain?: boolean }) {
+  const lot = s.lot;
   return (
     <li className="row">
       <div className="row-main">
         {!plain && <Ticket door={s.door} maybe={s.kind === 'school'} curb={s.curb} />}
         <span className="row-text">
           <Link href={storePath(s)} className="row-go"><b>{s.name}</b></Link>
-          <small>{(sub ?? s.where) && `${sub ?? s.where} · `}<a href={genrankEntity(s.slug)} target="_blank" rel="noopener" title={`GenRank.com에서 ${s.name} 보기`}>{sub ? `AI ${s.ai}곳 추천` : `AI ${total}곳 중 ${s.ai}곳 추천`}</a></small>
+          <small>{(sub ?? s.where) && `${sub ?? s.where} · `}<a href={genrankEntity(s.slug)} target="_blank" rel="noopener" title={`GenRank.com에서 ${s.name} 보기`}>AI {s.ai}곳 추천</a></small>
         </span>
         {lot ? <span className="row-end"><b><i>P</i>{lot[1] === null ? '요금 확인' : lot[1] ? `${lot[1].toLocaleString()}원` : '무료'}</b><small>걸어서 {lot[0]}분</small></span>
-          : lot === null ? <span className="row-end none"><small>가까운 주차장<br />자료 없음</small></span> : <Icon name="right" size={18} />}
+          : lot === null ? <span className="row-end none"><b><i>P</i>자료 없음</b></span> : <Icon name="right" size={18} />}
       </div>
     </li>
   );
