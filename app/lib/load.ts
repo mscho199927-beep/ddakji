@@ -5,7 +5,7 @@ export const SLOW_MS = 3000, STOP_MS = 15000;
 export const SAY = {
   mapSlow: '지도를 받는 중이에요. 연결이 느려 조금 걸려요.',
   mapFail: '지도를 불러오지 못했어요.',
-  mapFailMore: '딱지는 그대로 쳐서 넘길 수 있어요.',
+  mapFailMore: '딱지는 그대로 넘길 수 있어요.',
   listWait: '가게를 찾는 중이에요',
   listSlow: '연결이 느려 조금 걸려요. 가게를 찾는 중이에요',
   listFail: '가게 목록을 불러오지 못했어요',

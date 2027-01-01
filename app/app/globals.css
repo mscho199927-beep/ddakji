@@ -40,6 +40,7 @@
 
 /* 목록의 한 줄 */
 .rows { border-top: 1px solid var(--line); }
+.rows:empty { display: none; }
 .row { border-bottom: 1px solid var(--line); }
 .row-main { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 0; min-height: 68px; }
 .row-main > svg:last-child { flex: none; margin-left: auto; color: #b3b7be; }
@@ -54,6 +55,7 @@
 .ticket svg { position: absolute; inset: 0; }
 .ticket b { position: relative; font-size: 15px; font-weight: 800; }
 .ticket-has path { fill: var(--ticket); stroke: var(--ink); stroke-width: 1.6; }
+.ticket-turned path { fill: var(--turned); }
 .ticket-none path { fill: var(--fill); stroke: #c4c8cf; stroke-width: 1.6; }
 .ticket-none b { font-size: 13px; color: var(--sub); }
 .ticket-ask path { fill: #fff; stroke: #9ca1aa; stroke-width: 1.6; stroke-dasharray: 4 3; }

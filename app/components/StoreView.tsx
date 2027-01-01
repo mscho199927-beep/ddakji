@@ -12,7 +12,7 @@ import { walkMin, type LngLat } from '@/lib/geo';
 import { MAP_RADIUS, NEAR, hitsAt, lotName, type Lot, type Zone } from '@/lib/judge';
 import { absolute, calendar, kakaoMap, kakaoRoute, qPath, sentPath } from '@/lib/links';
 import { SAY, SLOW_MS, isStale } from '@/lib/load';
-import { addRecent, getCond, getPin, isSaved, keepStore, setCond as saveCond, setPin, toggleStore } from '@/lib/local';
+import { addRecent, getCond, getPin, isSaved, keepStore, setCond as saveCond, setPin, toggleStore, winTicket } from '@/lib/local';
 import { sendReply, sendTicket } from '@/lib/send';
 import type { StoreLine, StorePage } from '@/lib/site';
 import { LEAF_NAME, type Cand, type Cover } from '@/lib/types';
@@ -111,6 +111,11 @@ export default function StoreView({ data }: { data: StoreData }) {
     if (!E || matchMedia('(prefers-reduced-motion: reduce)').matches) { setTilt(true); return; }                  // 기울기를 읽지 못하는 기기에서는 입체로만 바꾼다
     try { if (E.requestPermission && (await E.requestPermission()) !== 'granted') { setTilt(true); return; } setSensor(true); setTilt(true); } catch { setTilt(true); }
   };
+  const turnOver = (power?: number) => {                                                                   // 받은 딱지도 넘기면 내 것이 된다
+    const over = !back; setBack(over);
+    if (over && v.tone === 'fine') winTicket({ key: data.key, name: data.name, path: data.path, won: v.won, fee: alt && alt.open !== false ? alt.lot.fee : null, day: today });
+    setSaid(!over ? '' : `${power ? `${power.toFixed(1)}m/s로 쳐서 ` : ''}${v.tone === 'fine' ? '내 딱지가 됐어요' : '넘겼어요'}. 보낸 사람에게 답해 주세요`);
+  };
   const toMap = () => mapBox.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const pinHere = (p: LngLat) => { setPin(data.key, p); setPinState(p); setPinning(false); setMoved(false); setCarSay(''); setSaid('가게 위치를 바꿨어요. 이 기기에만 저장돼요'); };
   const unpin = () => { setPin(data.key, null); setPinState(null); setMoved(false); setCarSay(''); };
@@ -149,9 +154,9 @@ export default function StoreView({ data }: { data: StoreData }) {
         <header className="answer got">
           <p className="who"><b>딱지가 한 장 왔어요</b><span>{whenText(at, today)} · {data.sub}</span></p>
           <h1 className="h-ask">{data.name},<br />{v.tone === 'fine' ? `앞에 대면 딱지 ${v.won}만 원` : '차 가져오면 여기부터 보세요'}</h1>
-          <BigTicket v={v} alt={alt} when={at} back={back} onFlip={power => { setBack(b => !b); setSaid(power ? `${power.toFixed(1)}m/s로 쳐서 넘겼어요` : ''); }} hit={hit} noLot={!!cover && !cover.lot} press={push} />
+          <BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} />
           {data.ai && <Origin of={data.ai} />}
-          <p className="tdy-next" role="status">{said || (back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : '탁 쳐서 넘기면 값이 바뀌어요')}</p>
+          <p className="tdy-next" role="status">{said || (back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : '넘기면 내 딱지가 되고 값이 바뀌어요')}</p>
         </header>
       ) : (
         <header className="answer">

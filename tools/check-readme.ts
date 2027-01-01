@@ -13,43 +13,32 @@ const page = (path: string) => { const p = join(ROOT, 'app', 'out', ...decodeURI
 const bad: string[] = [], seen: string[] = [];
 const same = (ok: boolean, what: string) => { if (!ok) bad.push(what); };
 
-// 꾸밈 코드: README의 줄마다 같은 선택자, 같은 폭에서 같은 값인가
-type Rule = { media: string; pick: string; set: Map<string, string> };
-function rules(text: string, media = ''): Rule[] {
-  const out: Rule[] = [], s = text.replace(/\/\*[\s\S]*?\*\//g, '');
-  for (let i = 0; i < s.length;) {
-    const open = s.indexOf('{', i); if (open < 0) break;
-    let deep = 1, j = open + 1; for (; deep && j < s.length; j++) deep += s[j] === '{' ? 1 : s[j] === '}' ? -1 : 0;
-    const head = s.slice(i, open).trim().replace(/\s+/g, ' '), body = s.slice(open + 1, j - 1); i = j;
-    if (head.startsWith('@media')) out.push(...rules(body, head));
-    else if (!head.startsWith('@')) for (const pick of head.split(/,\s*/)) out.push({ media, pick, set: new Map(body.split(';').map(d => d.split(/:(.*)/s).slice(0, 2).map(x => x?.trim().replace(/\s+/g, ' ') ?? '') as [string, string]).filter(([k]) => k)) });
-  }
-  return out;
-}
-const real = rules(css), told = rules(/```css\n([\s\S]*?)```/.exec(md)?.[1] ?? '');
-for (const r of told) for (const [k, v] of r.set) same(real.some(x => x.media === r.media && x.pick === r.pick && x.set.get(k) === v), `꾸밈 코드가 다르다: ${r.media} ${r.pick} { ${k}: ${v} }`);
-same(told.length >= 6, `README의 꾸밈 코드가 ${told.length}줄뿐이다`);
+// 꾸밈 코드: README에 옮긴 줄이 phone.css에 글자 그대로, 같은 차례로 있는가. 빌드한 첫 HTML의 <style>에도 그대로 있는가
+const told = (/```css\n([\s\S]*?)```/.exec(md)?.[1] ?? '').split('\n').filter(Boolean), sheet = css.split('\n'), style = /<style[^>]*>([\s\S]*?)<\/style>/.exec(page('/'))?.[1] ?? '';
+let at = 0;
+for (const line of told) { const i = sheet.indexOf(line, at); same(i >= 0, `phone.css에 그대로 있지 않은 줄: ${line}`); same(style.includes(line), `첫 HTML의 <style>에 없는 줄: ${line}`); if (i >= 0) at = i + 1; }
+same(told.length >= 12, `README의 꾸밈 코드가 ${told.length}줄뿐이다`);
 const colors = [...new Set([...md.matchAll(/`(#[0-9a-f]{6})`/gi)].map(m => m[1]!.toLowerCase()))];
 for (const c of colors) same(css.includes(c), `phone.css에 없는 색: ${c}`);
 seen.push(`꾸밈 코드 ${told.length}줄, 색 ${colors.length}가지`);
 
 // 첫 화면의 자리
-const { layout } = readJson<{ layout: { name: string; top: number }[] }>(join(RAW, 'phone.json')), spots = [...md.matchAll(/^\| ([\d,]+)px \|/gm)].map(m => +m[1]!.replace(',', ''));
+const { layout } = readJson<{ layout: { name: string; top: number }[] }>(join(RAW, 'phone.json')), spots = [...(/^390×844에서 연 첫 화면[^\n]*\n\n```\n([\s\S]*?)\n```/m.exec(md)?.[1] ?? '').matchAll(/^ *(\d+)px  /gm)].map(m => +m[1]!);
 for (const y of spots) same(layout.some(o => Math.abs(o.top - y) <= 1), `첫 화면의 ${y}px에 오는 것이 없다 (잰 자리: ${layout.map(o => `${o.name} ${o.top}`).join(', ')})`);
 same(spots.length >= 5, `README에 적은 자리가 ${spots.length}개뿐이다`);
 seen.push(`첫 화면의 자리 ${spots.length}곳`);
 
 // 주소마다 다른 제목
 const titles = [...md.matchAll(/^\| \[`(\/[erqw]\/[^`]*)`\]\([^)]*\) \| (.+?) \| \[그림\]/gm)].map(m => [m[1]!, m[2]!] as const);
-titles.push(...[...md.matchAll(/`(\/[erqw]\/[^`]*)`의 제목은 "([^"]+)"/g)].map(m => [m[1]!, `${m[2]} · 딱지 값`] as const));
+titles.push(...[...md.matchAll(/^- `(\/[erqw]\/[^`]*)` "(.+?)"(?: \(|$)/gm)].map(m => [m[1]!, `${m[2]} · 딱지 값`] as const));
 for (const [path, title] of titles) { const got = /<title>([^<]*)/.exec(page(path))?.[1]?.replace(/&amp;/g, '&') ?? '없음'; same(got === title, `제목이 다르다: ${path} 는 "${got}"`); }
-same(titles.length >= 4, `README에 적은 제목이 ${titles.length}개뿐이다`);
+same(titles.length >= 6, `README에 적은 제목이 ${titles.length}개뿐이다`);
 seen.push(`제목 ${titles.length}개`);
 
 // 원본 링크가 든 HTML과 그 수
 const plain = (h: string) => decodeURIComponent(h.replace(/%(?![0-9A-F]{2})/gi, '%25')).replace(/ target="_blank" rel="noopener"/g, '').replace(/<!-- -->/g, '').replace(/dateTime=/g, 'datetime=');
-const link = /```html\n([\s\S]*?)\n```/.exec(md)?.[1] ?? '', from = /genrank\.com\/ko-kr\/e\/([^"]+)"/.exec(link)?.[1] ?? '';
-same(!!link && plain(page(`/e/${from}/`)).includes(link), `README의 HTML이 /e/${from}/ 화면에 없다`);
+const link = /```html\n([\s\S]*?)\n```/.exec(md)?.[1] ?? '', linked = [...new Set([...md.matchAll(/\/ddakji(\/e\/[^)\s]+)\)/g)].map(m => m[1]!))];
+same(!!link && linked.some(p => plain(page(p)).includes(link)), 'README의 HTML이 README에 링크한 가게 화면 어디에도 없다');
 const count = (page('/').match(/href="https:\/\/www\.genrank\.com\//g) ?? []).length;
 for (const m of md.matchAll(/첫 화면에(?:만)? (\d+)개/g)) same(+m[1]! === count, `첫 화면의 원본 링크는 ${count}개인데 README에는 ${m[1]}개`);
 seen.push(`원본 링크 ${count}개`);

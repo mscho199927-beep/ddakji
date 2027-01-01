@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   title: { default: title, template: '%s · 딱지 값' },
   icons: { icon: `${BASE}/icon.svg` },
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0E0E10' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#FFFFFF' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

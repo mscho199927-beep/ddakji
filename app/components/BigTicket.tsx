@@ -1,9 +1,9 @@
 'use client';
-// 딱지 한 장. 노란 앞면은 세우면 붙는 과태료와 이유, 초록 뒷면은 제대로 댔을 때 내는 값이다. 딱지치기처럼 휴대폰을 탁 내려치면 넘어가고, 눌러도 넘어간다.
+// 딱지 한 장. 노란 앞면은 세우면 붙는 과태료와 이유, 초록 뒷면은 제대로 댔을 때 내는 값이다. [딱지 넘기기]를 누르거나, 딱지치기처럼 휴대폰을 탁 내려치면 넘어간다.
 //   비싼 딱지일수록 무거워서 세게 쳐야 한다(lib/slap.ts). 덜 세게 치면 들썩이기만 하고, 한 번 들썩인 딱지는 다음에 가볍게 쳐도 넘어간다.
 //   뒷면은 처음 넘길 때 만든다. 넘기기 전에는 얼마로 바뀌는지 어디에도 적혀 있지 않다.
 // 첫 화면과 받은 딱지(/e/…/?sent=1)가 함께 쓴다. 모양과 움직임은 public/phone.css 에 있다.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { walkMin } from '@/lib/geo';
 import { lotName, type Lot } from '@/lib/judge';
 import { knock } from '@/lib/knock';
@@ -13,9 +13,9 @@ import { moneyText } from '@/lib/text';
 import { useSlap } from '@/lib/useSlap';
 import type { Verdict } from '@/lib/verdict';
 import { hoursText, type When } from '@/lib/when';
-import { Icon } from './ui';
 
 export type Alt = { lot: Lot & { d: number }; open: boolean | null; text: string } | null;
+const nb = (s: string) => s.replace(/만 원/g, '만\u00a0원');                                  // 좁은 화면에서 "4만 / 원"으로 갈라지지 않게 붙인다
 export const feeText = (fee: number | null) => (fee === null ? '요금 확인 안 됨' : fee === 0 ? '무료' : `2시간 ${fee.toLocaleString()}원`);
 
 type Fly = { n: number; hit: number; to: 'over' | 'under' | 'hop'; high: number };       // 넘어가는 중 / 되넘어오는 중 / 들썩임, 뜨는 높이(px)
@@ -47,16 +47,16 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
   const slap = useSlap(seen, power => {
     knock(power, v.won);
     if (power >= (back || loose.current ? SLAP.swing : weightOf(v.won))) return flip(power);
-    loose.current = true; setTell('들썩였어요. 한 번 더 탁'); move('hop', power);
+    loose.current = true; setTell('들썩! 한 번 더'); move('hop', power);
   });
   const push = () => {                                                                    // 누르면 언제나 넘어간다. 아이폰은 이때 움직임 허락도 함께 받는다
     flip();
-    if (slap.state === 'ask') slap.ask().then(ok => ok && setTell('이제 탁 쳐도 넘어가요'));
+    if (slap.state === 'ask') slap.ask().then(ok => ok && setTell('이제 탁 쳐도 돼요'));
   };
   useEffect(() => { if (press) press.current = push; });
 
-  const turn = (label: ReactNode, on: boolean) => <button className="tk-turn" onClick={e => { e.stopPropagation(); push(); }} tabIndex={on ? 0 : -1}>{label}<Icon name="swap" size={16} /></button>;
-  const how = tell || (slap.state === 'no' ? '눌러서 넘기기' : <><span className="by-touch">탁 쳐서 넘기기</span><span className="by-mouse">눌러서 넘기기</span></>);
+  // 할 일은 단추 하나로 보여 준다. 탁 쳐도 된다는 말은 그 옆에 작게 둔다
+  const turn = (label: string, on: boolean) => <button className="tk-turn" onClick={e => { e.stopPropagation(); push(); }} tabIndex={on ? 0 : -1}><span>{label}</span></button>;
   return (
     <div ref={box} className={`tk tk-${v.tone}${back ? ' back' : ''}`} onClick={push} data-slap={slap.state}>
       <i className="tk-dust" key={`dust${air?.n}`} data-on={air && air.to !== 'hop' ? '' : undefined} aria-hidden="true" />
@@ -65,8 +65,8 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
           <p className="tk-stub">{v.won ? <><small>{v.tone === 'maybe' ? '구역 안이면' : '세우면'}</small><b>{v.won}<i>만 원</i></b></> : <b className="tk-word">{v.tone === 'none' ? '없음' : v.tone === 'ask' ? '?' : '…'}</b>}</p>
           <div className="tk-body">
             <h2>{v.title}</h2>
-            <p>{v.rule}{v.note && <><br />{v.note}</>}</p>
-            <div className="tk-foot">{turn(how, !back)}{!tell && slap.state !== 'no' && <small className="by-touch">꼭 쥐고 허공에</small>}</div>
+            <p>{nb(v.rule)}{v.note && <><br />{nb(v.note)}</>}</p>
+            <div className="tk-foot">{turn('딱지 넘기기', !back)}{tell ? <small>{tell}</small> : slap.state !== 'no' && <small className="by-touch hint">허공에 탁 쳐도 돼요</small>}</div>
           </div>
         </section>
         {(turned || back) && <section className="tk-face tk-back" aria-hidden={!back} aria-label="넘긴 딱지">
@@ -74,7 +74,7 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
           <div className="tk-body">
             <h2>{!alt ? '가까운 주차장 자료가 없어요' : less > 0 ? `${moneyText(less)} 덜 내요` : lotName(alt.lot.n)}</h2>
             <p>{lines[0]}{lines[1] && <><br />{lines[1]}</>}</p>
-            <div className="tk-foot">{turn(tell || '앞면 다시 보기', back)}</div>
+            <div className="tk-foot">{turn('앞면 보기', back)}{tell && <small>{tell}</small>}</div>
           </div>
         </section>}
       </div>

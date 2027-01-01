@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import HomeTicket from '@/components/HomeTicket';
+import MineLink from '@/components/MineLink';
 import NearPicks from '@/components/NearPicks';
 import RegionPick from '@/components/RegionPick';
 import { Icon, Ld, Logo, Notice, Row, SourceLine, Ticket } from '@/components/ui';
@@ -49,7 +50,7 @@ export default function Home() {
   return (<>
     <style href="phone" precedence="first">{css()}</style>
     <main className="page page-home">
-      <div className="top"><Logo /><Link href="/saved/" aria-label="저장한 가게"><Icon name="bookmark" /></Link></div>
+      <div className="top"><Logo /><MineLink /></div>
 
       <HomeTicket data={fromPage(one, d.models, d.shopsAsOf)} first={{ day: addDays(t.day, 1), hour: t.hour }} builtDay={t.day} weekend={t.weekend} />
 
@@ -102,10 +103,10 @@ export default function Home() {
       </section>
 
       <section className="again">
-        <h2 className="h-sec">약속이 잡힐 때마다 열어 보세요</h2>
+        <h2 className="h-sec">내일도 새 딱지가 붙어요</h2>
         <ul className="rows">
-          <li className="row"><Link href="/saved/" className="row-main"><Icon name="bookmark" /><span className="row-text"><b>담아 둔 가게가 맨 위에 나와요</b><small>약속에 담으면 다음에 열 때 그 가게의 딱지부터 보여요</small></span></Link></li>
-          <li className="row"><span className="row-main"><Icon name="clock" /><span className="row-text"><b>약속 전날 저녁 8시에 알려 드려요</b><small>가는 때를 정해 캘린더에 담으면 돼요</small></span></span></li>
+          <li className="row"><Link href="/saved/" className="row-main"><Icon name="bookmark" /><span className="row-text"><b>넘긴 딱지는 내 것이 돼요</b><small>딱지치기처럼, 넘긴 딱지가 이 휴대폰에 모여요</small></span></Link></li>
+          <li className="row"><span className="row-main"><Icon name="clock" /><span className="row-text"><b>약속에 담으면 전날 저녁 8시에 알려 드려요</b><small>다음에 열 때 그 가게의 딱지부터 보여요</small></span></span></li>
           <li className="row"><Link href={`/w/${d.week}/`} className="row-main"><Icon name="swap" /><span className="row-text"><b>오늘의 딱지는 날마다, 딱지 값은 매주 바뀌어요</b><small>GenRank.com이 일요일마다 AI에게 새로 물어봐요</small></span></Link></li>
         </ul>
       </section>

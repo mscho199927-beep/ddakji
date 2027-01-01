@@ -1,6 +1,7 @@
 // 여섯 폭(320, 360, 390, 430, 768, 1280px)에서 네 화면을 실제로 열어 재고, 하나라도 어긋나면 실패한다.
 //   가로 넘침 0px · 단추와 누르는 줄 44px 이상 · 입력 글자 16px 이상 · 가장 작은 글자 12px 이상 · 글자와 바탕의 대비 4.5:1 이상 · 화면 오류 0개
-//   첫 화면에서는 위에서 몇 px에 무엇이 오는지도 재고, 딱지 넘기기, 시간 바꾸기, 지도 실패 안내가 되는지 눌러 본다.
+//   흔한 모양(그러데이션, 이모지, 유리 효과, 한쪽 색 띠)이 하나도 없는지도 화면의 요소를 모두 훑어 센다.
+//   첫 화면에서는 위에서 몇 px에 무엇이 오는지도 재고, 딱지 넘기기, 내 딱지로 모으기, 시간 바꾸기, 지도 실패 안내가 되는지 눌러 본다.
 //   휴대폰의 움직임 센서 값을 흉내 내어 넣고, 내려칠 때만 딱지가 넘어가는지도 본다. 실제 휴대폰을 친 것은 아니다.
 // 쓰는 법: npm run check:phone [-- --write]       (빌드한 뒤에 돌린다. --write 를 붙이면 docs/phone.md 를 새로 쓴다)
 //          npm run check:phone -- --map          (지도까지 뜨는 곳에서: 차가 달려와 서고 딱지가 붙는지도 본다)
@@ -40,7 +41,19 @@ const measure = () => {
     const a = lum(rgb(s.color)), b = lum(bg ?? { r: 255, g: 255, b: 255 }), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     if (ratio < low) { low = ratio; lowAt = t.textContent.trim().slice(0, 20); }
   }
-  return { over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight, taps: taps.length, small, inputs, tiny, tinyAt, low: +low.toFixed(1), lowAt };
+  // 흔한 모양 세기: 그러데이션 배경, 그림 글자(이모지), 유리 효과, 한쪽에만 두른 색 띠
+  const common = { '그러데이션': 0, '이모지': 0, '유리 효과': 0, '한쪽 색 띠': 0 }, gray = c => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 24;
+  for (const el of document.body.querySelectorAll('*')) {
+    if (el.closest('script,style,.maplibregl-map')) continue;
+    for (const s of [getComputedStyle(el), getComputedStyle(el, '::before'), getComputedStyle(el, '::after')]) {
+      if (/gradient/.test(s.backgroundImage)) common['그러데이션']++;
+      if (s.backdropFilter && s.backdropFilter !== 'none') common['유리 효과']++;
+      const side = ['Left', 'Right', 'Top', 'Bottom'].map(k => [parseFloat(s[`border${k}Width`]) || 0, rgb(s[`border${k}Color`])]);
+      if (side.some(([w, c], i) => w >= 3 && !gray(c) && side.every(([o], j) => i === j || o === 0))) common['한쪽 색 띠']++;
+    }
+    if ([...el.childNodes].some(t => t.nodeType === 3 && /\p{Extended_Pictographic}/u.test(t.textContent.replace(/[©®™]/g, '')))) common['이모지']++;
+  }
+  return { common, over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight, taps: taps.length, small, inputs, tiny, tinyAt, low: +low.toFixed(1), lowAt };
 };
 
 for (const w of WIDTHS) for (const [title, path] of PAGES) {
@@ -55,6 +68,7 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
   if (m.inputs.some(x => x < 16)) bad.push(`${at}: 입력 글자가 ${Math.min(...m.inputs)}px`);
   if (m.tiny < 12) bad.push(`${at}: 가장 작은 글자 ${m.tiny}px (${m.tinyAt})`);
   if (m.low < 4.5) bad.push(`${at}: 대비 ${m.low}:1 (${m.lowAt})`);
+  for (const [k, c] of Object.entries(m.common)) if (c) bad.push(`${at}: ${k} ${c}곳`);
   if (errs.length) bad.push(`${at}: 화면 오류 ${errs[0]}`);
   rows.push({ w, title, ...m, errs: errs.length });
   await ctx.close();
@@ -63,7 +77,7 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
 // 첫 화면 390x844: 위에서부터 무엇이 몇 px에 오는가
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage();
 await page.goto(SITE + '/', { waitUntil: 'load' }); await page.waitForTimeout(1200);
-const layout = await page.evaluate(() => [['제목 두 줄', '.tdy-h'], ['GenRank.com 원본 링크(가게)', '.tdy-h + .tdy-src'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['GenRank.com 원본 링크(질문)', '.tk + .tdy-src'], ['설명 한 줄', '.tdy-sub'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['다시 알려 준다는 말', '.tdy-next'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
+const layout = await page.evaluate(() => [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크(가게)', '.tdy-sub + .tdy-src'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['GenRank.com 원본 링크(질문)', '.tk + .tdy-src'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['넘기면 내 딱지가 된다는 말', '.tdy-next'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
   .map(([name, q]) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), s = getComputedStyle(el); return { name, top: Math.round(r.top + scrollY), h: Math.round(r.height), w: Math.round(r.width), font: `${parseFloat(s.fontSize)}px ${s.fontWeight}` }; }));
 const foot = layout.find(o => o.name === '[딱지 보내기]');
 if (foot.top + foot.h > 844) bad.push(`첫 화면 390px: 할 일 단추가 첫 화면 밖에 있다 (${foot.top + foot.h}px)`);
@@ -73,13 +87,16 @@ const tried = [], check = (what, ok) => { tried.push([what, ok]); if (!ok) bad.p
 const text = q => page.locator(q).first().innerText();
 const go = () => page.locator('.tdy-do').innerText(), hides = await page.locator('.tk-back').count() === 0 && !/길찾기/.test(await go());
 await page.locator('.tk-front .tk-turn').click(); await page.waitForTimeout(900);
-check('딱지를 눌러 넘기기', await page.locator('.tk.back').count() === 1 && await page.locator('.tk-back[aria-hidden="false"]').count() === 1);
+check('[딱지 넘기기]를 눌러 넘기기', await page.locator('.tk.back').count() === 1 && await page.locator('.tk-back[aria-hidden="false"]').count() === 1);
 const turned = await text('.tk-back'), fee = one.lots.map(l => l.fee).filter(f => f !== null && turned.includes(`${f.toLocaleString()}원`));
 check('넘기기 전에는 얼마로 바뀌는지 안 보이고, 넘기면 2시간 요금과 덜 내는 돈, [여기로 길찾기]가 나오기', hides && fee.length > 0 && /덜 내요/.test(turned) && /딱지 보내기[\s\S]*여기로 길찾기/.test(await go()));
+check('넘기면 내 딱지가 되고 오른쪽 위에 모은 장수가 나오기', (await text('.tdy-next')).trim() === '내 딱지가 됐어요 · 모두 1장' && (await text('.top .mine')).trim() === '내 딱지 1장');
 await page.locator('.tdy-map .chip').first().click(); await page.waitForTimeout(400);
 await page.locator('.low-quick .pill').nth(2).click(); await page.waitForTimeout(300);
 const chosen = await text('.low-sum b'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 check('시간을 바꾸면 딱지와 지도의 시간이 바뀌기', (await text('.tdy-map .chip')).trim() === chosen.trim());
+await page.goto(SITE + '/saved/', { waitUntil: 'load' }); await page.waitForTimeout(600);
+check('모은 딱지가 [내 딱지] 화면에 가게 이름과 함께 있기', (await text('main')).includes(one.name) && (await text('main')).includes(`모두 넘긴 과태료`));
 await page.goto(SITE + '/?demo=nomap', { waitUntil: 'load' }); await page.waitForTimeout(900);
 check('지도를 못 받았을 때 안내와 [다시 불러오기]', (await text('.net-fail')).includes('지도를 불러오지 못했어요') && await page.locator('.net-fail .pill').isVisible() && await page.locator('.tk-front').isVisible());
 await page.goto(SITE + '/?demo=stale', { waitUntil: 'load' }); await page.waitForTimeout(600);
@@ -112,11 +129,11 @@ async function slapHome() {                                                     
   const a = await hand('/?demo=nomap'), out = [];
   await a.move(knocks); out.push(['화면을 두드릴 때는 딱지가 그대로 있기', !(await a.over())]);
   if (one.door.amount >= 8) {
-    await a.move(light); out.push(['비싼 딱지를 약하게 치면 들썩이기만 하기', !(await a.over()) && (await a.p.locator('.tk-front .tk-turn').innerText()).includes('들썩였어요')]);
+    await a.move(light); out.push(['비싼 딱지를 약하게 치면 들썩이기만 하기', !(await a.over()) && (await a.p.locator('.tk-front .tk-foot').innerText()).includes('들썩! 한 번 더')]);
     await a.move(light); out.push(['한 번 더 치면 넘어가기', await a.over()]);
     if (await a.over()) { await a.p.locator('.tk-back .tk-turn').click(); await a.p.waitForTimeout(900); }
   }
-  await a.move(usual); out.push(['휴대폰을 탁 내려치면 딱지가 넘어가고 친 빠르기가 나오기', (await a.over()) && /^\d\.\dm\/s로 쳐서 넘겼어요$/.test((await a.p.locator('.tdy-next').innerText()).trim())]);
+  await a.move(usual); out.push(['휴대폰을 탁 내려치면 딱지가 넘어가고 친 빠르기가 나오기', (await a.over()) && /^\d\.\dm\/s로 쳐서 내 딱지가 됐어요 · 모두 1장$/.test((await a.p.locator('.tdy-next').innerText()).trim())]);
   await a.close(); return out;
 }
 async function slapSent() {                                                                 // 받은 딱지: 넘기기 전에는 값이 그대로이고, 쳐서 넘기면 싼 값과 댈 곳이 나온다
@@ -144,14 +161,14 @@ await browser.close(); server.kill();
 
 const line = c => `| ${c.join(' | ')} |`;
 const md = ['# 휴대폰 화면을 잰 기록', '', '`npm run check:phone`이 빌드한 사이트를 실제 브라우저(Chromium)로 열어 잰 값입니다. 사이트를 올릴 때마다 같은 시험을 돌리고, 하나라도 어긋나면 올리지 않습니다. 접어 둔 글까지 모두 펴서 잽니다. 실제 휴대폰에서 잰 것은 아닙니다.', '',
-  '## 여섯 폭에서 네 화면', '', line(['폭', '화면', '가로 넘침', '누르는 칸 (44px 미만)', '입력 글자', '가장 작은 글자', '가장 낮은 대비', '화면 오류']), line(Array(8).fill('---')),
-  ...rows.map(r => line([`${r.w}px`, r.title, `${Math.max(0, r.over)}px`, `${r.taps}개 (${r.small.length}개)`, r.inputs.length ? `${Math.min(...r.inputs)}px` : '없음', `${r.tiny}px`, `${r.low}:1`, `${r.errs}개`])), '',
-  '- 문장 안의 글자 링크(출처 줄 등)는 누르는 칸에 넣지 않았습니다.', '- 폭마다 바뀌는 배치는 [`app/public/phone.css`](../app/public/phone.css)의 끝에 있습니다. 360~429px이 기본이고, 359px까지는 여백과 글자를 줄이고, 430px부터는 지도와 제목을 키우고, 768px부터는 가운데에 휴대폰 폭으로 둡니다.', '',
+  '## 여섯 폭에서 네 화면', '', line(['폭', '화면', '가로 넘침', '누르는 칸 (44px 미만)', '입력 글자', '가장 작은 글자', '가장 낮은 대비', '화면 오류', '흔한 모양']), line(Array(9).fill('---')),
+  ...rows.map(r => line([`${r.w}px`, r.title, `${Math.max(0, r.over)}px`, `${r.taps}개 (${r.small.length}개)`, r.inputs.length ? `${Math.min(...r.inputs)}px` : '없음', `${r.tiny}px`, `${r.low}:1`, `${r.errs}개`, `${Object.values(r.common).reduce((a, b) => a + b, 0)}곳`])), '',
+  '- 흔한 모양은 그러데이션 배경, 이모지, 유리 효과, 한쪽에만 두른 색 띠를 화면의 요소마다 훑어 센 수입니다.', '- 문장 안의 글자 링크(출처 줄 등)는 누르는 칸에 넣지 않았습니다.', '- 폭마다 바뀌는 배치는 [`app/public/phone.css`](../app/public/phone.css)의 끝에 있습니다. 360~429px이 기본이고, 359px까지는 여백과 글자를 줄이고, 430px부터는 지도와 제목을 키우고, 768px부터는 가운데에 휴대폰 폭으로 둡니다.', '',
   '## 첫 화면, 390×844에서 위에서부터', '', line(['위에서', '무엇', '크기', '글자']), line(Array(4).fill('---')), ...layout.map(o => line([`${o.top}px`, o.name, `${o.w}×${o.h}px`, o.font])), '', `할 일 단추까지 ${foot.top + foot.h}px이라 첫 화면(844px) 안에 들어옵니다.`, '',
   '## 누르고 쳐 본 것', '', '내려치기는 움직임 센서 값을 흉내 내어 넣은 것이고, 실제 휴대폰을 친 것은 아닙니다.', '', ...tried.map(([what, ok]) => `- ${ok ? '됨' : '안 됨'}: ${what}`), ''].join('\n');
-writeFileSync(join(ROOT, 'raw', 'phone.json'), JSON.stringify({ layout, tried }));                  // README에 적은 자리가 맞는지 tools/check-readme.ts 가 견준다
+writeFileSync(join(ROOT, 'raw', 'phone.json'), JSON.stringify({ layout, tried, screens: rows.length, common: rows.reduce((n, r) => n + Object.values(r.common).reduce((a, b) => a + b, 0), 0) }));                  // README에 적은 자리가 맞는지 tools/check-readme.ts 가 견준다
 if (write) { writeFileSync(join(ROOT, 'docs', 'phone.md'), md); console.log('docs/phone.md 를 새로 썼다'); }
-console.log(`- 폭 ${WIDTHS.length}가지에서 화면 ${PAGES.length}개: 가로 넘침 ${rows.filter(r => r.over > 0).length}곳, 44px보다 작은 칸 ${rows.reduce((n, r) => n + r.small.length, 0)}개, 가장 작은 글자 ${Math.min(...rows.map(r => r.tiny))}px, 가장 낮은 대비 ${Math.min(...rows.map(r => r.low))}:1`);
+console.log(`- 폭 ${WIDTHS.length}가지에서 화면 ${PAGES.length}개: 가로 넘침 ${rows.filter(r => r.over > 0).length}곳, 44px보다 작은 칸 ${rows.reduce((n, r) => n + r.small.length, 0)}개, 가장 작은 글자 ${Math.min(...rows.map(r => r.tiny))}px, 가장 낮은 대비 ${Math.min(...rows.map(r => r.low))}:1, 흔한 모양 ${rows.reduce((n, r) => n + Object.values(r.common).reduce((a, b) => a + b, 0), 0)}곳`);
 for (const [what, ok] of tried) console.log(`- ${ok ? '됨' : '안 됨'}: ${what}`);
 if (bad.length) { console.log(`- 어긋난 곳 ${bad.length}건`); bad.slice(0, 30).forEach(b => console.log(`  - ${b}`)); process.exit(1); }
 console.log('- 휴대폰 시험을 모두 지났다');
