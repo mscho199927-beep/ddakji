@@ -24,3 +24,6 @@ app/public/og/
 CLAUDE.md
 CLAUDE.local.md
 .claude/
+
+# 파이썬이 남기는 파일
+__pycache__/
