@@ -68,7 +68,7 @@ export function Origin({ of: s }: { of: Named }) {
 // 목록의 제목 바로 아래에 두는 원본 링크. 추천 수가 나온 GenRank.com의 그 질문이나 지역 목록과 측정 날짜
 export function ListSource({ question, week, label }: { question?: { slug: string; text: string }; week: string; label?: string }) {
   return (
-    <p className="tdy-src"><span>{label ?? 'AI 추천 수'}: <a href={question ? genrankQuestion(question.slug) : GENRANK_REGIONS} target="_blank" rel="noopener">GenRank.com{question ? ` “${question.text}”` : ' 지역별 목록'}</a>{'\u00a0· '}<time dateTime={week}>{week} 측정</time></span></p>
+    <p className="tdy-src"><span>{label ?? 'AI 추천 수'}: <a href={question ? genrankQuestion(question.slug) : GENRANK_REGIONS} target="_blank" rel="noopener">GenRank.com <i>{question ? `“${question.text}”` : '지역별 목록'}</i></a>{'\u00a0· '}<time dateTime={week}>{week} 측정</time></span></p>
   );
 }
 
@@ -96,7 +96,7 @@ export function StoreRow({ s, total = 6, sub, plain, lot }: { s: StoreLine; tota
         {!plain && <Ticket door={s.door} maybe={s.kind === 'school'} curb={s.curb} />}
         <span className="row-text">
           <b>{s.name}</b>
-          <small>{[sub ?? s.where, lot ? `AI ${s.ai}곳 추천` : `AI ${total}곳 중 ${s.ai}곳 추천`].filter(Boolean).join(' · ')}</small>
+          <small>{[sub ?? s.where, sub ? `AI ${s.ai}곳 추천` : `AI ${total}곳 중 ${s.ai}곳 추천`].filter(Boolean).join(' · ')}</small>
         </span>
         {lot ? <span className="row-end"><b>{lot[1] ? `${lot[1].toLocaleString()}원` : '무료'}</b><small>걸어서 {lot[0]}분</small></span> : <Icon name="right" size={18} />}
       </Link>

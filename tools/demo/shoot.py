@@ -117,7 +117,7 @@ def stills(b):                                             # README에 쓸 멈�
     def after(pg):                                         # 넘기면 차가 주차장에 서기를 기다렸다가 찍고, 다른 두 가게의 딱지도 넘긴 뒤 [내 딱지]를 찍는다
         turn = lambda: pg.locator('.tk-front .tk-turn').click()
         turn(); pg.wait_for_function(LOT, timeout=60000); pg.wait_for_timeout(2500); pg.screenshot(path=os.path.join(out, 'still-turn.png'))
-        for e in ('오구반점-seoul-jung', '임병주-산동칼국수-seoul-seocho'):
+        for e in ('화곡영양족발-seoul-gangseo', '임병주-산동칼국수-seoul-seocho'):
             pg.goto(f'{SITE}/?e={quote(e)}', wait_until='load'); pg.wait_for_function(f"document.querySelector('.tdy-h')?.innerText.includes('{e.split('-')[0]}')", timeout=30000); pg.wait_for_timeout(1500); turn(); pg.wait_for_timeout(1200)
         pg.goto(SITE + '/saved/', wait_until='load'); pg.wait_for_timeout(1500); pg.screenshot(path=os.path.join(out, 'still-mine.png'))
     still(W, H, 'home', after)

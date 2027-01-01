@@ -41,6 +41,7 @@ type Props = {
 
 const M_PER_10K = 0.4;                    // 솟는 높이: 1만 원에 0.4m. 8만 원이면 3.2m라 길과 건물을 가리지 않는다
 const WALL_NEAR = 45;                     // 가게에서 이만큼(m) 안에 있는 구역만 세운다. 먼 것은 바닥에 둔다
+const CHIPS = 56, MARK_H = 38;            // 지도 위쪽의 단추가 차지하는 높이, 차에 붙는 작은 딱지의 높이(px)
 const CLEAR = 20;                         // 입체에서 가게와 차에서 이만큼(m) 안에 있는 건물은 낮게 누른다
 const FLAT = 5, THREE = 10;               // 지도 자료는 높이를 모르는 건물에 5m를 적어 둔다. 납작하게 보이지 않게 3층쯤(10m)으로 그린다
 const VIEW = 70;                          // 처음 보이는 범위: 가게에서 사방 70m. 바깥에서 view로 바꿀 수 있다
@@ -306,7 +307,7 @@ export default function DoorMap(props: Props) {
           ['left', { left: cx - side - w, right: cx - side, top: cy - h / 2, bottom: cy + h / 2 }],
         ];
         const shop = all.filter(o => o.node.classList.contains('mk-store') || o.node.classList.contains('mk-dot'));
-        const hides = (t: Box) => shop.some(o => cross(t, o.q, 2));
+        const hides = (t: Box) => shop.some(o => cross(t, o.q, o.node.classList.contains('mk-store') ? -6 : 2));
         const ctl: Box = now.current.bare ? { left: 0, right: 0, top: 0, bottom: 0 } : { left: frame.right - 62, right: frame.right, top: frame.top + 58, bottom: frame.top + 204 };   // 확대·축소 단추
         const clear = (t: Box) => t.top >= frame.top + 6 && !chips.some(q => cross(t, q, 0)) && t.bottom <= frame.bottom - (now.current.lift ? now.current.lift + 14 : 8) && t.left >= frame.left + 6 && t.right <= frame.right - 6 && !cross(t, ctl, 0);
         const over = (t: Box) => (s.way.length ? onWay(map, t.left - frame.left, t.top - frame.top, t.right - t.left, t.bottom - t.top) : 0);
@@ -318,8 +319,8 @@ export default function DoorMap(props: Props) {
       if (map) clearNames(map, [r, all.find(o => o.node.classList.contains('mk-store'))?.q ?? null]);
       const ring = s.pos ? s.car?.getElement().getBoundingClientRect() : undefined, sign = all.find(o => o.node.classList.contains('mk-store'));
       for (const o of all) if (o.node.classList.contains('mk') && !o.node.classList.contains('mk-pin')) {              // 다른 자리의 금액은 차, 가게 이름, 지도 위의 단추와 겹쳐도 숨긴다
-        const other = o !== sign && ((!!ring && cross(ring, o.q, 8)) || (!!sign && cross(sign.q, o.q, -10)) || chips.some(q => cross(q, o.q, 3)));
-        o.node.classList.toggle('under', (!!r && cross(r, o.q, -6)) || other);
+        const other = ((!!ring && cross(ring, o.q, 8)) || (!!sign && cross(sign.q, o.q, -10)) || chips.some(q => cross(q, o.q, 3)));
+        o.node.classList.toggle('under', o !== sign && ((!!r && cross(r, o.q, -6)) || other));           // 가게 이름은 숨기지 않는다
       }
     });
   }
@@ -327,7 +328,10 @@ export default function DoorMap(props: Props) {
   function clearNames(map: MlMap, boxes: ({ left: number; right: number; top: number; bottom: number } | null)[]) {
     const s = st.current, frame = map.getContainer().getBoundingClientRect(); if (!s.ready || s.moving || map.isMoving() || now.current.free) return;
     const mid = (b: { left: number; right: number; top: number; bottom: number }): LngLat => { const g = map.unproject([(b.left + b.right) / 2 - frame.left, (b.top + b.bottom) / 2 - frame.top]); return [g.lng, g.lat]; };
-    const at = [s.pos, now.current.center], made = [...boxes, ...chipsOf(map)].flatMap((b, i) => {             // 지도 위에 떠 있는 단추가 덮는 자리도 비운다
+    const tk = map.getContainer().closest('.tdy-stage')?.querySelector('.tk')?.getBoundingClientRect(), { left, right, top, bottom } = frame;
+    const over = [...chipsOf(map), ...(tk ? [{ left: tk.left - 6, right: tk.right + 6, top: tk.top - 10, bottom: tk.bottom + 6 }] : []),            // 지도 위의 단추와 큰 딱지가 덮는 자리, 화면 끝에 걸쳐 잘릴 자리도 비운다
+      { left: left - 22, right: left + 2, top, bottom }, { left: right - 2, right: right + 22, top, bottom }, { left, right, top: top - 22, bottom: top + 2 }];
+    const at = [s.pos, now.current.center], made = [...boxes, ...over].flatMap((b, i) => {
       const p = b && (i < 2 ? at[i] : mid(b)); if (!b || !p) return [];
       const c = map.project(p), w = Math.ceil((b.right - b.left) / 8) * 8, h = Math.ceil((b.bottom - b.top) / 8) * 8, name = `hold-${w}x${h}`;
       if (!map.hasImage(name)) map.addImage(name, { width: w, height: h, data: new Uint8Array(w * h * 4) });
@@ -529,12 +533,12 @@ export default function DoorMap(props: Props) {
   // 차가 갈 곳이 화면 밖이면 가게와 함께 보이도록 물러난다
   function see(to: LngLat) {
     const s = st.current, map = s.map; if (!map) return;
-    const p = map.project(to), c = map.getContainer(), pad = 44, { bare, lift = 0 } = now.current;
-    if (p.x >= pad && p.x <= c.clientWidth - pad && p.y >= pad + (bare ? 20 : 60) && p.y <= c.clientHeight - pad - lift) return;
+    const p = map.project(to), c = map.getContainer(), pad = 44, { center, bare, lift = 0 } = now.current, [x, y] = xy(to), bearing = map.getBearing();
+    const top = s.lotAt ? (y > 0 ? CHIPS + 64 : CHIPS + 50) : pad + (bare ? 20 : 60), low = s.lotAt && lift ? (y > 0 ? 50 : 34) : pad;       // 주차장이 가게보다 위면 위에 요금표, 아래에 가게 이름이 들어갈 자리를 둔다
+    if (p.x >= pad && p.x <= c.clientWidth - pad && p.y >= top && p.y <= c.clientHeight - low - lift) return;
     s.homed = false;
-    const { center } = now.current, [x, y] = xy(to), bearing = map.getBearing();
     const near = map.cameraForBounds([offset(center, -view(), -view()), offset(center, view(), view())], { bearing });
-    const cam = map.cameraForBounds([offset(center, Math.min(0, x) - 25, Math.min(0, y) - 25), offset(center, Math.max(0, x) + 25, Math.max(0, y) + 25)], { bearing, padding: bare ? { top: 96, bottom: 24, left: 44, right: 44 } : { top: 110, bottom: lift ? 24 : 60, left: 50, right: 70 } });
+    const cam = map.cameraForBounds([offset(center, Math.min(0, x) - 6, Math.min(0, y) - 4), offset(center, Math.max(0, x) + 6, Math.max(0, y) + 4)], { bearing, padding: { top: Math.max(top, CHIPS + 50), bottom: low + (lift ? 0 : 16), left: 50, right: bare ? 50 : 76 } });
     if (cam?.zoom !== undefined) map.easeTo({ center: cam.center, zoom: Math.min(cam.zoom, near?.zoom ?? cam.zoom) + (map.getPitch() > 20 ? 0.5 : 0), duration: reduced() ? 0 : 500 });      // 기울어진 지도에서는 셈이 넉넉하게 나와 조금 다가간다
   }
   // 바깥에서 보낸 곳으로 간다(딱지를 넘기면 그 주차장으로). 처음 달려오는 중이면 선 뒤에 떠나고, 그 둘레의 길을 아직 못 받았으면 받은 뒤에 떠난다.
@@ -701,10 +705,12 @@ export default function DoorMap(props: Props) {
     const around = s.pos && p && p.x > 0 && p.x < c.clientWidth && p.y > 0 && p.y < c.clientHeight ? s.pos : undefined;
     map.easeTo({ zoom: map.getZoom() + d, around, duration: reduced() ? 0 : 220 });
   }
-  // 처음 보여 줄 때의 가운데. 첫 화면의 지도는 낮아서, 차가 설 자리가 가게보다 위쪽이면 그 자리를 가운데 두어 딱지가 위로 잘리지 않게 한다.
+  // 처음 보여 줄 때의 가운데. 가게 이름표와 차, 그 위나 아래에 붙을 작은 딱지가 위의 단추(56px까지)와 아래의 큰 딱지 사이 한가운데 오게 한다.
   function focus(): LngLat {
-    const { center, arrive, bare } = now.current, stand = st.current.first ?? arrive; if (!bare || !stand) return center;
-    const [x, y] = xy(stand); return offset(center, x / 2, y > 0 ? y + 5 : Math.min(0, y + 25));
+    const { center, arrive } = now.current, s = st.current, stand = s.first ?? arrive; if (!stand || !s.map || now.current.free) return center;
+    const [x, y] = xy(stand), k = ppmAt(center[1], fitZoom()), cx = x * k, cy = -y * k, far = s.len * 0.5 + 8 + MARK_H, half = (s.marks.find(m => m.getElement().classList.contains('mk-store'))?.getElement().offsetWidth ?? 80) / 2;
+    const under = Math.abs(cx) < half + 34 && cy - far < -4 && cy > -54, top = Math.min(-42, under ? cy - 20 : cy - far), bottom = Math.max(10, under ? cy + far : cy + 20);      // under: 차 위에 붙이면 이름표와 닿아 아래에 붙는 때
+    return offset(center, x / 2, (CHIPS / 2 - (top + bottom) / 2) / k);
   }
   function home() {
     const map = st.current.map; if (!map) return;
