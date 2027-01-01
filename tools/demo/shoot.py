@@ -69,7 +69,7 @@ SPOT1, SPOT2 = [[float(v) for v in os.environ.get(k, d).split(',')] for k, d in 
 CAR = "!!document.querySelector('.car:not(.wait)')"
 TAG = "!!document.querySelector('.tagbox .tag')"
 GONE = "!document.querySelector('.tagbox .tag')"
-LOT = "/주차장/.test(document.querySelector('.tagbox .tag')?.innerText || '')"
+LOT = "!!document.querySelector('.tagbox .is-lot')"
 WHO = "window.__film.state().who.on && window.__film.state().who.u >= 1"
 MAPBOX = "(() => { const r = document.querySelector('.map-wrap').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()"
 TOP = lambda q, gap: f"document.scrollingElement.scrollTop + document.querySelector('{q}').getBoundingClientRect().top - {gap}"
@@ -94,7 +94,7 @@ def store(b):                                              # 가게 화면: 차�
         s.tap(*s.js(f'window.__film.spot({dx},{dy})'), what); s.rate = 1.7; s.until(GONE, 1.5); s.until(TAG, 9, after); s.rate = 1
     go(*SPOT1, '길가', '딱지'); s.roll(1.5)
     go(*SPOT2, '금지', '딱지 둘'); s.roll(1.6)
-    s.js('window.__film.stand(20, 20, 1)'); s.tap_on(s.pg.locator('.seg button').last, '입체'); s.roll(1.2)
+    s.js('window.__film.stand(20, 20, 1)'); s.tap_on(s.pg.locator('.map-ui.r .chip'), '입체'); s.roll(1.2)
     s.js('window.__film.stand(20, 74, 1500)'); s.mark('세우기'); s.roll(3.4); s.still('tilt'); s.roll(1.4); s.end()
 
 def sent(b):                                               # 보내기 -> 받은 친구가 쳐서 넘기는 딱지
@@ -126,9 +126,10 @@ def stills(b):                                             # README에 쓸 멈�
         pg.wait_for_function(ready, timeout=60000); pg.wait_for_timeout(5000)
         if then: then(pg)
         pg.screenshot(path=os.path.join(out, f'still-{name}.png')); ctx.close()
-    def solid(pg): pg.locator('.seg button').last.click(); pg.wait_for_timeout(6000)
-    def over(pg): pg.locator('.fixed .btn').click(); pg.wait_for_function(LOT, timeout=60000); pg.wait_for_timeout(2500)
-    page(STORE, 'store', TAG); page(STORE, 'solid', TAG, solid); page(STORE + '?sent=1', 'got', TAG); page(STORE + '?sent=1', 'gotturn', TAG, over)
+    def solid(pg): pg.locator('.map-ui.r .chip').click(); pg.wait_for_timeout(6000)
+    def over(pg): pg.locator('.tk-front .tk-turn').click(); pg.wait_for_function(LOT, timeout=60000); pg.wait_for_timeout(2500)
+    mail = '/e/' + quote('화곡영양족발-seoul-gangseo') + '/?sent=1'      # 저녁 7시에도 여는 주차장이 가까운 가게
+    page(STORE, 'store', TAG); page(STORE, 'solid', TAG, solid); page(mail, 'got', TAG); page(mail, 'gotturn', TAG, over)
     page('/q/places-dining--seoul-seocho/', 'list', "!!document.querySelector('.rows .row')"); page('/search/?q=' + quote('을지로'), 'search', "!!document.querySelector('.results .rows:not(.skel) .row')")
     page(STORE, 'store320', TAG, None, 320, 700); page(STORE, 'solid320', TAG, solid, 320, 700)
     for w, h in ((320, 760), (430, 844), (768, 844)): still(w, h, f'w{w}')

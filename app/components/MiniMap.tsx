@@ -1,21 +1,19 @@
 // 지도가 뜨기 전, 그리고 지도를 불러오지 못했을 때 보이는 간단한 그림. 가게 앞 길가의 빨간 띠, 그 위에 선 차와 딱지, 대신 댈 주차장을 그린다.
 // 실제 지도와 같은 색을 쓴다. 자리는 실제와 다르다.
-const TICKET = 'M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z';
-
-export default function MiniMap({ name, won, why, sign }: { name: string; won: number; why: string; sign: string }) {        // sign: 차에 붙는 작은 딱지의 글(소방시설). 값은 제목과 아래의 큰 딱지에 있다
+export default function MiniMap({ name, won, why }: { name: string; won: number; why: string }) {
   const label = name.length > 12 ? name.slice(0, 11) + '…' : name, w = label.length * 13 + 24;
   return (
-    <svg className="mm" viewBox="0 0 390 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label={won ? `${name} 앞 길가 그림. 빨간 띠(${why})에 차를 세우면 과태료 ${won}만 원 딱지가 붙어요` : `${name} 둘레 그림`}>
-      <rect width="390" height="260" fill="#ECEEF1" />
-      <g transform="translate(0 -10) rotate(-7 195 150)">
-        <g fill="#FBFCFD" stroke="#D3D7DD"><rect x="20" y="30" width="92" height="88" rx="4" /><rect x="128" y="22" width="124" height="96" rx="4" /><rect x="268" y="34" width="110" height="84" rx="4" /><rect x="-10" y="190" width="120" height="90" rx="4" /><rect x="128" y="190" width="96" height="90" rx="4" /><rect x="300" y="196" width="110" height="80" rx="4" /></g>
-        <rect x="-60" y="132" width="520" height="44" fill="#fff" stroke="#D9DCE1" /><rect x="240" y="-40" width="20" height="172" fill="#fff" /><rect x="240" y="176" width="20" height="140" fill="#fff" />
+    <svg className="mm" viewBox="0 0 390 400" preserveAspectRatio="xMidYMin slice" role="img" aria-label={won ? `${name} 앞 길가 그림. 빨간 띠(${why})에 차를 세우면 과태료 ${won}만 원 딱지가 붙어요` : `${name} 둘레 그림`}>
+      <rect width="390" height="400" fill="#ECEEF1" />
+      <g transform="translate(0 -4) rotate(-7 195 150)">
+        <g fill="#FBFCFD" stroke="#D3D7DD"><rect x="20" y="30" width="92" height="88" rx="4" /><rect x="128" y="22" width="106" height="96" rx="4" fill="#C3CAD4" /><rect x="268" y="34" width="150" height="84" rx="4" /><rect x="-30" y="190" width="140" height="110" rx="4" /><rect x="128" y="190" width="100" height="110" rx="4" /><rect x="330" y="190" width="110" height="110" rx="4" /><rect x="-30" y="316" width="258" height="130" rx="4" /><rect x="272" y="316" width="170" height="130" rx="4" /></g>
+        <rect x="-60" y="132" width="520" height="44" fill="#fff" stroke="#D9DCE1" /><rect x="240" y="-40" width="20" height="172" fill="#fff" /><rect x="240" y="176" width="20" height="300" fill="#fff" />
         {won > 0 && <rect x="146" y="133" width="88" height="7" rx="1.5" fill="#F23F3A" />}
-        <g><rect x="270" y="196" width="44" height="40" rx="7" fill="#BFEBD2" stroke="#06B85C" strokeWidth="2" /><text x="292" y="222" textAnchor="middle" fontSize="18" fontWeight="800" fill="#087F47">P</text></g>
+        <g><rect x="272" y="192" width="44" height="40" rx="7" fill="#BFEBD2" stroke="#06B85C" strokeWidth="2" /><text x="294" y="218" textAnchor="middle" fontSize="18" fontWeight="800" fill="#087F47">P</text></g>
         <g className="mm-car"><rect x="164" y="141" width="46" height="21" rx="8" fill="#2F6BFF" stroke="#1B49C9" /><rect x="176" y="143.5" width="7" height="16" rx="2" fill="#101D40" /><rect x="196" y="143.5" width="6" height="16" rx="2" fill="#101D40" /></g>
       </g>
-      <g transform={`translate(${148 - w / 2} 60)`}><rect width={w} height="30" rx="15" fill="#0E0E10" /><text x={w / 2} y="20" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">{label}</text></g>
-      {won > 0 && <g className="mm-tag" transform="translate(214 84) rotate(-4) scale(1.3)"><path d={TICKET} fill="#FFD91C" stroke="#0E0E10" strokeWidth="1.3" /><text x="28" y="24.5" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0E0E10">{sign}</text></g>}
+      <g transform={`translate(${172 - w / 2} 78)`}><rect width={w} height="32" rx="16" fill="#0E0E10" /><text x={w / 2} y="21" textAnchor="middle" fontSize="14" fontWeight="800" fill="#fff">{label}</text></g>
+      {won > 0 && <g className="mm-tag" transform="translate(206 106) rotate(-6) scale(1.7)"><path d="M7 8.5h18a3 3 0 0 1 3 3v2.3a2.2 2.2 0 0 0 0 4.4v2.3a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-2.3a2.2 2.2 0 0 0 0-4.4v-2.3a3 3 0 0 1 3-3z" fill="#FFD91C" stroke="#0E0E10" /><path d="M11.6 12.7l2 6.6 2.4-5.4 2.4 5.4 2-6.6M10.2 15.7h11.6" fill="none" stroke="#0E0E10" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></g>}
     </svg>
   );
 }

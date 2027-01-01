@@ -64,8 +64,8 @@ try {
   }
   if (!saw.slaps.some(x => x.back)) { await run('document.querySelector(".tk-front .tk-turn").click()'); await nap(7000); await look('turn'); }
   await go('/e/' + encodeURIComponent('오구반점-seoul-jung') + '/?sent=1', 'sent'); await go('/e/' + encodeURIComponent('오구반점-seoul-jung') + '/', 'store'); 
-  // [입체]를 누르고, 누워 있던 휴대폰을 천천히 세운다
-  lean = 0.3; await hold(1500, () => 0); await run('[...document.querySelectorAll(".seg button")].at(-1)?.click()'); await nap(2500);
+  // [입체로 보기]를 누르고, 누워 있던 휴대폰을 천천히 세운다
+  lean = 0.3; await hold(1500, () => 0); await run('[...document.querySelectorAll(".map-ui.r .chip")].at(-1)?.click()'); await nap(2500);
   for (; lean < 1.35; lean += 0.05) await hold(160, () => 0); await hold(6000, () => 0);
   saw.tilt = await run('return new Promise(ok => addEventListener("deviceorientation", e => ok([e.alpha, e.beta, e.gamma].map(v => v && Math.round(v))), { once: true }))'); say('  세웠을 때의 기울기', JSON.stringify(saw.tilt)); saw.front.tilt = await shot('tilt'); lean = 50 * Math.PI / 180;
   await go('/search/?q=' + encodeURIComponent('을지로'), 'search', 4000); await go('/saved/', 'saved', 3000); await go('/q/places-dining--seoul-seocho/', 'question', 3000);

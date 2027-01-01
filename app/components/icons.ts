@@ -1,5 +1,6 @@
 // 아이콘 31개. 24칸 격자, 선 굵기 1.9, 끝과 모서리는 둥글게. 설계서 부록 A.4와 같다.
 export const ICONS = {
+  ticket: '<path d="M5.6 6.8h12.8A1.6 1.6 0 0 1 20 8.4v1.9a1.7 1.7 0 0 0 0 3.4v1.9a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 15.6v-1.9a1.7 1.7 0 0 0 0-3.4V8.4a1.6 1.6 0 0 1 1.6-1.6z"></path><path d="M9.6 9.6v4.8" stroke-dasharray="1.6 2.6"></path>',
   search: '<circle cx="10.8" cy="10.8" r="6.3"></circle><path d="M15.6 15.6 20 20"></path>',
   back: '<path d="M14.5 5 7.5 12l7 7"></path>',
   right: '<path d="M9.5 5.5 16 12l-6.5 6.5"></path>',

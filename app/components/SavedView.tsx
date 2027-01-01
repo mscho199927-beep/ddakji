@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { rPath } from '@/lib/links';
 import { getRegions, getStores, getWon, toggleRegion, toggleStore, type SavedRegion, type SavedStore, type WonTicket } from '@/lib/local';
+import { moneyText } from '@/lib/text';
 import { dateText, hourText } from '@/lib/when';
 import { Icon, LogoMark, Ticket } from './ui';
 
@@ -20,16 +21,17 @@ export default function SavedView({ week }: { week: string }) {
   const [ready, setReady] = useState(false);
   const refresh = () => { setStores(getStores()); setRegions(getRegions()); setWon(getWon()); };
   useEffect(() => { refresh(); setReady(true); }, []);
+  const less = won.reduce((n, t) => n + (t.fee === null ? 0 : Math.max(0, t.won * 10000 - t.fee)), 0);       // 주차장 값을 아는 딱지만 더한다
   return (
     <>
-      {won.length > 0 && <p className="wk-sum won-sum"><small>넘긴 딱지 {won.length}장, 과태료로 치면</small>{won.reduce((n, t) => n + t.won, 0)}만 원</p>}
+      {won.length > 0 && <p className="wk-sum won-sum"><small>넘긴 딱지 {won.length}장{less > 0 ? '으로 덜 내는 돈' : ', 과태료로 치면'}</small>{less > 0 ? moneyText(less) : `${won.reduce((n, t) => n + t.won, 0)}만 원`}</p>}
       <ul className="won">
         {won.map(t => (
           <li key={t.key}>
             <Link className="tk-face" href={t.path}>
               <Tear />
-              <span className="tk-stub"><b className="tk-word">{t.won}만</b></span>
-              <span className="tk-body"><b>{t.name}</b><small>{dateText(t.day)}{t.fee === null ? '에 넘김' : t.fee ? `, 2시간 ${t.fee.toLocaleString()}원으로 넘김` : ', 무료로 넘김'}</small></span>
+              <span className="tk-stub">{t.fee === null ? <b>{t.won}만<i> 원</i></b> : <><s>{t.won}만 원</s><b>{t.fee ? <>{t.fee.toLocaleString()}<i>원</i></> : '무료'}</b></>}</span>
+              <span className="tk-body"><b>{t.name}</b><small>{t.fee ? '2시간 요금 · ' : ''}{dateText(t.day)}</small></span>
             </Link>
           </li>
         ))}

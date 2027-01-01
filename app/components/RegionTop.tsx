@@ -14,7 +14,7 @@ export default function RegionTop({ slug, name, week, hood }: { slug: string; na
     <div className="top">
       <Back />
       <span className="top-r">
-        {hood && <button className="mine hood" aria-pressed={on} onClick={pick}><Icon name={on ? 'check' : 'bookmark'} size={20} />{on ? '우리 동네' : '우리 동네로 정하기'}</button>}
+        {hood && <button className="mine hood" aria-pressed={on} onClick={pick}><Icon name={on ? 'check' : 'pin'} size={20} />{on ? '우리 동네' : '우리 동네로 정하기'}</button>}
         <Link href="/search/" aria-label="가게 이름으로 찾기"><Icon name="search" /></Link>
       </span>
     </div>

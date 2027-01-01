@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import SearchView from '@/components/SearchView';
 import { site } from '@/lib/data';
+import { regionGroups } from '@/lib/groups';
 import { ogHome, share } from '@/lib/share';
 
 export const metadata: Metadata = share(
@@ -10,5 +11,6 @@ export const metadata: Metadata = share(
 );
 
 export default function Page() {
-  return <SearchView week={site().week} />;
+  const d = site();
+  return <SearchView week={d.week} total={d.models.length} groups={regionGroups(d.regions)} />;
 }

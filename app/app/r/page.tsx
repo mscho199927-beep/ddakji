@@ -2,7 +2,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Back } from '@/components/Back';
-import { Icon, Row, SourceLine } from '@/components/ui';
+import { Icon, ListSource, Row, SourceLine } from '@/components/ui';
 import { site } from '@/lib/data';
 import { regionGroups } from '@/lib/groups';
 import { rPath } from '@/lib/links';
@@ -22,7 +22,8 @@ export default function Page() {
       <div className="top"><Back /><Link href="/search/" aria-label="가게 이름으로 찾기"><Icon name="search" /></Link></div>
       <h1 className="h-ask">어느 지역으로 가세요?</h1>
       <p className="lead">AI가 추천한 가게를 지역별로 모았어요.</p>
-      <div className="folds gap-l">
+      <ListSource week={d.week} label="추천 가게 수" />
+      <div className="folds gap">
         {groups.map(g => {
           if (!g.parts.length && g.whole) return <ul className="rows solo" key={g.key}><Row href={rPath(g.whole.slug)} title={g.key} sub={count(g.whole.stores)} /></ul>;
           return (

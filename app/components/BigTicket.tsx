@@ -23,7 +23,7 @@ type Props = {
   v: Verdict; alt: Alt; when: When | null; back: boolean;
   onFlip: (power?: number) => void;                                                       // power: 친 빠르기(m/s). 눌러서 넘겼으면 없다
   hit?: number; noLot?: boolean;
-  press?: RefObject<(() => void) | null>;                                                 // 딱지 밖의 큰 단추로 넘기는 화면. 같은 단추가 둘이 되지 않게 앞면의 단추를 뺀다
+  press?: RefObject<(() => void) | null>;                                                 // 딱지가 화면 밖으로 지나갔을 때 아래의 큰 단추로도 넘길 수 있게 내어 준다
 };
 
 export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, press }: Props) {
@@ -66,9 +66,9 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
           <div className="tk-body">
             <h2>{v.title}</h2>
             <p>{nb(v.rule)}{v.note && <><br />{nb(v.note)}</>}</p>
-            <div className="tk-foot">{!press && turn('딱지 넘기기', !back)}{tell ? <small>{tell}</small>
-              : slap.state === 'on' ? <small className="by-touch hint">허공에 탁 쳐도 돼요</small>
-              : slap.state === 'ask' && <button className="tk-ask by-touch hint" onClick={e => { e.stopPropagation(); ask(); }} tabIndex={back ? -1 : 0}>허공에 쳐서 넘기기</button>}</div>
+            <div className="tk-foot">{turn('딱지 넘기기', !back)}{tell ? <small>{tell}</small>
+              : slap.state === 'on' ? <small className="by-touch"><i>허공에 </i>탁 쳐도 돼요</small>
+              : slap.state === 'ask' && <button className="tk-ask by-touch" onClick={e => { e.stopPropagation(); ask(); }} tabIndex={back ? -1 : 0}><i>허공에 </i>쳐서 넘기기</button>}</div>
           </div>
         </section>
         {(turned || back) && <section className="tk-face tk-back" aria-hidden={!back} aria-label="넘긴 딱지">

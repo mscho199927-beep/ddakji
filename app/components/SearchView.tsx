@@ -3,6 +3,7 @@
 // 치는 동안 화면이 흔들리지 않게, 입력이 멈춘 뒤에 목록을 한 번만 바꾼다. 찾는 동안에는 같은 높이의 빈 줄(스켈레톤)과 '찾는 중' 표시를 보여 준다.
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import type { RegionGroup } from '@/lib/groups';
 import { rPath, shopPath } from '@/lib/links';
 import { SAY, watch } from '@/lib/load';
 import { addRecentRegion, getRecentRegions, getRecents, type SavedStore } from '@/lib/local';
@@ -10,13 +11,15 @@ import { findRegion, loadBase, searchAi, searchAreas, searchInRegion, searchPref
 import type { StoreLine } from '@/lib/site';
 import type { Area } from '@/lib/types';
 import { Back } from './Back';
-import { Icon, Notice, SourceLine, StoreRow, Ticket } from './ui';
+import NearPicks from './NearPicks';
+import RegionPick from './RegionPick';
+import { Icon, ListSource, Notice, SourceLine, StoreRow, Ticket } from './ui';
 
 type Region = { codes: number[]; name: string };
 type Result = { q: string; areas: Area[]; ai: StoreLine[]; shops: ShopHit[]; state: 'ok' | 'many' | 'fail'; where?: string; askSido?: string };
 const EXAMPLES = ['성심당', '스타벅스 수원역'];
 
-export default function SearchView({ week }: { week: string }) {
+export default function SearchView({ week, total: models, groups }: { week: string; total: number; groups: RegionGroup[] }) {
   const [base, setBase] = useState<Base | null>(null);
   const [fail, setFail] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -106,8 +109,14 @@ export default function SearchView({ week }: { week: string }) {
           <p className="label">이렇게 찾아보세요</p>
           <p className="pills">{EXAMPLES.map(t => <button key={t} className="pill" onClick={() => setQ(t)}>{t}</button>)}</p>
         </>))}
+        {!typed && !fail && (<>
+          <NearPicks total={models} week={week} />
+          <p className="label gap">AI 추천 가게를 지역으로 고르기</p>
+          <RegionPick groups={groups} />
+        </>)}
 
         {typed && res && !waiting && (<>
+          {res.areas.length + res.ai.length > 0 && <ListSource week={week} />}
           <ul className="rows">
             {res.areas.map(([slug, name, stores]) => (
               <li className="row" key={slug}><Link className="row-main" href={rPath(slug)}><span className="row-text"><b>{name} 전체 보기</b><small>AI가 추천한 가게 {stores.toLocaleString()}곳</small></span><Icon name="right" size={18} /></Link></li>

@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Back } from '@/components/Back';
-import { Icon, Notice, Row, SourceLine } from '@/components/ui';
+import { Icon, ListSource, Notice, Row, SourceLine } from '@/components/ui';
 import { plainSlug, site } from '@/lib/data';
 import { fullRegion, regionGroups } from '@/lib/groups';
 import { ogLeaf, share } from '@/lib/share';
@@ -37,7 +37,8 @@ export default async function Page({ params }: Props) {
       <div className="top"><Back /><Link href="/search/" aria-label="가게 찾기"><Icon name="search" /></Link></div>
       <p className="who"><b>AI가 추천한 {name}</b><span>전국 {f.stores.toLocaleString()}곳</span></p>
       <h1 className="h-ask">어느 지역으로 가세요?</h1>
-      <ul className="rows gap-l">
+      <ListSource week={d.week} label="추천 가게 수" />
+      <ul className="rows gap">
         {qs.map(q => <Row key={q.slug} href={qPath(q.slug)} title={regions.has(q.region.slug) ? fullRegion(regions.get(q.region.slug)!) : q.region.name} sub={`추천 가게 ${q.stores.length}곳`} />)}
       </ul>
       <SourceLine week={d.week} note={`질문 ${f.questions}개에 AI가 추천한 ${f.answers.toLocaleString()}번 가운데 ${f.park}번은 주차를 말했고, 주차 금지 구역을 알려 준 것은 ${f.ban}번이에요`} />

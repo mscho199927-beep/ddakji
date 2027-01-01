@@ -98,7 +98,7 @@ await page.locator('.low-quick .pill').nth(2).click(); await page.waitForTimeout
 const chosen = await text('.low-sum b'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 check('시간을 바꾸면 딱지와 지도의 시간이 바뀌기', (await text('.tdy-map .chip')).trim() === chosen.trim());
 await page.goto(SITE + '/saved/', { waitUntil: 'load' }); await page.waitForTimeout(600);
-check('모은 딱지가 [내 딱지] 화면에 가게 이름과 함께 있기', (await text('main')).includes(one.name) && (await text('main')).includes('넘긴 딱지 1장, 과태료로 치면'));
+check('모은 딱지가 [내 딱지] 화면에 가게 이름과 함께 있기', (await text('main')).includes(one.name) && (await text('main')).includes('넘긴 딱지 1장'));
 const hood = site.regions.find(r => r.slug === 'seoul-jung'), picks = JSON.parse(readFileSync(join(ROOT, 'app', 'out', 'data', 'today.json'), 'utf8')).hoods[hood.slug].map(x => site.stores[x].name);
 await page.goto(SITE + `/r/${hood.slug}/`, { waitUntil: 'load' }); await page.locator('.hood').click(); await page.waitForTimeout(200);
 await page.goto(SITE + '/', { waitUntil: 'load' }); await page.waitForFunction(() => /의 오늘 딱지예요/.test(document.querySelector('.tdy-sub')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => undefined);
@@ -145,7 +145,7 @@ async function slapHome() {                                                     
 }
 async function slapSent() {                                                                 // 받은 딱지: 넘기기 전에는 값이 그대로이고, 쳐서 넘기면 싼 값과 댈 곳이 나온다
   const b = await hand(`/e/${encodeURIComponent(site.front.slug)}/?sent=1&d=${site.front.day}T19`), low = () => b.p.locator('.fixed').innerText(), lot = () => b.p.locator('.alt').isVisible();
-  const hid = !(await lot()) && await b.p.locator('.tk-back').count() === 0 && (await low()).includes('딱지 넘기기');
+  const hid = !(await lot()) && await b.p.locator('.tk-back').count() === 0 && await b.p.locator('.fixed').count() === 0;
   await b.move(usual); const ok = hid && (await b.over()) && (await lot()) && (await low()).includes('여기로 길찾기') && (await low()).includes('넘겼다고 답하기');
   await b.close(); return [['받은 딱지는 쳐서 넘겨야 싼 값과 [여기로 길찾기], [넘겼다고 답하기]가 나오기', ok]];
 }
@@ -171,7 +171,7 @@ if (withMap) {                                                                  
   const tag = (await page.locator('.tagbox .tag').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
   console.log(tag.includes(`${one.door.amount}만 원`) ? `- 지도: 차가 ${one.name} 앞 길가로 달려와 서고 딱지가 붙었다 [${tag}]` : `- 지도: 딱지가 붙는 것을 보지 못했다 [${tag || '지도가 안 떴다'}]`);
   await page.locator('.tk-front .tk-turn').click();
-  const spot = await page.waitForFunction(() => { const t = document.querySelector('.tagbox .tag')?.textContent ?? ''; return t.includes('주차장') ? t : ''; }, null, { timeout: 20000 }).then(h => h.jsonValue()).catch(() => '');
+  const spot = await page.waitForFunction(() => { return document.querySelector('.tagbox .is-lot')?.textContent ?? ''; }, null, { timeout: 20000 }).then(h => h.jsonValue()).catch(() => '');
   console.log(spot ? `- 지도: 딱지를 넘기니 차가 주차장으로 갔다 [${spot}]` : '- 지도: 넘긴 뒤 주차장에 서는 것을 보지 못했다');
 }
 await browser.close(); server.kill();
@@ -180,7 +180,7 @@ const line = c => `| ${c.join(' | ')} |`;
 const md = ['# 휴대폰 화면을 잰 기록', '', '`npm run check:phone`이 빌드한 사이트를 실제 브라우저(Chromium)로 열어 잰 값입니다. 사이트를 올릴 때마다 같은 시험을 돌리고, 하나라도 어긋나면 올리지 않습니다. 접어 둔 글까지 모두 펴서 잽니다. 실제 휴대폰에서 잰 것은 아닙니다.', '',
   '## 여섯 폭에서 일곱 화면', '', line(['폭', '화면', '가로 넘침', '누르는 칸 (44px 미만)', '입력 글자', '그려진 글자 크기', '가장 낮은 대비', '화면 오류', '흔한 모양']), line(Array(9).fill('---')),
   ...rows.map(r => line([`${r.w}px`, r.title, `${Math.max(0, r.over)}px`, `${r.taps}개 (${r.small.length}개)`, r.inputs.length ? `${Math.min(...r.inputs)}px` : '없음', Object.keys(r.sizes).map(Number).sort((a, b) => b - a).join(' '), `${r.low}:1`, `${r.errs}개`, `${Object.values(r.common).reduce((a, b) => a + b, 0)}곳`])), '',
-  '- 흔한 모양은 그러데이션 배경, 이모지, 유리 효과, 한쪽에만 두른 색 띠, 카드나 숫자 상자가 셋 이상 늘어선 격자를 화면의 요소마다 훑어 센 수입니다.', '- 문장 안의 글자 링크(출처 줄 등)는 누르는 칸에 넣지 않았습니다.', '- 폭마다 바뀌는 배치는 [`app/public/phone.css`](../app/public/phone.css)의 끝에 있습니다. 375~429px이 기본이고, 374px까지는 화면 옆을 20px에서 16px로, 359px까지는 제목을 24px로 줄이고, 430px부터는 제목을 30px로, 지도를 300px로 키우고, 768px부터는 가운데에 휴대폰 폭으로 둡니다.', '- 글자 크기는 42(딱지의 값), 제목(폭에 따라 24, 27, 30), 20, 16, 14, 12px만 씁니다. 여백은 4의 배수, 굵기는 800·600·400뿐이고 `npm run check:style`이 꾸밈 파일을 훑어 지킵니다.', '',
+  '- 흔한 모양은 그러데이션 배경, 이모지, 유리 효과, 한쪽에만 두른 색 띠, 카드나 숫자 상자가 셋 이상 늘어선 격자를 화면의 요소마다 훑어 센 수입니다.', '- 문장 안의 글자 링크(출처 줄 등)는 누르는 칸에 넣지 않았습니다.', '- 폭마다 바뀌는 배치는 [`app/public/phone.css`](../app/public/phone.css)의 끝에 있습니다. 375~429px이 기본이고, 374px까지는 화면 옆을 20px에서 16px로, 359px까지는 제목을 24px로 줄이고, 430px부터는 제목을 30px로, 딱지 위로 보이는 지도를 272px로 키우고, 768px부터는 가운데에 휴대폰 폭으로 둡니다.', '- 글자 크기는 42(딱지의 값), 제목(폭에 따라 24, 27, 30), 20, 16, 14, 12px만 씁니다. 여백은 4의 배수, 굵기는 800·600·400뿐이고 `npm run check:style`이 꾸밈 파일을 훑어 지킵니다.', '',
   '## 첫 화면, 390×844에서 위에서부터', '', line(['위에서', '무엇', '크기', '글자', '글자색', '바탕색']), line(Array(6).fill('---')), ...layout.map(o => line([`${o.top}px`, o.name, `${o.w}×${o.h}px`, o.font, o.color, o.back || '없음'])), '', `할 일 단추까지 ${foot.top + foot.h}px이라 첫 화면(844px) 안에 들어옵니다.`, '',
   '## 누르고 쳐 본 것', '', '내려치기는 움직임 센서 값을 흉내 내어 넣은 것이고, 실제 휴대폰을 친 것은 아닙니다.', '', ...tried.map(([what, ok]) => `- ${ok ? '됨' : '안 됨'}: ${what}`), ''].join('\n');
 writeFileSync(join(ROOT, 'raw', 'phone.json'), JSON.stringify({ layout, tried, screens: rows.length, common: rows.reduce((n, r) => n + Object.values(r.common).reduce((a, b) => a + b, 0), 0) }));                  // README에 적은 자리가 맞는지 tools/check-readme.ts 가 견준다

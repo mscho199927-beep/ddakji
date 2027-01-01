@@ -13,5 +13,5 @@ export default function MineLink() {
     window.addEventListener('ddakji', read);
     return () => window.removeEventListener('ddakji', read);
   }, []);
-  return <Link href="/saved/" className="mine">{many ? `내 딱지 ${many}장` : '내 딱지'}<Icon name="bookmark" size={20} /></Link>;
+  return <Link href="/saved/" className="mine">{many ? `내 딱지 ${many}장` : '내 딱지'}<Icon name="ticket" size={20} /></Link>;
 }

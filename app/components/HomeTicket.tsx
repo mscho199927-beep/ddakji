@@ -4,8 +4,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { LINE_NAME } from '@/lib/curb';
-import { DEFAULT_COND, ONE_MINUTE, ZONE_NAME, type Cond } from '@/lib/fines';
+import { DEFAULT_COND, ONE_MINUTE, type Cond } from '@/lib/fines';
 import { walkMin, type LngLat } from '@/lib/geo';
 import { lotName } from '@/lib/judge';
 import { leanOk } from '@/lib/lean';
@@ -17,6 +16,7 @@ import { sendTicket } from '@/lib/send';
 import type { Hoods } from '@/lib/site';
 import { loadAiStore, loadPath } from '@/lib/storeData';
 import { useAppoint } from '@/lib/useAppoint';
+import { askLine } from '@/lib/verdict';
 import { useAround } from '@/lib/useAround';
 import { condAt, dayText, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
 import BigTicket from './BigTicket';
@@ -77,6 +77,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
   }, [on, ready, fail, turn, cur.key]);
 
   // 딱지를 넘기면 차가 그 주차장으로 달려가고, 다시 넘기면 가게 앞으로 돌아온다. 넘긴 채로 시간을 바꿔 댈 곳이 달라지면 그리로 간다.
+  const tk = useRef<HTMLDivElement>(null);                                                // 지도 위에 얹은 딱지. 그 높이만큼 지도의 가운데를 위로 올린다
   const api = useRef<MapApi | null>(null), away = useRef(false), lotAt = back && alt ? alt.lot.p : null;
   useEffect(() => {
     if (!ready || fail) return;
@@ -102,7 +103,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
   const near = !!mine?.hood && !other && !guest, own = !!mine && !mine.hood && !other && !guest;
   const head: [string, string] = [
     own ? `${mine!.day ? `${dayText(mine!.day, today)} 가는` : '담아 둔'} ${cur.name},` : `AI가 추천한 ${cur.name},`,
-    v.tone === 'fine' ? `앞에 차 대면 딱지 ${v.won}만 원` : v.tone === 'maybe' ? '앞이 어린이 보호구역일 수 있어요' : v.tone === 'none' ? '앞에 금지 구역이 안 보여요' : v.tone === 'ask' ? '위치를 아직 찾지 못했어요' : '앞을 살펴보는 중이에요',
+    askLine(v),
   ];
   return (
     <section className="tdy" aria-label={own ? '내 약속의 딱지' : near ? '우리 동네의 오늘 딱지' : '오늘의 딱지'}>
@@ -110,10 +111,11 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
       <p className="tdy-sub">{near ? `${mine!.hood}의 오늘 딱지예요.` : '약속 전날 밤, 차 가져올 친구에게 떼어 보내는 주차 딱지예요.'}{mine && <> <button onClick={() => setOther(o => !o)}>{!other ? '다른 딱지 보기' : mine.hood ? '우리 동네 딱지 보기' : '내 약속 보기'}</button></>}</p>
       {cur.ai ? <Origin of={cur.ai} /> : <p className="tdy-src">AI 추천 목록에는 없는 가게예요.</p>}
 
+      <div className="tdy-stage">
       <div className={`map-wrap tdy-map${ready && !fail ? ' live' : ''}`}>
-        <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} sign={a.doorHit ? ZONE_NAME[a.doorHit.k] : a.doorLine ? LINE_NAME[a.doorLine] : ''} />
+        <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} />
         {on && !fail && center && !a.loading && (
-          <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={37} lift={innerWidth < 360 ? 12 : innerWidth < 430 ? 54 : 96} bare
+          <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={37} lift={(tk.current?.offsetHeight ?? 134) + 8} bare
             arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} onArrive={() => setHit(h => h + 1)} onReady={() => setReady(true)} onFail={() => setFail(true)} api={x => { api.current = x; }} />
         )}
         <div className="map-ui l"><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(when, today)}</button></div>
@@ -121,8 +123,8 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
         <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
         <div className="net net-fail" role="alert" hidden={!fail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>
       </div>
-
-      <BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} />
+      <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} /></div>
+      </div>
       <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : many > 0 ? <><Link href="/saved/">내 딱지 {many}장</Link> · 내일은 새 딱지가 붙어요</> : '넘기면 댈 곳이 나와요. 내일은 새 딱지가 붙어요'}</p>
       {data.ai && <p className="old" role="status" hidden={!old}>{SAY.stale(data.ai.week)}</p>}
 
