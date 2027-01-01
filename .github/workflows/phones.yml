@@ -1,19 +1,9 @@
 # 올린 사이트를 아이폰의 사파리(시뮬레이터)와 안드로이드의 크롬(에뮬레이터)으로 열어 찍고, 구글 Lighthouse의 휴대폰 기준으로 잰다. 결과는 Release phones 에 둔다.
+#   가지 lab 에 밀어 넣을 때의 말로 무엇을 잴지 정한다. 예: "phones iphone macos-15", "phones android", "phones lighthouse"
 name: phones
 on:
-  workflow_dispatch:
-    inputs:
-      only:
-        description: "한 가지만: iphone, android, lighthouse (비우면 모두)"
-        default: ""
-      mac:
-        description: "맥의 종류. 붐비면 macos-15, macos-26 으로 바꿔 본다"
-        default: "macos-latest"
   push:
-    branches: [main]
-    paths:
-      - "tools/phones/**"
-      - ".github/workflows/phones.yml"
+    branches: [lab]
 permissions:
   contents: write
 env:
@@ -24,13 +14,14 @@ defaults:
     shell: bash
 jobs:
   box:
+    if: startsWith(github.event.head_commit.message, 'phones')
     runs-on: ubuntu-latest
     steps:
       - run: gh release view phones -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create phones -R "$GITHUB_REPOSITORY" --title "phones" --notes "올린 사이트를 아이폰 사파리와 안드로이드 크롬에서 연 화면, Lighthouse로 잰 값"
   iphone:
     needs: box
-    if: ${{ !inputs.only || inputs.only == 'iphone' }}
-    runs-on: ${{ inputs.mac || 'macos-latest' }}
+    if: contains(github.event.head_commit.message, 'iphone')
+    runs-on: ${{ contains(github.event.head_commit.message, 'macos-15') && 'macos-15' || contains(github.event.head_commit.message, 'macos-26') && 'macos-26' || contains(github.event.head_commit.message, 'macos-latest') && 'macos-latest' || 'macos-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -40,7 +31,7 @@ jobs:
         run: ls -l out && gh release upload phones out/* --clobber
   android:
     needs: box
-    if: ${{ !inputs.only || inputs.only == 'android' }}
+    if: contains(github.event.head_commit.message, 'android')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -65,8 +56,8 @@ jobs:
         run: ls -l out && gh release upload phones out/* --clobber
   lighthouse:
     needs: box
-    if: ${{ !inputs.only || inputs.only == 'lighthouse' }}
-    runs-on: ${{ inputs.mac || 'macos-latest' }}          # 그래픽 장치가 있어 지도까지 그린 채로 잰다
+    if: contains(github.event.head_commit.message, 'lighthouse')
+    runs-on: ${{ contains(github.event.head_commit.message, 'macos-15') && 'macos-15' || contains(github.event.head_commit.message, 'macos-26') && 'macos-26' || contains(github.event.head_commit.message, 'macos-latest') && 'macos-latest' || 'ubuntu-latest' }}          # 그래픽 장치가 있어 지도까지 그린 채로 잰다
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

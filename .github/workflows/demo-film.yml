@@ -1,25 +1,10 @@
-# 시연 영상과 README에 쓸 화면을 찍어 Release demo 에 올린다. 올린 사이트를 휴대폰 폭으로 열어 한 프레임씩 담는다.
-#   local을 켜면 이 가지의 사이트를 여기서 지어 띄우고 찍는다. 실제 지도에서 어떻게 보이는지 올리기 전에 볼 때 쓴다.
+# 시연 영상과 README에 쓸 화면을 찍어 Release demo 에 올린다. 가지 lab 에 밀어 넣을 때의 말로 무엇을 찍을지 정한다.
+#   예: "film scenes=stills local=yes" 는 이 가지의 사이트를 여기서 지어 띄우고 멈춘 화면만 찍는다. local이 없으면 올린 사이트를 찍는다.
+#   예: "film scenes=shops local=yes stores=오구반점-seoul-jung" 은 고른 가게로 연 첫 화면을 찍는다.
 name: demo-film
 on:
-  workflow_dispatch:
-    inputs:
-      scenes:
-        description: "다시 찍을 장면 (쉼표로. 비우면 모두): stills,home,find,store,sent,list,shops"
-        default: ""
-      stores:
-        description: "shops로 찍을 가게의 열쇠 (쉼표로). 앞으로 첫 화면에 나올 가게들이 실제 지도에서 어떻게 보이는지 미리 본다"
-        default: ""
-      local:
-        description: "올리기 전의 판을 여기서 지어 찍는다"
-        type: boolean
-        default: false
   push:
-    branches: [main]
-    paths:
-      - "tools/demo/shoot.py"
-      - "tools/demo/clock.js"
-      - ".github/workflows/demo-film.yml"
+    branches: [lab]
 permissions:
   contents: write
 defaults:
@@ -27,6 +12,7 @@ defaults:
     shell: bash
 jobs:
   film:
+    if: startsWith(github.event.head_commit.message, 'film')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -36,13 +22,19 @@ jobs:
       SITE_URL: ${{ vars.SITE_URL || 'https://mscho199927-beep.github.io/ddakji' }}
     steps:
       - uses: actions/checkout@v7
+      - id: ask
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          for k in scenes local stores; do v=$(grep -oP "(?<=\b$k=)\S+" <<<"$(head -1 <<<"$MSG")" || true); echo "$k=$v" >> "$GITHUB_OUTPUT"; done
+          cat "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
-        if: inputs.local
+        if: steps.ask.outputs.local
         with:
           node-version: 22
           cache: npm
       - name: 올리기 전의 판 짓기
-        if: inputs.local
+        if: steps.ask.outputs.local
         run: |
           npm ci
           gh release download "data-$DATA_TAG" -p site.zip -p build.zip -D raw/dl
@@ -63,8 +55,8 @@ jobs:
           command -v ffmpeg || sudo apt-get install -y -q ffmpeg
       - name: 찍기
         env:
-          SCENES: ${{ inputs.scenes }}
-          STORES: ${{ inputs.stores }}
+          SCENES: ${{ steps.ask.outputs.scenes }}
+          STORES: ${{ steps.ask.outputs.stores }}
         run: |
           mkdir -p film
           [ -z "$SCENES" ] || gh release download demo -p marks.json -D film      # 몇 장면만 찍을 때는 나머지 장면의 때를 이어 쓴다
