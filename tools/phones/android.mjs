@@ -12,7 +12,7 @@ mkdirSync(OUT, { recursive: true });
 const adb = (...a) => execFileSync('adb', a, { maxBuffer: 64e6 }), sh = (...a) => { try { return adb('shell', ...a).toString().trim(); } catch (e) { return `! ${String(e.stderr || e).slice(0, 200)}`; } };
 const nap = ms => new Promise(ok => setTimeout(ok, ms)), say = (...a) => console.log(...a);
 // 맨 앞에 있는 창이 크롬일 때만 찍는다. 에뮬레이터의 바탕 화면 앱이 느려져 뜨는 "응답 없음" 창 따위가 가리면 그 앱을 끄고 다시 본다
-const front = () => sh('dumpsys window | grep -m1 mCurrentFocus').replace(/^.*? u\d+ |\}.*$/g, '');
+const front = () => sh('dumpsys window | grep mCurrentFocus').split('\n')[0].replace(/^.*? u\d+ |\}.*$/g, '');
 const shot = async name => {
   for (let i = 0; i < 8 && !front().startsWith(CHROME); i++) { const top = front(); say('  가린 창', top); const app = top.match(/Not Responding: (\S+)/)?.[1]; if (app) sh('am', 'force-stop', app); await nap(2500); }
   const top = front(); writeFileSync(join(OUT, `android-${name}.png`), adb('exec-out', 'screencap', '-p')); say(`  찍음 ${name}`, top); return top;
@@ -23,12 +23,13 @@ say('-', sh('getprop', 'ro.product.model'), '안드로이드', sh('getprop', 'ro
 sh('settings', 'put', 'system', 'screen_off_timeout', '1800000'); sh('settings', 'put', 'global', 'hide_error_dialogs', '1');
 sh('pm', 'grant', CHROME, 'android.permission.POST_NOTIFICATIONS'); say('  한국어로', sh('cmd', 'locale', 'set-app-locales', CHROME, '--locales', 'ko-KR') || '됨');      // 알림과 번역을 묻는 창이 화면을 가리지 않게
 sh('am', 'set-debug-app', '--persistent', CHROME); sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run --disable-features=Translate,TranslateUI --lang=ko-KR' > /data/local/tmp/chrome-command-line");
-sh('am', 'start', '-a', 'android.intent.action.VIEW', '-d', `${SITE}/`, CHROME);
-await nap(60000); const open = await shot('open');
+const visit = () => sh('am', 'start', '-a', 'android.intent.action.VIEW', '-d', `${SITE}/`, CHROME);
+visit(); await nap(30000);
 
-// 크롬의 개발자 도구로 화면 안을 재고 누른다
+// 크롬의 개발자 도구로 화면 안을 재고 누른다. 처음 켜진 크롬이 주소를 놓치고 새 탭만 열 때가 있어, 사이트가 열릴 때까지 다시 연다
 adb('forward', 'tcp:9222', 'localabstract:chrome_devtools_remote');
-let tabs = []; for (let i = 0; i < 20 && !tabs.length; i++) { try { tabs = (await (await fetch('http://127.0.0.1:9222/json')).json()).filter(t => t.type === 'page' && t.url.startsWith('http')); } catch { /* 아직 */ } if (!tabs.length) await nap(1500); }
+let tabs = []; for (let i = 0; i < 40 && !tabs.length; i++) { try { tabs = (await (await fetch('http://127.0.0.1:9222/json')).json()).filter(t => t.type === 'page' && t.url.startsWith(SITE)); } catch { /* 아직 */ } if (!tabs.length) { if (i % 8 === 7) visit(); await nap(3000); } }
+await nap(30000); const open = await shot('open');
 say('- 열린 탭', JSON.stringify(tabs.map(t => t.url)));
 const ws = new WebSocket(tabs[0].webSocketDebuggerUrl), wait = new Map(); let n = 0;
 await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
