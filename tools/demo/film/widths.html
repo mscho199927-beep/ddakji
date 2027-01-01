@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko">
+<!-- README의 그림: 폭 320, 390, 430, 768px에서 연 첫 화면. 모두 올린 사이트를 찍은 것이고 같은 비율로 줄였다. -->
+<meta charset="utf-8">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { width: 1600px; height: 760px; padding-bottom: 36px; background: #f3f4f6; display: flex; align-items: flex-end; justify-content: center; gap: 34px; font: 700 19px 'Pretendard Variable', Pretendard, sans-serif; color: #4a4e57; }
+figure { text-align: center; }
+img { display: block; margin-top: 14px; border: 5px solid #0e0e10; border-radius: 26px; }
+</style>
+<body><figure>320px<img src="/frames/still-w320.png" width="237"></figure><figure>390px<img src="/frames/still-home.png" width="289"></figure><figure>430px<img src="/frames/still-w430.png" width="318"></figure><figure>768px<img src="/frames/still-w768.png" width="568"></figure>
+<script>Promise.all([...document.images].map(i => i.decode())).then(() => { window.ready = true; });</script>
+</body>
+</html>

@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="ko">
-<!-- README의 화면 그림. 네 장 모두 올린 사이트를 찍은 것이다. -->
+<!-- README의 화면 그림. 다섯 장 모두 올린 사이트를 찍은 것이다: 첫 화면, 넘긴 딱지, 받은 딱지, 일어선 골목, 내 딱지. -->
 <meta charset="utf-8">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { width: 1600px; height: 900px; background: #f3f4f6; display: flex; align-items: center; justify-content: center; gap: 34px; }
+body { width: 1960px; height: 860px; background: #f3f4f6; display: flex; align-items: center; justify-content: center; gap: 30px; }
 i { display: block; width: 350px; height: 757px; border-radius: 40px; border: 7px solid #0e0e10; overflow: hidden; background: #fff; box-shadow: 0 20px 50px rgba(14, 14, 16, 0.13); }
 img { display: block; width: 336px; }
 </style>
-<body><i><img src="/frames/still-home.png"></i><i><img src="/frames/still-fly.png"></i><i><img src="/frames/still-sent.png"></i><i><img src="/frames/still-tilt.png"></i>
+<body><i><img src="/frames/still-home.png"></i><i><img src="/frames/still-turn.png"></i><i><img src="/frames/still-sent.png"></i><i><img src="/frames/still-tilt.png"></i><i><img src="/frames/still-mine.png"></i>
 <script>Promise.all([...document.images].map(i => i.decode())).then(() => { window.ready = true; });</script>
 </body>
 </html>

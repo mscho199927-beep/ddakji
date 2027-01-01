@@ -107,9 +107,20 @@ def list_(b):                                              # 첫 화면 아래: 
     s = Shot(b, 'list'); s.open('/' + Q, "!!document.querySelector('.tk-in[data-hit]')", 1.0); s.js(f"window.scrollTo(0, {TOP('.wk', 96)})"); s.wait(None, 0.4); s.box(s.pg.locator('.wk a[href*="genrank.com"]').first, '원본'); s.roll(2.6)
     s.mark('찾은 것'); s.js(f"window.__film.scroll({TOP('.find', 110)}, 1100)"); s.roll(3.6); s.end()
 
-def stills(b):                                             # README에 쓸 멈춘 첫 화면. 나머지 세 장은 위의 장면을 찍다가 남긴다
-    ctx = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=2, has_touch=True, is_mobile=True, locale='ko-KR', timezone_id='Asia/Seoul'); pg = ctx.new_page(); pg.goto(SITE + '/' + Q, wait_until='load')
-    pg.wait_for_selector('.tk-in[data-hit]', timeout=60000, state='attached'); pg.wait_for_timeout(7000); pg.screenshot(path=os.path.join(out, 'still-home.png')); ctx.close()
+def stills(b):                                             # README에 쓸 멈춘 화면. 첫 화면, 넘긴 딱지, 모은 딱지와 여러 폭의 첫 화면. 나머지는 위의 장면을 찍다가 남긴다
+    def still(w, h, name, more=None):
+        ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=w < 700, is_mobile=w < 700, locale='ko-KR', timezone_id='Asia/Seoul'); pg = ctx.new_page(); pg.goto(SITE + '/' + Q, wait_until='load')
+        pg.wait_for_selector('.tk-in[data-hit]', timeout=60000, state='attached'); pg.wait_for_timeout(7000); pg.screenshot(path=os.path.join(out, f'still-{name}.png'))
+        if more: more(pg)
+        ctx.close()
+    def after(pg):                                         # 넘기면 차가 주차장에 서기를 기다렸다가 찍고, 다른 두 가게의 딱지도 넘긴 뒤 [내 딱지]를 찍는다
+        turn = lambda: pg.locator('.tk-front .tk-turn').click()
+        turn(); pg.wait_for_function(LOT, timeout=60000); pg.wait_for_timeout(2500); pg.screenshot(path=os.path.join(out, 'still-turn.png'))
+        for e in ('오구반점-seoul-jung', '임병주-산동칼국수-seoul-seocho'):
+            pg.goto(f'{SITE}/?e={quote(e)}', wait_until='load'); pg.wait_for_function(f"document.querySelector('.tdy-h')?.innerText.includes('{e.split('-')[0]}')", timeout=30000); pg.wait_for_timeout(1500); turn(); pg.wait_for_timeout(1200)
+        pg.goto(SITE + '/saved/', wait_until='load'); pg.wait_for_timeout(1500); pg.screenshot(path=os.path.join(out, 'still-mine.png'))
+    still(W, H, 'home', after)
+    for w, h in ((320, 760), (430, 844), (768, 844)): still(w, h, f'w{w}')
 
 with sync_playwright() as p:
     b = p.chromium.launch(env={**os.environ, 'LANGUAGE': 'ko_KR', 'LANG': 'ko_KR.UTF-8'}, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars'])
