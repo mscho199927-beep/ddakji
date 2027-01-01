@@ -10,7 +10,7 @@
 
 [사이트 열기][site] · [친구가 받는 딱지][sent] · [시연 영상][film]
 
-![휴대폰 다섯 화면. ① 흰 바탕에 굵은 제목 “AI가 추천한 ○○ 앞에 차 대면 딱지 최대 8만 원”, 지도의 빨간 원 안에 선 파란 차, 지도에 얹힌 노란 딱지, 검은 보내기 단추 하나 ② 넘긴 딱지는 통째로 초록, 걷는 길만 굵은 초록 선 ③ “친구가 딱지를 보냈어요” 아래 노란 딱지 한 장 ④ 골목이 일어서고 차 둘레의 건물은 낮게 눌린 지도 ⑤ 덜 내는 돈의 합이 가장 크게 맨 위에, 그 아래 초록 딱지들](docs/phones.png)
+![휴대폰 다섯 화면. ① 흰 바탕에 굵은 제목 “AI가 추천한 ○○ 앞에 내일 차 대면 딱지 최대 8만 원”, 지도의 빨간 원 안에 선 파란 차, 지도에 얹힌 노란 딱지, 검은 보내기 단추 하나 ② 넘긴 딱지는 통째로 초록, 걷는 길만 굵은 초록 선 ③ “친구가 오구반점 앞 딱지를 보냈어요” 아래 노란 딱지 한 장 ④ 골목이 일어서고 차 둘레의 건물은 낮게 눌린 지도 ⑤ 덜 내는 돈의 합이 가장 크게 맨 위에, 그 아래 넘긴 초록 딱지](docs/phones.png)
 
 ## 사람마다, 고르는 대로 다른 딱지
 
@@ -21,13 +21,7 @@
 | 경남 양산 [공린미방][c] 낮 12시 / 저녁 9시 | 12만 원 / 4만 원 | 어린이 보호구역 근처 |
 | 충남 아산 [목화반점][d] | 없음 | 30m 안에 금지 구역이 안 보임 |
 
-전국 가게 272만 곳을 이름으로 찾아 끊습니다. 가는 시간, 차 종류, 차 댈 자리를 바꿔도 값이 달라집니다. 약속에 담으면 첫 화면이 내 약속의 딱지로, 동네를 고르면 우리 동네의 딱지로 바뀝니다. [`lib/fines.ts`](lib/fines.ts):
-
-```ts
-const BASE: Record<ZoneKind, number> = { bus: 4, cross: 4, hydrant: 8, school: 12 }; // 승용차, 8~20시, 2시간 안
-let v = kind === 'school' && c.time === 'night' ? 4 : BASE[kind]; // 어린이 보호구역 가중은 8~20시에만
-if (c.vehicle === 'van') v += 1;
-```
+전국 가게 272만 곳을 이름으로 찾아 끊습니다. 가는 시간, 차 종류, 차 댈 자리를 바꿔도 값이 달라집니다([`lib/fines.ts`](lib/fines.ts)). 약속에 담으면 첫 화면이 내 약속의 딱지로, 동네를 고르면 우리 동네의 딱지로 바뀝니다.
 
 [친구에게 딱지 보내기]를 누르면 대화창에 노란 딱지 그림이 먼저 뜨고, 친구는 가입 없이 앞면부터 받습니다. 넘기면 제대로 댔을 때의 값과 [여기로 길찾기]가 나옵니다. [약속에 담기]는 전날 저녁 8시에 캘린더로 알려 줍니다. 약속이 없는 날에도 새 딱지가 날마다 붙습니다.
 
@@ -35,7 +29,7 @@ if (c.vehicle === 'van') v += 1;
 
 전날 밤 한 손에 쥔 휴대폰에서 값부터 읽히게 정했습니다. 모양은 진짜 주차 딱지에서 가져왔습니다. 노란 종이 한 장이고, 떼는 줄의 양 끝은 반달로 뚫려 지도가 비치고, 넘기면 통째로 초록이 됩니다. 목록은 카드가 아니라 선으로 나눈 줄입니다.
 
-배포할 때마다 [`tools/phone-check.mjs`](tools/phone-check.mjs)가 화면 일곱 개를 휴대폰 화면으로 열어 잽니다. 하나라도 어긋나면 배포가 멈춥니다([폭마다 잰 값](docs/phone.md)).
+배포할 때마다 화면 일곱 개를 브라우저로 열어 잽니다. 하나라도 어긋나면 배포가 멈춥니다([폭마다 잰 값](docs/phone.md)).
 
 | 무엇 | 정한 것 | 잰 값 |
 |---|---|---|
@@ -45,15 +39,22 @@ if (c.vehicle === 'van') v += 1;
 | 글꼴 | Pretendard 여섯 크기, 42px는 돈에만 | 그려진 글자 42 27 20 16 14 12px뿐 |
 | 여백 | 4의 배수, 화면 옆 20px(360px 휴대폰은 16px) | 215곳 모두 4의 배수 |
 | 누르는 칸 | 44px 이상, 검은 단추는 56px로 화면에 하나 | 가장 낮은 것 44px |
-| 대비 | 4.5:1 이상 | 가장 낮은 글자 5:1 |
-| 움직임 | 누르면 바로 눌리고, 딱지는 종이처럼 넘어감 | 눌림 0.07초, 넘김 0.52초 |
-| 흔한 모양 | 쓰지 않음 | 그러데이션 0, 이모지 0, 유리 효과 0, 한쪽 색 띠 0, 카드 격자 0 |
+| 폭, 대비 | 여섯 폭(320~1280px)에서 넘치지 않고, 글자 대비 4.5:1 이상 | 넘침 0, 가장 낮은 글자 5:1 |
 
-[`app/globals.css`](app/globals.css):
+흔한 AI 디자인의 모양은 화면의 요소를 모두 훑어 셉니다. [`tools/phone-check.mjs`](tools/phone-check.mjs):
+
+```js
+if (/gradient/.test(s.backgroundImage)) common['그러데이션']++;
+// 마지막 결과: 그러데이션 0 · 이모지 0 · 유리 효과 0 · 한쪽 색 띠 0 · 카드 격자 0
+```
+
+첫 HTML의 `<style>`에도 그대로 들어 있는 [`app/globals.css`](app/globals.css):
 
 ```css
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; } /* 글씨, 딱지, 넘긴 딱지, 금지 구역, 주차장, 차 */
 :root { --pad: 20px; --title: 27px; --tall: 236px; --rest: 484px; --stub: 112px; } /* 화면 옆, 제목, 지도, 지도 말고 검은 단추까지, 떼는 조각 */
+@media (max-width: 374px) { :root { --pad: 16px; --stub: 100px; } } /* 360px 휴대폰 */
+@media (min-width: 430px) { :root { --title: 30px; --tall: 280px; --rest: 500px; --stub: 120px; } } /* 큰 휴대폰 */
 .btn { height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; } /* 보내기. 검은 단추는 화면에 하나 */
 .tk-stub b { font-size: 42px; font-weight: 800; line-height: 1; } /* 딱지 값 */
 ```
@@ -62,11 +63,36 @@ if (c.vehicle === 'van') v += 1;
 
 ## 쓴 GenRank.com API와 실행
 
-[`tools/fetch-genrank.ts`](tools/fetch-genrank.ts)가 새벽마다 `GET /api/v2/runs`로 새 측정 주를 확인하고, 새 주면 `GET /api/v2/regions`와 `GET /api/v2/questions/results`로 질문 339개의 답을 받아 `data/genrank/{주}/`에 저장합니다. 추천한 가게, 추천 횟수, 아래의 수가 모두 이 답에서 나옵니다. 키는 환경변수 `GENRANK_API_KEY`에서만 읽습니다.
+[`tools/fetch-genrank.ts`](tools/fetch-genrank.ts)가 새벽마다 `GET /api/v2/runs`로 새 측정 주를 확인하고, 새 주면 `GET /api/v2/regions`와 `GET /api/v2/questions/results`로 질문 339개의 답을 받아 `data/genrank/{주}/`에 저장합니다. 어느 가게 앞 딱지인지, 추천 횟수, AI가 한 말이 모두 이 응답이고, 공공데이터는 그 가게 앞의 금지 구역을 더합니다. 키는 환경변수 `GENRANK_API_KEY`에서만 읽습니다.
 
 ```bash
 npm install && npm run data   # 공공 자료 묶음 받기
-npm run weekly && npm start   # 저장된 답으로 굽고 짓고 열기(키 없이) http://localhost:4173
+npm run weekly && npm start   # 저장된 답으로 열기(키 없이) http://localhost:4173
+```
+
+## 쪽마다 다른 제목, 설명, 공유 그림
+
+가게 4,000쪽, 질문 339쪽, 지역 75쪽이 저마다 주소를 가진 HTML이고, 제목, 설명, 공유 그림을 그 쪽의 자료로 짓습니다. 하나라도 빠지면 배포가 멈춥니다. noindex가 없고 `/robots.txt`는 `Allow: /`입니다. [`app/e/[slug]/page.tsx`](app/e/%5Bslug%5D/page.tsx):
+
+```tsx
+const title = `${s.name} 앞에 차를 세우면: ${headOf(s)}`;
+return share(title, description, `/e/${encodeURIComponent(s.slug)}/`, ogStore(s), title); // 제목, 설명, 주소, 공유 그림
+```
+
+[`app/q/[slug]/page.tsx`](app/q/%5Bslug%5D/page.tsx):
+
+```tsx
+const title = `“${q.text}”에 AI가 추천한 가게 ${q.stores.length}곳, 그 앞에 차를 대도 될까`;
+```
+
+나온 제목: [오구반점 앞에 차를 세우면: 과태료 8만 원 구역][a] · [“서초 맛집 추천해 줘”에 AI가 추천한 가게 50곳, 그 앞에 차를 대도 될까][q]
+
+## 수 옆의 GenRank.com 링크
+
+추천 수마다 그 가게와 질문의 GenRank.com 쪽으로 가는 링크와 측정일이 붙습니다(첫 화면에 32개). 링크가 빠진 쪽이 있으면 배포가 멈춥니다([`tools/check-site.ts`](tools/check-site.ts)). 첫 HTML의 한 줄:
+
+```html
+<a href="https://www.genrank.com/ko-kr/e/도도일식-gimhae">GenRank.com: AI 6곳 22번 추천</a> · <a href="https://www.genrank.com/ko-kr/q/places-dining-japanese--gimhae">질문</a> · <time datetime="2026-12-27">12/27</time> 측정
 ```
 
 ## 안 될 때 나오는 말
@@ -76,28 +102,6 @@ npm run weekly && npm start   # 저장된 답으로 굽고 짓고 열기(키 없
 ```ts
 export const SLOW_MS = 3000, STOP_MS = 15000;
 const a = setTimeout(onSlow, slow), b = setTimeout(() => { clearTimeout(a); no(new Error('timeout')); }, stop);
-```
-
-## 쪽마다 다른 제목, 설명, 공유 그림
-
-가게 4,000쪽, 질문 339쪽, 지역 75쪽을 빌드할 때 HTML로 만듭니다. 제목, 설명, 공유 그림이 빠진 쪽이 하나라도 있으면 배포가 멈춥니다([`tools/check-site.ts`](tools/check-site.ts)). noindex가 없고 `/robots.txt`는 `Allow: /`입니다. [`app/e/[slug]/page.tsx`](app/e/%5Bslug%5D/page.tsx):
-
-```tsx
-const title = `${s.name} 앞에 차를 세우면: ${headOf(s)}`;
-return share(title, description, `/e/${encodeURIComponent(s.slug)}/`, ogStore(s), title); // 제목, 설명, 주소, 공유 그림
-```
-
-| 주소 | `<title>` | `description` | `og:image` |
-|---|---|---|---|
-| [`/e/오구반점-seoul-jung/`][a] | 오구반점 앞에 차를 세우면: 과태료 8만 원 구역 | 서울 중구 을지로동 오구반점(중식). … | `/og/e-오구반점-seoul-jung.png` |
-| [`/q/places-dining--seoul-seocho/`][q] | “서초 맛집 추천해 줘”에 AI가 추천한 가게 50곳, 그 앞에 차를 대도 될까 | AI 6곳이 “서초 맛집 추천해 줘”라는 … | `/og/q-places-dining--seoul-seocho.png` |
-
-## 수 옆의 GenRank.com 링크
-
-추천 수마다 그 가게와 질문의 GenRank.com 쪽으로 가는 링크와 측정일이 붙습니다(첫 화면에 32개). 받은 딱지, 내 딱지, 목록도 같고, 링크가 빠진 쪽이 있어도 배포가 멈춥니다. 첫 HTML의 한 줄:
-
-```html
-<a href="https://www.genrank.com/ko-kr/e/도도일식-gimhae">GenRank.com: AI 6곳 22번 추천</a> · <a href="https://www.genrank.com/ko-kr/q/places-dining-japanese--gimhae">질문</a> · <time datetime="2026-12-27">12/27</time> 측정
 ```
 
 ## 자료에서 찾은 것

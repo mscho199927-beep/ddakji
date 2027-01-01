@@ -118,7 +118,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
 
       <div className="tdy-stage">
       <div className={`map-wrap tdy-map${live ? ' live' : ''}`}>
-        {drawn ? <FirstMap s={drawn} name={cur.name} won={v.won} why={v.title} onPark={() => { setParked(true); setHit(h => h + 1); }} /> : <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} />}
+        {drawn ? <FirstMap s={drawn} name={cur.name} won={v.won} why={v.title} back={back} onPark={() => { setParked(true); setHit(h => h + 1); }} /> : <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} />}
         {on && !fail && center && !a.loading && (
           <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={HOME} lift={(tk.current?.offsetHeight ?? 134) + 8} bare
             arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} stand={drawn?.stand} onArrive={() => (drawn ? setPlaced(true) : setHit(h => h + 1))} onReady={() => setReady(true)} onFail={() => setFail(true)} api={x => { api.current = x; }} />
