@@ -37,8 +37,12 @@ def keep(*a, times=8):                                     # 막 켠 시뮬레�
 time.sleep(40); keep('xcrun', 'simctl', 'launch', udid, 'com.apple.mobilesafari'); time.sleep(15)
 keep('xcrun', 'simctl', 'openurl', udid, SITE + '/'); time.sleep(45)
 sh('xcrun', 'simctl', 'terminate', udid, 'com.apple.mobilesafari', check=False); time.sleep(5)              # 처음 켠 사파리는 안내 말풍선을 띄운다. 껐다 켜면 나오지 않는다
-keep('xcrun', 'simctl', 'openurl', udid, SITE + '/'); time.sleep(45); shot('open')
-keep('xcrun', 'simctl', 'openurl', udid, SITE + '/e/' + quote('오구반점-seoul-jung') + '/?sent=1'); time.sleep(40); shot('opensent')
+def paint(path, name):                                     # 그래픽 장치가 없는 맥의 시뮬레이터는 화면 조각을 검게 남길 때가 있다. 어둡게 했다가 밝게 바꿔 다시 그리게 하며 세 번 찍는다
+    for i in range(3):
+        keep('xcrun', 'simctl', 'openurl', udid, SITE + path); time.sleep(40 if i == 0 else 25); shot(name if i == 0 else f'{name}-{i}')
+        for look in ('dark', 'light'): sh('xcrun', 'simctl', 'ui', udid, 'appearance', look, check=False); time.sleep(3)
+        time.sleep(4); shot(f'{name}-{i}r')
+paint('/', 'open'); paint('/e/' + quote('오구반점-seoul-jung') + '/?sent=1', 'opensent')
 
 # 2. 눌러 보고 재기
 sh('sudo', 'safaridriver', '--enable', check=False)
