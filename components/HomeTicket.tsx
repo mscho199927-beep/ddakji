@@ -19,7 +19,7 @@ import { loadAiStore, loadPath } from '@/lib/storeData';
 import { useAppoint } from '@/lib/useAppoint';
 import { askLines, lotLines } from '@/lib/verdict';
 import { useAround } from '@/lib/useAround';
-import { condAt, dayText, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
+import { condAt, dayText, dayWord, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
 import BigTicket, { HitHint, type Slap } from './BigTicket';
 import FirstMap, { type Drawn } from './FirstMap';
 import type { MapApi } from './DoorMap';
@@ -109,7 +109,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
   };
 
   const near = !!mine?.hood && !other && !guest, own = !!mine && !mine.hood && !other && !guest;
-  const head = (back && lotLines(alt, v)) || askLines(own ? `${mine!.day ? `${dayText(mine!.day, today)} 가는` : '담아 둔'} ${cur.name}` : `AI가 추천한 ${cur.name}`, v);      // 딱지를 넘기면 제목도 댈 곳의 값으로 바뀐다
+  const head = (back && lotLines(alt, v)) || askLines(own ? `${mine!.day ? `${dayText(mine!.day, today)} 가는` : '담아 둔'} ${cur.name}` : `AI가 추천한 ${cur.name}`, v, own && mine!.day ? '' : dayWord(when.day, today));      // 딱지를 넘기면 제목도 댈 곳의 값으로 바뀐다
   return (
     <section className="tdy" aria-label={own ? '내 약속의 딱지' : near ? '우리 동네의 오늘 딱지' : '오늘의 딱지'}>
       <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>

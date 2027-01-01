@@ -17,7 +17,7 @@ const r1 = (v: number) => String(Math.round(v * 10) / 10), turn = (d: number) =>
 export type Around = { center: LngLat; name: string; slug: string; zones: Zone[]; lots: Lot[]; lines: CurbLine[]; hit: { k: ZoneKind; p: LngLat } | null; layers: Record<'transportation' | 'building' | 'park' | 'water', Piece[]> };
 
 // 길가에 차를 세울 자리: 가장 가까운 길에서 q가 있는 쪽 길가 (DoorMap의 spot과 같은 셈)
-function curbSpot(roads: Road[], q: XY) {
+export function curbSpot(roads: Road[], q: XY) {
   const n = nearestOnRoads(roads, q); if (!n) return null;
   const road = roads[n.road]!, a = road.pts[n.seg - 1]!, b = road.pts[n.seg]!, len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len, nx = -uy, ny = ux;
   let f = (q[0] - n.p[0]) * nx + (q[1] - n.p[1]) * ny; if (Math.abs(f) < 0.7) f = -(n.p[0] * nx + n.p[1] * ny);

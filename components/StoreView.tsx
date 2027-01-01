@@ -21,7 +21,7 @@ import { LEAF_NAME, type Cand, type Cover } from '@/lib/types';
 import { useAppoint } from '@/lib/useAppoint';
 import { askLines, lotLines, sentLines } from '@/lib/verdict';
 import { KIND_ORDER, useAround } from '@/lib/useAround';
-import { condAt, firstWhen, formatWhen, hoursText, lotFor, remind, whenText } from '@/lib/when';
+import { condAt, dayWord, firstWhen, formatWhen, hoursText, lotFor, remind, whenText } from '@/lib/when';
 import { Back } from './Back';
 import BigTicket, { HitHint, feeText, type Slap } from './BigTicket';
 import type { CarInfo, MapApi } from './DoorMap';
@@ -141,7 +141,7 @@ export default function StoreView({ data }: { data: StoreData }) {
   const modelName = (id: string) => data.ai?.models.find(m => m.id === id)?.name ?? id;
   const posText = pin ? '내가 찍은 문 자리 기준이에요' : data.how === 'door' ? '문 위치를 확인한 가게예요' : data.how === 'addr' ? 'AI가 알려 준 주소의 건물 기준이에요' : data.how === 'pick' ? '지도에서 고른 자리 기준이에요' : center ? `건물 기준이에요 · 상가정보 ${yymm(data.shopsAsOf)}` : '';
   const flip = (s: Sec) => () => setOpen(o => (o === s ? null : s));
-  const head = (back && lotLines(alt, v)) || (sent ? sentLines(data.name) : askLines(data.name, v));                     // 딱지를 넘기면 제목도 댈 곳의 값으로 바뀐다
+  const head = (back && lotLines(alt, v)) || (sent ? sentLines(data.name) : askLines(data.name, v, dayWord(at.day, today)));                     // 딱지를 넘기면 제목도 댈 곳의 값으로 바뀐다
 
   return (
     <main className="page page-store">

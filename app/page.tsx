@@ -7,7 +7,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import HomeTicket from '@/components/HomeTicket';
 import MineLink from '@/components/MineLink';
-import { Icon, Ld, Logo, NewTab, Notice, Row, SourceLine, SumSource, Ticket } from '@/components/ui';
+import { Icon, Ld, Logo, NewTab, Notice, Row, SourceLine, SumSource, Tens, Ticket } from '@/components/ui';
 import { scene, site } from '@/lib/data';
 import { absolute, genrankEntity, genrankQuestion, rPath } from '@/lib/links';
 import { SAY } from '@/lib/load';
@@ -19,7 +19,7 @@ import { addDays } from '@/lib/when';
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 const n = (x: number) => x.toLocaleString();
-const tens = (part: number) => ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][Math.max(0, Math.round(part * 10) - 1)];            // 0.73 -> 열 곳 중 "일곱" 곳
+const COUNT = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];      // 열 곳 중 "일곱" 곳
 // 휴대폰에서 먼저 보이는 색, 글꼴, 여백, 폭마다 바뀌는 배치. 첫 화면은 꾸밈 파일을 기다리지 않도록 HTML 맨 앞(head)에 넣는다.
 const css = () => readFileSync(join(process.cwd(), 'app', 'globals.css'), 'utf8');
 // 숫자 옆의 원본 링크: 그 가게와 그 질문의 GenRank.com 페이지, 그리고 측정 날짜
@@ -39,7 +39,7 @@ const WeekRow = ({ s, week }: { s: FrontRow; week: string }) => (
 
 export default function Home() {
   const d = site(), f = d.facts, t = d.front, one = d.stores[t.slug], { svg, ...drawn } = scene(t.slug) ?? { svg: '' };          // svg: 오늘의 가게 둘레를 진짜 길로 그려 둔 그림
-  const bar = (x: number) => ({ width: `${Math.max(x ? 1.5 : 0, (x / f.answers) * 100).toFixed(1)}%` });
+  const ten = Math.max(1, Math.round((f.seoul.near / f.seoul.placed) * 10));                // 서울의 추천 가게 열 곳 가운데 앞이 딱지 자리인 곳
   const bill = f.bill, last = d.weekFacts[d.weeks.filter(w => w < d.week).at(-1) ?? '']?.bill;
   const gap = bill && last ? bill.most - last.most : 0;                                    // 지난주와의 차이. 지난주 자료가 있을 때만 적는다
   return (<>
@@ -68,13 +68,9 @@ export default function Home() {
       </section>
 
       <section className="find">
-        <h2 className="h-sec">서울에서 AI가 추천한 가게<br />열 곳 중 {tens(f.seoul.near / f.seoul.placed)} 곳 앞은 딱지 자리예요</h2>
+        <h2 className="h-sec">서울에서 AI가 추천한 가게<br />열 곳 중 {COUNT[ten - 1]} 곳 앞은 딱지 자리예요</h2>
+        <Tens on={ten} />
         <p className="sub">{n(f.seoul.placed)}곳 중 {n(f.seoul.near)}곳은 건물 30m 안에 1분만 세워도 신고되는 자리가 있어요. 그런데 AI는 추천하며 주차를 {n(f.park)}번 말했지만 과태료는 {f.ban ? `${f.ban}번뿐이었어요` : '한 번도 말하지 않았어요'}.</p>
-        <ul className="find-bars">
-          <li><span>맛집·카페를 물어 받은 답</span><b>{n(f.answers)}편</b><i style={bar(f.answers)} /></li>
-          <li><span>그중 주차를 말한 답</span><b>{n(f.park)}편</b><i style={bar(f.park)} /></li>
-          <li className="zero"><span>그중 주정차 금지나 과태료를 말한 답</span><b>{n(f.ban)}편</b><i style={bar(f.ban)} /></li>
-        </ul>
         <SumSource week={d.week} />
         <details className="fold said">
           <summary className="fold-head"><span><b>‘주차돼요’라던 가게 앞의 딱지</b><small>그 말만 믿고 가게 앞에 대면</small></span><Icon name="down" size={20} /></summary>

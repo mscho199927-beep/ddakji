@@ -7,8 +7,8 @@ import { replyText, ticketText } from '@/lib/send';
 import type { StorePage } from '@/lib/site';
 import { verdict } from '@/lib/verdict';
 import { searchAreas } from '@/lib/search';
-import { pickFront, pickHoods } from '../tools/front';
-import { bandGap } from '../tools/road-check';
+import { frontPool, pickFront, pickHoods } from '../tools/front';
+import { bandGap, standOf } from '../tools/road-check';
 
 const facts = { known: true, wait: false, pos: 'building' as const, hit: null, line: 0 as const, missing: [], cond: DEFAULT_COND };
 const hit = (k: 'hydrant' | 'bus' | 'school') => ({ k, gap: 5, p: [127, 37.5] as [number, number] });
@@ -76,11 +76,12 @@ describe('첫 화면에 먼저 나오는 가게', () => {
     expect(pickFront([page(1, lots('09:00~18:00'))], '2027-01-05', {}).hour).toBe(12);
     expect(pickFront([page(1, lots('00:00~06:00')), page(2)], '2027-01-05', {}).slug).toBe('s2');
   });
-  it('차가 설 자리가 없던 가게는 건너뛰고 그날 순서의 다음 가게로 간다', () => {
-    const a = pickFront(all, '2027-01-05', {}), b = pickFront(all, '2027-01-05', {}, new Set([a.slug]));
-    expect(b.slug).toBe(pickFront(all, '2027-01-06', {}).slug);
-    expect(pickFront(all, '2027-01-05', {}, new Set(all.map(s => s.slug))).slug).toBe(a.slug);
+  it('차가 설 자리가 있는 가게만 추려 주면 그 차례로 돌고, 이틀 잇달아 같은 가게가 나오지 않는다', () => {
+    const good = frontPool(all, '2027-01-05', {}).filter((_, i) => i % 3 !== 1), days = ['2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08'].map(d => pickFront(all, d, {}, good).slug);
+    expect(new Set(days).size).toBe(4);
+    expect(days.every(s => good.some(g => g.slug === s))).toBe(true);
   });
+  it('제목 첫 줄에 이름이 안 들어가는 가게는 첫 화면에 세우지 않는다', () => { expect(pickFront([page(1, { name: '이름이 아주 긴 가게 본점' }), page(2)], '2027-01-05', {}).slug).toBe('s2'); });
   it('구역이 건물에서 먼 가게는 앞이라고 하지 않는다', () => { expect(pickFront([page(1, { door: { amount: 8, kind: 'hydrant', gap: 25 } }), page(2)], '2027-01-05', {}).slug).toBe('s2'); });
 });
 
@@ -106,6 +107,12 @@ describe('차가 설 자리', () => {
   const road = (y: number) => [{ pts: [[-120, y], [120, y]] as [number, number][], cls: 'minor' }];
   it('시설 쪽 길가까지의 거리를 잰다', () => { expect(bandGap(road(12), o, { k: 'hydrant', p: at(0, 9) })).toBeGreaterThan(5); expect(bandGap(road(12), o, { k: 'hydrant', p: at(0, 9) })).toBeLessThan(12); });
   it('길가에 닿지 않는 시설에는 설 자리가 없다', () => { expect(bandGap(road(60), o, { k: 'hydrant', p: at(0, 9) })).toBe(Infinity); });
+  it('차가 시설의 둘레 안에 서야 첫 화면에 세운다', () => {
+    const near = standOf(road(12), [], o, { k: 'hydrant', p: at(0, 9) }), far = standOf(road(24), [], o, { k: 'hydrant', p: at(0, 9) }), house: [number, number][] = [[-9, 0], [9, 0], [9, 14], [-9, 14], [-9, 0]];
+    expect([near.ok, near.off < 6]).toEqual([true, true]);
+    expect([far.ok, far.off > 6]).toEqual([false, true]);
+    expect(standOf(road(12), [house], o, { k: 'hydrant', p: at(0, 9) }).ok).toBe(false);        // 건물 모양 위에 얹히는 자리
+  });
   it('띠가 건물 반대편 길에 붙으면 멀다고 나온다', () => { expect(bandGap(road(50), o, { k: 'bus', p: at(0, 14) })).toBeGreaterThan(35); });
 });
 

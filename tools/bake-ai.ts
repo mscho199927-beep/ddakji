@@ -16,7 +16,7 @@ import type { Facts, QPage, RegionPage, SiteData, StoreLine, StorePage } from '.
 import { F_ADDR, F_BIG, F_CANDS, F_DASH, F_DOOR, F_PAGE, F_SCHOOL, F_SOLID, F_ZONE, KINDS, LEAF_NAME, type AiIndex, type AiRow, type Area, type Cover, type GridCell, type Places, type Regions, type WeekMeta, type WeekQ } from '../lib/types';
 import { bigWon } from '../lib/text';
 import { kst, type Weekend } from '../lib/when';
-import { pickFront, pickHoods } from './front';
+import { frontPool, pickFront, pickHoods, turnOf } from './front';
 import { standable } from './road-check';
 import { BAKED_SITE, PackReader, RAW, ROOT, SITE_DATA, WEEKS, arg, fmt, readJson, writeJson } from './lib';
 
@@ -179,17 +179,14 @@ writeJson(join(SITE_DATA, 'areas.json'), regionPages.map((r): Area => [r.slug, f
 // ---- 첫 화면 ----
 const weekend = readJson<Weekend>(join(ROOT, 'data', 'lots-weekend.json'));      // 토요일·공휴일의 시간이 평일과 다른 주차장. 화면에서도 받아 쓴다
 writeJson(join(SITE_DATA, 'lots-weekend.json'), weekend);
-const today = process.env.TODAY || kst().day, skip = new Set<string>(), seen: string[] = [];
-let front = pickFront(ordered, today, weekend);
-for (let i = 0; i < 8; i++) {                                                     // 그 가게 앞 길가에 차가 설 자리가 있는지 실제 길로 본다. 없으면 다음 가게로 넘어간다
-  const st = stores.get(front.slug)!, here: LngLat = [st.place!.lng, st.place!.lat], zone = hitsAt(here, st.zones, MAP_RADIUS).find(h => h.k === st.door.kind);
-  const r = zone ? await standable(here, zone) : null;
-  seen.push(`${st.name} ${r ? (Number.isFinite(r.gap) ? `${Math.round(r.gap)}m` : '길가에 띠 없음') : '길 자료를 못 받아 확인 못 함'}`);
-  if (!r || r.ok) break;
-  skip.add(front.slug); const next = pickFront(ordered, today, weekend, skip);
-  if (skip.has(next.slug)) break;
-  front = next;
+const today = process.env.TODAY || kst().day, line1 = frontPool(ordered, today, weekend), stands: StorePage[] = [], seen: string[] = [];
+for (const st of line1) {                                                         // 그 가게 앞 길가에 차가 설 자리가 있는지 실제 길로 본다. 차례대로 보아 오늘 몫까지만 모은다
+  if (stands.length > turnOf(today)) break;
+  const here: LngLat = [st.place!.lng, st.place!.lat], zone = hitsAt(here, st.zones, MAP_RADIUS).find(h => h.k === st.door.kind), r = zone ? await standable(here, zone) : null;
+  if (!r || r.ok) stands.push(st);
+  else seen.push(`${st.name}(${!Number.isFinite(r.gap) ? '길가에 띠 없음' : r.roof ? '건물 위' : r.gap > 35 ? `가게에서 ${Math.round(r.gap)}m` : `시설에서 ${Math.round(r.off)}m`})`);
 }
+const front = { ...pickFront(ordered, today, weekend, stands.length ? stands : line1), pool: line1.length };
 
 const hoods = pickHoods(ordered, today, weekend);
 writeJson(join(SITE_DATA, 'today.json'), hoods);                                // 동네마다의 오늘 딱지
@@ -218,4 +215,4 @@ console.log(`- 정적 페이지 ${fmt(Object.keys(site.stores).length)}쪽, 질�
 const one = site.stores[front.slug];
 console.log(`- ${front.day} 오늘의 가게: ${one.name} (${one.where}, ${one.door.amount}만 원, AI ${one.ai}곳, 처음 시간 ${front.hour}시). 후보 ${front.pool}곳 가운데 하나. 이번 주 딱지 ${front.rows.map(r => r.name).join(', ')} / AI가 주차를 말한 보기 ${front.said.map(r => r.name).join(', ')}`);
 console.log(`- 동네마다의 오늘 딱지: 지역 ${Object.keys(hoods.hoods).length}곳 (예: ${Object.entries(hoods.hoods).slice(0, 3).map(([r, l]) => `${r} ${site.stores[l[0]!]!.name}`).join(', ')})`);
-console.log(`- 가게에서 차가 설 자리까지: ${seen.join(' → ')}`);
+if (seen.length) console.log(`- 차가 시설의 둘레 안에 서지 못해 첫 화면에서 뺀 가게: ${seen.join(', ')}`);

@@ -39,6 +39,13 @@ export function Logo() {
 // 가게 목록 앞머리의 딱지. 값이 있으면 노랑에 "4만", 없으면 회색에 "없음", 위치를 아직 못 찾았으면 점선에 "확인 전"
 // maybe: 근처에 어린이 보호구역이 있을 뿐 가게 앞이 구역 안인지는 모르는 가게. 점선 테두리로 구별한다.
 // curb: 1분 단속 구역은 없지만 가게 옆 길가에 황색선이 있는 가게. 황색선 길가의 과태료를 적는다.
+const SHAPE = 'M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z';
+// 열 곳 가운데 몇 곳 앞이 딱지 자리인지, 딱지 열 장으로 보인다
+export const Tens = ({ on }: { on: number }) => (
+  <svg className="tens" viewBox="0 0 680 42" role="img" aria-label={`열 곳 가운데 ${on}곳`}>
+    {Array.from({ length: 10 }, (_, i) => <path key={i} className={i < on ? 'on' : undefined} transform={`translate(${(i * 69.3).toFixed(1)} 0)`} d={SHAPE} />)}
+  </svg>
+);
 export function Ticket({ door, small, maybe, curb, turned }: { door: number | null; small?: boolean; maybe?: boolean; curb?: CurbKind; turned?: boolean }) {     // turned: 넘겨서 내 것이 된 딱지는 초록이다
   const line = door === 0 && curb ? lineAmount() : 0;
   const kind = door === null ? 'ask' : door > 0 ? (maybe ? 'maybe' : door > 5 ? 'has' : 'low') : line ? 'low' : 'none';            // 4만 원 자리는 옅은 노랑이라 8만 원 자리와 훑어만 봐도 다르다
@@ -47,7 +54,7 @@ export function Ticket({ door, small, maybe, curb, turned }: { door: number | nu
   return (
     <span className={`ticket ticket-${kind}${small ? ' ticket-small' : ''}${turned ? ' ticket-turned' : ''}`} role="img" aria-label={say}>
       <svg width="56" height="42" viewBox="0 0 56 42" aria-hidden="true">
-        <path d="M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z" />
+        <path d={SHAPE} />
       </svg>
       <b>{label}</b>
     </span>
