@@ -1,11 +1,17 @@
 'use client';
-// 내 딱지와 담아 둔 가게. 넘긴 딱지, 저장한 가게와 지역은 이 기기에만 있다.
+// 내 딱지와 담아 둔 가게. 넘긴 딱지는 넘긴 모양 그대로 쌓아 보여 준다. 넘긴 딱지, 저장한 가게와 지역은 이 기기에만 있다.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { rPath } from '@/lib/links';
 import { getRegions, getStores, getWon, toggleRegion, toggleStore, type SavedRegion, type SavedStore, type WonTicket } from '@/lib/local';
 import { dateText, hourText } from '@/lib/when';
-import { Icon, Ticket } from './ui';
+import { Icon, LogoMark, Ticket } from './ui';
+
+const Tear = () => <svg className="tk-tear" aria-hidden="true"><line x1="1" y1="0" x2="1" y2="100%" /></svg>;
+// 아직 비어 있는 자리. 무엇이 들어오는지 한 줄로 적고, 누르면 그것을 하러 간다
+const Empty = ({ href, icon, title, sub }: { href: string; icon: 'bookmark' | 'pin'; title: string; sub: string }) => (
+  <ul className="rows"><li className="row"><Link className="row-main" href={href}><Icon name={icon} /><span className="row-text"><b>{title}</b><small>{sub}</small></span><Icon name="right" size={18} /></Link></li></ul>
+);
 
 export default function SavedView({ week }: { week: string }) {
   const [stores, setStores] = useState<SavedStore[]>([]);
@@ -16,18 +22,22 @@ export default function SavedView({ week }: { week: string }) {
   useEffect(() => { refresh(); setReady(true); }, []);
   return (
     <>
-      {won.length > 0 && <p className="wk-sum won-sum"><small>{won.length}장, 모두 넘긴 과태료</small>{won.reduce((n, t) => n + t.won, 0)}만 원</p>}
-      {ready && !won.length && <p className="lead">첫 화면의 딱지를 넘기면 여기에 모여요.</p>}
-      <ul className="rows won">
+      {won.length > 0 && <p className="wk-sum won-sum"><small>넘긴 딱지 {won.length}장, 과태료로 치면</small>{won.reduce((n, t) => n + t.won, 0)}만 원</p>}
+      <ul className="won">
         {won.map(t => (
-          <li className="row" key={t.key}>
-            <Link className="row-main" href={t.path}><Ticket door={t.won} turned /><span className="row-text"><b>{t.name}</b><small>{dateText(t.day)} · {t.won}만 원{t.fee === null ? '' : `이 ${t.fee ? `${t.fee.toLocaleString()}원` : '0원'}으로`}</small></span><Icon name="right" size={18} /></Link>
+          <li key={t.key}>
+            <Link className="tk-face" href={t.path}>
+              <Tear />
+              <span className="tk-stub"><b className="tk-word">{t.won}만</b></span>
+              <span className="tk-body"><b>{t.name}</b><small>{dateText(t.day)}{t.fee === null ? '에 넘김' : t.fee ? `, 2시간 ${t.fee.toLocaleString()}원으로 넘김` : ', 무료로 넘김'}</small></span>
+            </Link>
           </li>
         ))}
+        {ready && !won.length && <li><Link className="tk-face none" href="/"><Tear /><span className="tk-stub"><LogoMark size={44} /></span><span className="tk-body"><b>첫 딱지를 넘겨 보세요</b><small>첫 화면의 딱지를 넘기면 여기에 쌓여요</small></span></Link></li>}
       </ul>
-      <Link className="more" href="/"><span>{won.length ? '날마다 새 딱지가 붙어요. 오늘의 딱지 보기' : '오늘의 딱지 넘기러 가기'}</span><Icon name="right" size={18} /></Link>
+      {won.length > 0 && <Link className="more" href="/"><span>날마다 새 딱지가 붙어요. 오늘의 딱지 보기</span><Icon name="right" size={18} /></Link>}
       <h2 className="h-sec">담아 둔 가게 {stores.length > 0 && <span className="dim">{stores.length}곳</span>}</h2>
-      {ready && !stores.length && <p className="sub">가게 화면에서 저장하거나 약속에 담으면 여기에 모여요. 가입 없이 이 기기에만 저장됩니다.</p>}
+      {ready && !stores.length && <Empty href="/search/" icon="bookmark" title="갈 가게 찾아 담기" sub="약속에 담은 가게가 여기에 모여요" />}
       <ul className="rows">
         {stores.map(s => (
           <li className="row" key={s.key}>
@@ -37,7 +47,7 @@ export default function SavedView({ week }: { week: string }) {
         ))}
       </ul>
       <h2 className="h-sec">우리 동네 {regions.length > 0 && <span className="dim">{regions.length}곳</span>}</h2>
-      {ready && !regions.length && <p className="sub">동네를 고르면 첫 화면에 날마다 그 동네의 새 딱지가 붙어요. <Link href="/r/"><u>동네 고르기</u></Link></p>}
+      {ready && !regions.length && <Empty href="/r/" icon="pin" title="우리 동네 정하기" sub="첫 화면에 날마다 그 동네의 새 딱지가 붙어요" />}
       <ul className="rows">
         {regions.map(r => (
           <li className="row" key={r.slug}>
@@ -46,6 +56,7 @@ export default function SavedView({ week }: { week: string }) {
           </li>
         ))}
       </ul>
+      <p className="dim gap">가입 없이 이 휴대폰에만 모여요.</p>
     </>
   );
 }

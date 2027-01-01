@@ -94,7 +94,7 @@ def store(b):                                              # 가게 화면: 차�
         s.tap(*s.js(f'window.__film.spot({dx},{dy})'), what); s.rate = 1.7; s.until(GONE, 1.5); s.until(TAG, 9, after); s.rate = 1
     go(*SPOT1, '길가', '딱지'); s.roll(1.5)
     go(*SPOT2, '금지', '딱지 둘'); s.roll(1.6)
-    s.js('window.__film.stand(20, 20, 1)'); s.tap_on(s.pg.locator('.tilt-only .chip'), '세워 보기'); s.roll(1.2)
+    s.js('window.__film.stand(20, 20, 1)'); s.tap_on(s.pg.locator('.seg button').last, '입체'); s.roll(1.2)
     s.js('window.__film.stand(20, 74, 1500)'); s.mark('세우기'); s.roll(3.4); s.still('tilt'); s.roll(1.4); s.end()
 
 def sent(b):                                               # 보내기 -> 받은 친구가 쳐서 넘기는 딱지
@@ -121,10 +121,20 @@ def stills(b):                                             # README에 쓸 멈�
             pg.goto(f'{SITE}/?e={quote(e)}', wait_until='load'); pg.wait_for_function(f"document.querySelector('.tdy-h')?.innerText.includes('{e.split('-')[0]}')", timeout=30000); pg.wait_for_timeout(1500); turn(); pg.wait_for_timeout(1200)
         pg.goto(SITE + '/saved/', wait_until='load'); pg.wait_for_timeout(1500); pg.screenshot(path=os.path.join(out, 'still-mine.png'))
     still(W, H, 'home', after)
+    def page(path, name, ready, then=None, w=W, h=H):       # 다른 화면들도 휴대폰 폭으로 하나씩 남긴다
+        ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True, is_mobile=True, locale='ko-KR', timezone_id='Asia/Seoul'); pg = ctx.new_page(); pg.goto(SITE + path, wait_until='load')
+        pg.wait_for_function(ready, timeout=60000); pg.wait_for_timeout(5000)
+        if then: then(pg)
+        pg.screenshot(path=os.path.join(out, f'still-{name}.png')); ctx.close()
+    def solid(pg): pg.locator('.seg button').last.click(); pg.wait_for_timeout(6000)
+    def over(pg): pg.locator('.fixed .btn').click(); pg.wait_for_function(LOT, timeout=60000); pg.wait_for_timeout(2500)
+    page(STORE, 'store', TAG); page(STORE, 'solid', TAG, solid); page(STORE + '?sent=1', 'got', TAG); page(STORE + '?sent=1', 'gotturn', TAG, over)
+    page('/q/places-dining--seoul-seocho/', 'list', "!!document.querySelector('.rows .row')"); page('/search/?q=' + quote('을지로'), 'search', "!!document.querySelector('.results .rows:not(.skel) .row')")
+    page(STORE, 'store320', TAG, None, 320, 700); page(STORE, 'solid320', TAG, solid, 320, 700)
     for w, h in ((320, 760), (430, 844), (768, 844)): still(w, h, f'w{w}')
 
 with sync_playwright() as p:
-    b = p.chromium.launch(env={**os.environ, 'LANGUAGE': 'ko_KR', 'LANG': 'ko_KR.UTF-8'}, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars'])
+    b = p.chromium.launch(env={**os.environ, 'LANGUAGE': 'ko_KR', 'LANG': 'ko_KR.UTF-8'}, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars', '--font-render-hinting=none'])
     for name, fn in (('stills', stills), ('home', home), ('find', find), ('store', store), ('sent', sent), ('list', list_)):
         if only and name not in only: continue
         t = time.time(); fn(b); print(name, '찍는 데', round(time.time() - t), '초', flush=True)

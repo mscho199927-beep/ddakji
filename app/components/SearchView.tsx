@@ -67,7 +67,7 @@ export default function SearchView({ week }: { week: string }) {
   const waiting = typed && !fail && (busy || !base);
   const caption = fail ? SAY.listFail : slow ? SAY.listSlow : !typed ? (base ? '가게 이름을 두 글자 이상 쳐 주세요' : '가게 목록을 준비하는 중이에요')
     : waiting || !res ? SAY.listWait : res.state === 'fail' ? SAY.listFail : res.state === 'many' && !total ? '가게가 너무 많아요. 지역을 골라 주세요'
-    : res.askSido && !region ? `${res.askSido}의 어느 구인지 고르면 더 잘 찾아요` : total && !shopsN ? '동네를 골라 보세요' : total ? `가게 ${shopsN}곳${res.shops.length >= 60 ? ' 넘게' : ''}${res.where ? ` · ${res.where}` : ''}` : '찾은 가게가 없어요';
+    : res.askSido && !region ? `${res.askSido}의 어느 구인지 고르면 더 잘 찾아요` : total && !shopsN ? '동네를 골라 보세요' : total ? `이름으로 찾은 가게 ${shopsN}곳${res.shops.length >= 60 ? ' 넘게' : ''}${res.where ? ` · ${res.where}` : ''}` : '찾은 가게가 없어요';
 
   return (
     <main className="page page-search">
@@ -110,7 +110,7 @@ export default function SearchView({ week }: { week: string }) {
         {typed && res && !waiting && (<>
           <ul className="rows">
             {res.areas.map(([slug, name, stores]) => (
-              <li className="row" key={slug}><Link className="row-main" href={rPath(slug)}><span className="row-text"><b>{name}에서 AI가 추천한 가게</b><small>{stores.toLocaleString()}곳</small></span><Icon name="right" size={18} /></Link></li>
+              <li className="row" key={slug}><Link className="row-main" href={rPath(slug)}><span className="row-text"><b>{name} 전체 보기</b><small>AI가 추천한 가게 {stores.toLocaleString()}곳</small></span><Icon name="right" size={18} /></Link></li>
             ))}
             {res.ai.map(s => <StoreRow key={s.slug} s={s} total={base?.index.models ?? 6} />)}
             {res.shops.map(h => (

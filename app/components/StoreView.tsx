@@ -10,6 +10,7 @@ import { lineAmount, type CurbKind } from '@/lib/curb';
 import { DEFAULT_COND, ONE_MINUTE, ZONE_NAME, ZONE_WHY, amount, condText, type Cond } from '@/lib/fines';
 import { walkMin, type LngLat } from '@/lib/geo';
 import { MAP_RADIUS, NEAR, hitsAt, lotName, type Lot, type Zone } from '@/lib/judge';
+import { leanOk } from '@/lib/lean';
 import { absolute, calendar, kakaoMap, kakaoRoute, qPath, sentPath } from '@/lib/links';
 import { SAY, SLOW_MS, isStale } from '@/lib/load';
 import { addRecent, getCond, getPin, isSaved, keepStore, setCond as saveCond, setPin, toggleStore, winTicket } from '@/lib/local';
@@ -23,7 +24,7 @@ import { Back } from './Back';
 import BigTicket, { feeText } from './BigTicket';
 import type { CarInfo, MapApi } from './DoorMap';
 import WhenSheet from './WhenSheet';
-import { Icon, Notice, Origin, SourceLine, StoreRow, ZONE_ICON } from './ui';
+import { Icon, Logo, Notice, Origin, SourceLine, StoreRow, ZONE_ICON } from './ui';
 
 const DoorMap = dynamic(() => import('./DoorMap'), { ssr: false });
 
@@ -104,12 +105,7 @@ export default function StoreView({ data }: { data: StoreData }) {
   const share = async () => setSaid(await sendTicket({ name: data.name, v, when: whenText(when ?? firstWhen(today), today), url: absolute(sentPath(data.path, formatWhen(when ?? firstWhen(today)))) }));
   const reply = async () => setSaid(await sendReply(best ? lotName(best.n) : ''));
   const push = useRef<(() => void) | null>(null), hiding = sent && !back;                                // 받은 딱지는 넘기기 전까지 댈 곳을 감춘다
-  const askSensor = async () => {
-    if (sensor) { setSensor(false); return; }
-    const E = typeof DeviceOrientationEvent !== 'undefined' ? (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }) : null;
-    if (!E || matchMedia('(prefers-reduced-motion: reduce)').matches) { setTilt(true); return; }                  // 기울기를 읽지 못하는 기기에서는 입체로만 바꾼다
-    try { if (E.requestPermission && (await E.requestPermission()) !== 'granted') { setTilt(true); return; } setSensor(true); setTilt(true); } catch { setTilt(true); }
-  };
+  const flat = () => { setSensor(false); setTilt(false); }, stand = async () => { setTilt(true); setSensor(await leanOk()); };       // 휴대폰에서는 세우는 만큼 지도가 더 일어선다
   const turnOver = (power?: number) => {                                                                   // 받은 딱지도 넘기면 내 것이 된다
     const over = !back; setBack(over);
     if (over && v.tone === 'fine') winTicket({ key: data.key, name: data.name, path: data.path, won: v.won, fee: alt && alt.open !== false ? alt.lot.fee : null, day: today });
@@ -143,18 +139,18 @@ export default function StoreView({ data }: { data: StoreData }) {
   return (
     <main className="page page-store">
       <div className="top">
-        <Back />
+        {sent ? <Logo /> : <Back />}
         <button onClick={save} aria-pressed={saved} aria-label={saved ? '저장 풀기' : '저장'}><Icon name={saved ? 'check' : 'bookmark'} /></button>
       </div>
       {stale && data.ai && <div className="box"><p>{SAY.stale(data.ai.week)}</p><button className="pill" onClick={() => location.reload()}>{SAY.again}</button></div>}
 
       {sent ? (
         <header className="answer got">
-          <p className="who"><b>딱지가 한 장 왔어요</b><span>{whenText(at, today)} · {data.sub}</span></p>
-          <h1 className="h-ask">{data.name},<br />{v.tone === 'fine' ? `앞에 차 대면 딱지 ${v.won}만 원` : '차 가져오면 여기부터 보세요'}</h1>
+          <h1 className="h-ask">{data.name} 앞 딱지가<br />한 장 왔어요</h1>
+          <p className="lead">{whenText(at, today)}, {data.sub}</p>
           <BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} />
-          {data.ai && <Origin of={data.ai} />}
           <p className="tdy-next" role="status">{said || (back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : '넘기면 댈 곳이 나오고 내 딱지가 돼요')}</p>
+          {data.ai && <Origin of={data.ai} />}
         </header>
       ) : (
         <header className="answer">
@@ -186,10 +182,10 @@ export default function StoreView({ data }: { data: StoreData }) {
               onReady={() => { setMapOn(true); if (wantLot.current && lots[0]) { wantLot.current = false; api.current?.driveTo(lots[0].p); } }} pin={pin} pinning={pinning} onPin={pinHere} onFail={() => setMapFail(true)}
               arrive={doorHit && ONE_MINUTE.includes(doorHit.k) ? doorHit.p : null} onArrive={() => setHit(h => h + 1)} />
             <div className="map-ui l"><div className="seg" role="group" aria-label="지도 보기">
-              <button aria-pressed={!tilt} onClick={() => { setSensor(false); setTilt(false); }}>평면</button>
-              <button aria-pressed={tilt} onClick={() => { setSensor(false); setTilt(true); }}>입체</button>
+              <button aria-pressed={!tilt} onClick={flat}>평면</button>
+              <button aria-pressed={tilt} onClick={stand}>입체</button>
             </div></div>
-            <div className="map-ui r tilt-only"><button className="chip" aria-pressed={sensor} onClick={askSensor}><Icon name="cube" size={18} />{sensor ? '세워 보는 중' : '휴대폰 세워 보기'}</button></div>
+            {sensor && <p className="map-hint lean">휴대폰을 세우면 더 일어서요</p>}
             <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
             {pinning && !slow && <p className="map-hint">가게 문 자리를 눌러 주세요</p>}
           </>)}
@@ -294,7 +290,7 @@ export default function StoreView({ data }: { data: StoreData }) {
 
       <div className="fixed"><div className={sent && back ? 'got-do' : undefined}>
         {hiding ? <button className="btn" onClick={() => { scrollTo({ top: 0, behavior: 'smooth' }); push.current?.(); }}>딱지 넘기기</button>
-          : best ? <a className="btn" href={kakaoRoute(lotName(best.n), best.p[0], best.p[1])} target="_blank" rel="noopener">{sent ? '여기로 길찾기' : '주차장 길찾기'}</a>
+          : best ? <a className="btn two" href={kakaoRoute(lotName(best.n), best.p[0], best.p[1])} target="_blank" rel="noopener">{sent ? '여기로 길찾기' : <><span>주차장 길찾기</span><small>걸어서 {walkMin(best.d)}분{alt?.open === false ? '' : ` · ${feeText(best.fee)}`} · {lotName(best.n)}</small></>}</a>
           : center ? <a className="btn" href={kakaoMap(data.name, center[0], center[1])} target="_blank" rel="noopener">카카오맵에서 주변 주차장 찾기</a>
           : <Link className="btn" href={`/pick/?n=${encodeURIComponent(data.name)}${data.ai ? `&e=${encodeURIComponent(data.ai.slug)}` : ''}`}>지도에서 자리 직접 고르기</Link>}
         {sent && back && <button className="act" onClick={reply}><Icon name="share" size={20} />넘겼다고 답하기</button>}

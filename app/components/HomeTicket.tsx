@@ -4,9 +4,11 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { DEFAULT_COND, ONE_MINUTE, type Cond } from '@/lib/fines';
+import { LINE_NAME } from '@/lib/curb';
+import { DEFAULT_COND, ONE_MINUTE, ZONE_NAME, type Cond } from '@/lib/fines';
 import { walkMin, type LngLat } from '@/lib/geo';
 import { lotName } from '@/lib/judge';
+import { leanOk } from '@/lib/lean';
 import { SAY, SLOW_MS, isStale } from '@/lib/load';
 import { absolute, calendar, kakaoMap, kakaoRoute, sentPath } from '@/lib/links';
 import { getCond, getPin, getRegions, getStores, getWon, keepStore, nextVisit, winTicket } from '@/lib/local';
@@ -85,10 +87,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
   const again = () => { setFail(false); setReady(false); setOn(true); setTurn(t => t + 1); };
   const stand = async () => {                                                              // 휴대폰에서는 세우는 만큼 지도가 일어서고, 기울기를 못 읽으면 입체로만 바꾼다
     if (tilt) { setSensor(false); setTilt(false); return; }
-    setTilt(true);
-    const E = typeof DeviceOrientationEvent === 'undefined' ? null : (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> });
-    if (!E || !matchMedia('(pointer: coarse)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    try { if (!E.requestPermission || (await E.requestPermission()) === 'granted') setSensor(true); } catch { /* 허락하지 않으면 입체로만 본다 */ }
+    setTilt(true); setSensor(await leanOk());
   };
   const lotSay = alt ? `${lotName(alt.lot.n)}, 걸어서 ${walkMin(alt.lot.d)}분` : '', hours = alt ? hoursText(alt, when) : '';
   const cal = calendar(`${cur.name} 가는 날: ${alt ? `${lotName(alt.lot.n)}에 대기` : '주차할 곳 확인'}`, `${whenText(when, today)}. ${v.short}.${lotSay ? ` 대신 댈 곳: ${lotSay}.` : ''}`, absolute(cur.path), remind(when, now).at, now);
@@ -109,22 +108,22 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
     <section className="tdy" aria-label={own ? '내 약속의 딱지' : near ? '우리 동네의 오늘 딱지' : '오늘의 딱지'}>
       <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
       <p className="tdy-sub">{near ? `${mine!.hood}의 오늘 딱지예요.` : '약속 전날 밤, 차 가져올 친구에게 떼어 보내는 주차 딱지예요.'}{mine && <> <button onClick={() => setOther(o => !o)}>{!other ? '다른 딱지 보기' : mine.hood ? '우리 동네 딱지 보기' : '내 약속 보기'}</button></>}</p>
-      {cur.ai ? <Origin of={cur.ai} part="store" /> : <p className="tdy-src">AI 추천 목록에는 없는 가게예요.</p>}
+      {cur.ai ? <Origin of={cur.ai} /> : <p className="tdy-src">AI 추천 목록에는 없는 가게예요.</p>}
 
       <div className={`map-wrap tdy-map${ready && !fail ? ' live' : ''}`}>
-        <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} />
+        <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} sign={a.doorHit ? ZONE_NAME[a.doorHit.k] : a.doorLine ? LINE_NAME[a.doorLine] : ''} />
         {on && !fail && center && !a.loading && (
           <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={37} lift={innerWidth < 360 ? 12 : innerWidth < 430 ? 54 : 96} bare
             arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} onArrive={() => setHit(h => h + 1)} onReady={() => setReady(true)} onFail={() => setFail(true)} api={x => { api.current = x; }} />
         )}
         <div className="map-ui l"><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(when, today)}</button></div>
-        <div className="map-ui r" hidden={!ready || fail}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name="cube" size={18} />{tilt ? '눕히기' : <><span className="by-touch">세워 보기</span><span className="by-mouse">입체로 보기</span></>}</button></div>
+        <div className="map-ui r" hidden={!ready || fail}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name="cube" size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
         <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
         <div className="net net-fail" role="alert" hidden={!fail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>
       </div>
 
       <BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} />
-      {cur.ai && <Origin of={cur.ai} part="question" />}
+      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : many > 0 ? <><Link href="/saved/">내 딱지 {many}장</Link> · 내일은 새 딱지가 붙어요</> : '넘기면 댈 곳이 나와요. 내일은 새 딱지가 붙어요'}</p>
       {data.ai && <p className="old" role="status" hidden={!old}>{SAY.stale(data.ai.week)}</p>}
 
       <div className="tdy-do">
@@ -132,7 +131,6 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
         {!back ? <a className="act" href={cal.google} target="_blank" rel="noopener" onClick={e => { e.preventDefault(); setSheet(true); }}><Icon name="calendar" size={20} />약속에 담기</a>
           : <a className="act" href={alt ? kakaoRoute(lotName(alt.lot.n), alt.lot.p[0], alt.lot.p[1]) : center ? kakaoMap(cur.name, center[0], center[1]) : cur.path} target="_blank" rel="noopener"><Icon name="route" size={20} />{!alt ? '주차장 찾기' : alt.open === false ? '여기 위치 보기' : '여기로 길찾기'}</a>}
       </div>
-      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : many > 0 ? <><Link href="/saved/">내 딱지 {many}장</Link> · 내일은 새 딱지가 붙어요</> : '넘기면 댈 곳이 나와요. 내일은 새 딱지가 붙어요'}</p>
       {sheet && <WhenSheet when={when} today={today} now={now} v={v} spot={[lotSay, hours].filter(Boolean).join(' · ')} cal={cal} name={cur.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
     </section>
   );

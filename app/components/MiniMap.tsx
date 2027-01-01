@@ -2,7 +2,7 @@
 // 실제 지도와 같은 색을 쓴다. 자리는 실제와 다르다.
 const TICKET = 'M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z';
 
-export default function MiniMap({ name, won, why }: { name: string; won: number; why: string }) {
+export default function MiniMap({ name, won, why, sign }: { name: string; won: number; why: string; sign: string }) {        // sign: 차에 붙는 작은 딱지의 글(소방시설). 값은 제목과 아래의 큰 딱지에 있다
   const label = name.length > 12 ? name.slice(0, 11) + '…' : name, w = label.length * 13 + 24;
   return (
     <svg className="mm" viewBox="0 0 390 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label={won ? `${name} 앞 길가 그림. 빨간 띠(${why})에 차를 세우면 과태료 ${won}만 원 딱지가 붙어요` : `${name} 둘레 그림`}>
@@ -15,7 +15,7 @@ export default function MiniMap({ name, won, why }: { name: string; won: number;
         <g className="mm-car"><rect x="164" y="141" width="46" height="21" rx="8" fill="#2F6BFF" stroke="#1B49C9" /><rect x="176" y="143.5" width="7" height="16" rx="2" fill="#101D40" /><rect x="196" y="143.5" width="6" height="16" rx="2" fill="#101D40" /></g>
       </g>
       <g transform={`translate(${148 - w / 2} 60)`}><rect width={w} height="30" rx="15" fill="#0E0E10" /><text x={w / 2} y="20" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">{label}</text></g>
-      {won > 0 && <g className="mm-tag" transform="translate(208 66) rotate(-4) scale(1.42)"><path d={TICKET} fill="#FFD91C" stroke="#0E0E10" strokeWidth="1.5" /><text x="28" y="26.5" textAnchor="middle" fontSize="15" fontWeight="800" fill="#0E0E10">{won}만 원</text></g>}
+      {won > 0 && <g className="mm-tag" transform="translate(214 84) rotate(-4) scale(1.3)"><path d={TICKET} fill="#FFD91C" stroke="#0E0E10" strokeWidth="1.3" /><text x="28" y="24.5" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0E0E10">{sign}</text></g>}
     </svg>
   );
 }

@@ -15,7 +15,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: #fff; color: var(--ink); font-size: 16px; line-height: 1.5; word-break: keep-all;
   font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
-  letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  letter-spacing: -0.02em; overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased;
 }
 a { color: inherit; text-decoration: none; }
@@ -50,7 +50,6 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .who { display: flex; flex-direction: column; margin-top: 4px; }
 .who b { font-size: 16px; }
 .who span { font-size: 14px; color: var(--dim); }
-.hood { margin: 12px 0 20px; }
 .notice { color: var(--dim); font-size: 12px; margin-top: 12px; }
 .source { color: var(--dim); font-size: 12px; margin-top: 36px; }
 .source a, .notice a, .text p a, .text li a, .text td a { text-decoration: underline; text-underline-offset: 2px; }
@@ -59,6 +58,8 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 
 /* 단추: 검은 주 단추는 한 화면에 하나, 보조는 회색 알약 */
 .btn { display: flex; align-items: center; justify-content: center; width: 100%; height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; padding: 0 20px; text-align: center; }
+.btn.two { flex-direction: column; line-height: 1.3; }
+.btn.two small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 400; }
 .pill { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--fill); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .pill[aria-pressed='true'], .pill[aria-current='true'], .pill.on { background: var(--ink); color: #fff; }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -79,8 +80,7 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .tdy-map.live .map { opacity: 1; }
 .tdy-map .map-ui { top: 12px; }
 .tdy-map .maplibregl-ctrl-bottom-right { bottom: 28px; }
-.by-mouse { display: none; }
-@media (pointer: fine) { .by-touch { display: none; } .by-mouse { display: inline; } }
+@media (pointer: fine) { .by-touch { display: none; } }
 /* 지도를 기다리는 동안의 그림: 지도가 늦으면 차가 들어와 서고 딱지가 붙는다 */
 .mm-car { animation: mm-drive 1.5s cubic-bezier(0.3, 0.7, 0.2, 1) 1.6s both; }
 .mm-tag { animation: mm-stick 0.3s ease-out 3s both; }
@@ -149,7 +149,7 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .tk-body { display: flex; flex-direction: column; padding: 16px 16px 4px; }
 .tk-body h2 { font-size: 16px; font-weight: 800; line-height: 1.3; }
 .tk-body p { color: var(--sub); font-size: 14px; margin-top: 4px; }
-.tk-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+.tk-foot { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: auto; }
 .tk-foot small { color: var(--sub); font-size: 12px; white-space: nowrap; }
 .tk-turn { display: inline-flex; align-items: center; min-height: 44px; }
 .tk-ask { min-height: 44px; color: var(--sub); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
@@ -157,10 +157,13 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .tk-back .tk-turn span { background: none; color: var(--ink); }
 .got .tk { margin-top: 20px; }
 
-/* 딱지 아래: GenRank.com 원본 링크와 할 일. 검은 단추는 [친구에게 딱지 보내기] 하나, 옆은 [약속에 담기]. 딱지를 넘기면 옆이 [여기로 길찾기]로 바뀐다 */
+/* 원본 링크는 한 줄에 하나씩. 날짜는 끊지 않고, 질문이 길면 두 줄로 고르게 나눈다 */
 .tdy-src, .wk-src, .sum-src { color: var(--dim); font-size: 12px; }
 .tdy-src { margin-top: 8px; }
+.tdy-src span { display: block; }
+.tdy-src span a { display: inline-block; text-wrap: balance; }
 .tdy-src a, .wk-src a, .sum-src a, .how a { text-decoration: underline; text-underline-offset: 2px; }
+/* 딱지 아래의 할 일. 검은 단추는 [친구에게 딱지 보내기] 하나, 옆은 [약속에 담기]. 딱지를 넘기면 옆이 [여기로 길찾기]로 바뀐다 */
 .tdy-do, .got-do { display: grid; grid-template-columns: 1fr 104px; gap: 8px; margin-top: 12px; }
 .tdy-do [hidden] { display: none; }
 .got-do { margin-top: 0; }
@@ -181,7 +184,15 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 /* AI가 이번 주에 말하지 않은 딱지 값: 큰 숫자 하나와 그런 가게 */
 .wk-sum { margin-top: 4px; font-size: 42px; font-weight: 800; line-height: 1.3; letter-spacing: -0.045em; }
 .wk-sum small { display: block; color: var(--sub); font-size: 14px; font-weight: 600; letter-spacing: -0.02em; }
-.won-sum { margin: 16px 0 20px; }
+.won-sum { margin-top: 16px; }
+/* 내 딱지: 넘긴 딱지를 초록 그대로 쌓는다. 빈 자리는 점선 */
+.won { --stub: 88px; display: grid; gap: 8px; margin: 16px 0 8px; }
+.won .tk-face { min-height: 76px; background: var(--turned); }
+.won .tk-face.none { border-style: dashed; border-color: var(--edge); background: #fff; }
+.won .none .tk-tear, .won .none::before, .won .none::after { display: none; }
+.won .tk-body { justify-content: center; padding: 12px 16px; }
+.won .tk-body b { font-size: 16px; }
+.won .tk-body small { color: var(--ink); font-size: 14px; }
 .wk .sub { margin-top: 4px; }
 .wk .rows, .again .rows { margin-top: 12px; }
 .wk-row .row-main { min-height: 60px; padding-bottom: 4px; }
@@ -227,7 +238,6 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
   .tk-foot .hint { display: none; }
   .tk-stub b i { font-size: 14px; }
   .wk-src, .said-q { padding-left: 0; }
-  .map-wrap .map-zoom { bottom: 84px; }
 }
 @media (min-width: 430px) {
   .tdy-sub { font-size: 16px; }

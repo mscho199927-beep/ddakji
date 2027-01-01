@@ -66,7 +66,7 @@ seen.push(`제목 ${titles.length}개`);
 
 // 원본 링크가 든 HTML과 그 수
 const plain = (h: string) => decodeURIComponent(h.replace(/%(?![0-9A-F]{2})/gi, '%25')).replace(/ target="_blank" rel="noopener"/g, '').replace(/<!-- -->/g, '').replace(/\u00a0|&nbsp;/g, ' ').replace(/dateTime=/g, 'datetime=');
-const link = [...md.matchAll(/```html\n([\s\S]*?)\n```/g)].map(m => m[1]!).find(x => x.includes('www.genrank.com')) ?? '', linked = [...new Set([...md.matchAll(/\/ddakji(\/e\/[^)\s]+)\)/g)].map(m => m[1]!))];
+const link = [...md.matchAll(/```html\n([\s\S]*?)\n```/g)].map(m => m[1]!).find(x => x.includes('www.genrank.com'))?.replace(/\n/g, ' ') ?? '', linked = [...new Set([...md.matchAll(/\/ddakji(\/e\/[^)\s]+)\)/g)].map(m => m[1]!))];
 same(!!link && linked.some(p => plain(page(p)).includes(link)), 'README의 HTML이 README에 링크한 가게 화면 어디에도 없다');
 const count = (page('/').match(/href="https:\/\/www\.genrank\.com\//g) ?? []).length;
 for (const m of md.matchAll(/첫 화면에(?:만)? (\d+)개/g)) same(+m[1]! === count, `첫 화면의 원본 링크는 ${count}개인데 README에는 ${m[1]}개`);
