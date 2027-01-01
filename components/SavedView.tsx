@@ -10,7 +10,7 @@ import { dateText, hourText } from '@/lib/when';
 import { LotWalk } from './BigTicket';
 import { Icon, ListSource, LogoMark, Ticket } from './ui';
 
-const Paper = () => <i className="tk-paper" aria-hidden="true" />;
+const Paper = () => <><i className="tk-edge" aria-hidden="true" /><i className="tk-paper" aria-hidden="true" /></>;
 const Tear = () => <svg className="tk-tear" aria-hidden="true"><line x1="1" y1="0" x2="1" y2="100%" /></svg>;
 // 아직 비어 있는 자리. 무엇이 들어오는지 한 줄로 적고, 누르면 그것을 하러 간다
 const Empty = ({ href, icon, title, sub }: { href: string; icon: 'bookmark' | 'pin'; title: string; sub: string }) => (

@@ -1,6 +1,6 @@
 // 여섯 폭(320, 360, 390, 430, 768, 1280px)에서 일곱 화면을 실제로 열어 재고, 하나라도 어긋나면 실패한다.
 //   가로 넘침 0px · 단추와 누르는 줄 44px 이상 · 입력 글자 16px 이상 · 그려진 글자가 정해 둔 여섯 크기뿐 · 글자와 바탕의 대비 4.5:1 이상 · 화면 오류 0개
-//   흔한 모양(그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드 격자)이 하나도 없는지도 화면의 요소를 모두 훑어 센다.
+//   그려진 색이 app/globals.css 맨 위에 이름 붙인 색뿐인지, 흔한 모양(그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드 격자)이 하나도 없는지도 화면의 요소를 모두 훑어 센다.
 //   첫 화면에서는 위에서 몇 px에 무엇이 오는지도 재고, 딱지 넘기기, 내 딱지로 모으기, 시간 바꾸기, 지도 실패 안내가 되는지 눌러 본다.
 //   휴대폰의 움직임 센서 값을 흉내 내어 넣고, 내려칠 때만 딱지가 넘어가는지도 본다. 실제 휴대폰을 친 것은 아니다.
 // 쓰는 법: npm run check:phone [-- --write]       (빌드한 뒤에 돌린다. --write 를 붙이면 docs/phone.md 를 새로 쓴다)
@@ -15,7 +15,7 @@ const ROOT = join(import.meta.dirname, '..'), BASE = process.env.BASE_PATH || ''
 const site = JSON.parse(readFileSync(join(ROOT, 'raw', 'site', 'pages.json'), 'utf8')), one = site.stores[site.front.slug];
 const WIDTHS = [320, 360, 390, 430, 768, 1280], write = process.argv.includes('--write'), withMap = process.argv.includes('--map');
 const PAGES = [['첫 화면', '/'], ['가게', `/e/${encodeURIComponent(site.front.slug)}/`], ['받은 딱지', `/e/${encodeURIComponent(site.front.slug)}/?sent=1`], ['동네 목록', '/r/seoul-jung/'], ['찾기', '/search/?q=' + encodeURIComponent('을지로')], ['내 딱지', '/saved/'], ['이번 주', `/w/${site.week}/`]];
-const bad = [], rows = [];
+const bad = [], rows = [], css = readFileSync(join(ROOT, 'app', 'globals.css'), 'utf8'), INKS = new Set(['#ffffff', ...[...css.matchAll(/--[\w-]+: (#[0-9a-f]{6})\b/gi)].map(m => m[1].toLowerCase())]);      // 이름 붙인 색과 흰 바탕
 
 const server = spawn(process.execPath, [join(ROOT, 'tools', 'serve-out.mjs'), String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
 process.on('exit', () => server.kill());
@@ -32,7 +32,8 @@ const measure = () => {
   const inputs = [...document.querySelectorAll('input')].filter(seen).map(el => parseFloat(getComputedStyle(el).fontSize));
   const rgb = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return { r: m[0], g: m[1], b: m[2], a: m[3] ?? 1 }; };
   const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
-  let low = 99, lowAt = ''; const sizes = {};
+  let low = 99, lowAt = ''; const sizes = {}, inks = {};
+  const hex = c => '#' + [c.r, c.g, c.b].map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let t = walk.nextNode(); t; t = walk.nextNode()) {
     const el = t.parentElement; if (!t.textContent.trim() || !el || el.closest('script,style,svg') || !seen(el)) continue;
@@ -52,11 +53,17 @@ const measure = () => {
       const side = ['Left', 'Right', 'Top', 'Bottom'].map(k => [parseFloat(s[`border${k}Width`]) || 0, rgb(s[`border${k}Color`])]);
       if (side.some(([w, c], i) => w >= 3 && !gray(c) && side.every(([o], j) => i === j || o === 0))) common['한쪽 색 띠']++;
     }
+    if (!el.closest('svg') && seen(el)) {                                                                      // 그려진 색: 글자, 바탕, 테두리
+      const s = getComputedStyle(el), put = c => { if (c.a > 0) inks[hex(c)] ??= name(el); }; put(rgb(s.backgroundColor));
+      for (const k of ['::before', '::after']) { const q = getComputedStyle(el, k); if (q.content !== 'none' && q.content !== 'normal') put(rgb(q.backgroundColor)); }      // 딱지의 종이는 ::before 에 그린다
+      if ([...el.childNodes].some(t => t.nodeType === 3 && t.textContent.trim())) put(rgb(s.color));
+      for (const k of ['Left', 'Right', 'Top', 'Bottom']) if (parseFloat(s[`border${k}Width`]) > 0 && s[`border${k}Style`] !== 'none') put(rgb(s[`border${k}Color`]));
+    }
     const boxed = [...el.children].filter(c => { const r = c.getBoundingClientRect(), s = getComputedStyle(c), edge = parseFloat(s.borderTopWidth) > 0 && parseFloat(s.borderLeftWidth) > 0; return r.width >= 100 && r.height >= 60 && parseFloat(s.borderTopLeftRadius) >= 6 && (rgb(s.backgroundColor).a > 0.1 || edge || s.boxShadow !== 'none'); });
     if (boxed.length >= 3) common['카드 격자']++;
     if ([...el.childNodes].some(t => t.nodeType === 3 && /\p{Extended_Pictographic}/u.test(t.textContent.replace(/[©®™]/g, '')))) common['이모지']++;
   }
-  return { common, over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight, taps: taps.length, small, inputs, sizes, low: +low.toFixed(1), lowAt };
+  return { common, over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight, taps: taps.length, small, short: Math.round(Math.min(...taps.map(el => area(el).height))), inputs, sizes, inks, low: +low.toFixed(1), lowAt };
 };
 
 for (const w of WIDTHS) for (const [title, path] of PAGES) {
@@ -72,6 +79,7 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
   for (const [px, what] of Object.entries(m.sizes)) if (![42, w < 360 ? 24 : w < 430 ? 27 : 30, 20, 16, 14, 12].includes(+px)) bad.push(`${at}: 정하지 않은 글자 크기 ${px}px (${what})`);
   if (m.low < 4.5) bad.push(`${at}: 대비 ${m.low}:1 (${m.lowAt})`);
   for (const [k, c] of Object.entries(m.common)) if (c) bad.push(`${at}: ${k} ${c}곳`);
+  for (const [ink, what] of Object.entries(m.inks)) if (!INKS.has(ink)) bad.push(`${at}: 이름 없는 색 ${ink} (${what})`);
   if (errs.length) bad.push(`${at}: 화면 오류 ${errs[0]}`);
   rows.push({ w, title, ...m, errs: errs.length });
   await ctx.close();
@@ -200,14 +208,14 @@ const md = ['# 휴대폰 화면을 잰 기록', '', '`npm run check:phone`이 �
   '## 첫 화면, 390×844에서 위에서부터', '', line(['위에서', '무엇', '크기', '글자', '글자색', '바탕색']), line(Array(6).fill('---')), ...layout.map(o => line([`${o.top}px`, o.name, `${o.w}×${o.h}px`, o.font, o.color, o.back || '없음'])), '', `할 일 단추까지 ${foot.top + foot.h}px이라 첫 화면(844px) 안에 들어옵니다.`, '',
   '## 누르고 쳐 본 것', '', '내려치기는 움직임 센서 값을 흉내 내어 넣은 것이고, 실제 휴대폰을 친 것은 아닙니다.', '', ...tried.map(([what, ok]) => `- ${ok ? '됨' : '안 됨'}: ${what}`), ''].join('\n');
 const sum = f => rows.reduce((n, r) => n + f(r), 0);
-const told = [                                                                             // README에 그대로 옮기는 세 줄
-  `폭 ${WIDTHS.length}가지(${WIDTHS[0]}~${WIDTHS.at(-1)}px) × 화면 ${PAGES.length}개: 가로 넘침 ${rows.filter(r => r.over > 0).length}곳 · 44px보다 작은 누르는 칸 ${sum(r => r.small.length)}개 · 글자 대비 ${Math.min(...rows.map(r => r.low))}:1 이상 · 화면 오류 ${sum(r => r.errs)}개`,
-  `화면의 요소를 모두 훑어 센 것: ${Object.keys(rows[0].common).map(k => `${k} ${sum(r => r.common[k])}`).join(' · ')}`,
-  `${fits.join(', ')}: 제목부터 보내기 단추까지 스크롤 없이 한 화면`,
-];
-writeFileSync(join(ROOT, 'raw', 'phone.json'), JSON.stringify({ layout, tried, told, screens: rows.length, common: sum(r => Object.values(r.common).reduce((a, b) => a + b, 0)) }));                  // README에 적은 자리가 맞는지 tools/check-readme.ts 가 견준다
+const inks = new Set(rows.flatMap(r => Object.keys(r.inks))), told = {                     // README의 표에 옮기는 잰 값
+  widths: WIDTHS, screens: PAGES.length, fits, over: rows.filter(r => r.over > 0).length, short: Math.min(...rows.map(r => r.short)), low: Math.min(...rows.map(r => r.low)), inks: [...inks], odd: [...inks].filter(c => !INKS.has(c)).length,
+  sizes: [...new Set(rows.filter(r => r.w === 390).flatMap(r => Object.keys(r.sizes).map(Number)))].sort((a, b) => b - a), common: Object.fromEntries(Object.keys(rows[0].common).map(k => [k, sum(r => r.common[k])])),
+};
+writeFileSync(join(ROOT, 'raw', 'phone.json'), JSON.stringify({ layout, tried, told }));                  // README에 적은 자리가 맞는지 tools/check-readme.ts 가 견준다
 if (write) { writeFileSync(join(ROOT, 'docs', 'phone.md'), md); console.log('docs/phone.md 를 새로 썼다'); }
-told.forEach(l => console.log(`- ${l}`));
+console.log(`- 폭 ${told.widths.length}가지 × 화면 ${told.screens}개: 가로 넘침 ${told.over}곳, 가장 낮은 누르는 칸 ${told.short}px, 가장 낮은 대비 ${told.low}:1, 글자 ${told.sizes.join(' ')}px, 쓰인 색 ${told.inks.length}가지에 이름 없는 색 ${told.odd}, ${Object.entries(told.common).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+console.log(`- 보내기 단추까지 한 화면: ${told.fits.join(', ')}`);
 for (const [what, ok] of tried) console.log(`- ${ok ? '됨' : '안 됨'}: ${what}`);
 if (bad.length) { console.log(`- 어긋난 곳 ${bad.length}건`); bad.slice(0, 30).forEach(b => console.log(`  - ${b}`)); process.exit(1); }
 console.log('- 휴대폰 시험을 모두 지났다');
