@@ -13,7 +13,7 @@ import { LINE_NAME, lineAmount, type CurbKind, type CurbLine } from '@/lib/curb'
 import { ONE_MINUTE, RADIUS, ZONE_NAME, amount, type Cond, type ZoneKind } from '@/lib/fines';
 import { circle, fromXY, meters, nearestOnSegment, offset, toXY, type LngLat } from '@/lib/geo';
 import type { Zone } from '@/lib/judge';
-import { along, BAND_REACH, bandFor, buildGraph, curbOffset, curbSide, curbStrips, cut, distToLine, DRIVE, link, nearestOnRoads, onBand, pathLength, ROAD_WIDTH, roadOf, route, smooth, snapToCurbs, SPLIT, SPLIT_WIDTH, widthOf, type Band, type Graph, type Road, type Strip, type XY } from '@/lib/roads';
+import { along, BAND_REACH, bandFor, buildGraph, curbOffset, curbSide, curbStrips, cut, distToLine, DRIVE, link, nearestOnRoads, onBand, pathLength, ROAD_WIDTH, roadOf, route, smooth, snapToCurbs, SPLIT, spread, SPLIT_WIDTH, widthOf, type Band, type Graph, type OnRoad, type Road, type Strip, type XY } from '@/lib/roads';
 import { still } from '@/lib/slap';
 import { ICONS } from './icons';
 
@@ -153,6 +153,7 @@ function lotShape(p: LngLat, dir: number, H: number) {
 }
 const el = (cls: string, html: string) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
 const svg = (name: keyof typeof ICONS, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+const rest = () => new Promise<void>(ok => setTimeout(ok, 0));                            // 긴 일을 나눠 하려고 잠깐 쉰다. 느린 휴대폰에서 그 사이에 누른 것이 먹힌다
 const turn = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;                      // 각도 차이를 -180~180으로
 const kindIcon = (k: ZoneKind): keyof typeof ICONS => (k === 'hydrant' ? 'hydrant' : k === 'cross' ? 'cross' : k === 'school' ? 'school' : 'bus');
 const feeShort = (fee: number | null) => (fee === null ? '요금 확인' : fee === 0 ? '무료' : `2시간 ${fee.toLocaleString()}원`);
@@ -492,19 +493,19 @@ export default function DoorMap(props: Props) {
     if (!end || !to) return null;
     const ppm = ppmAt(now.current.center[1], s.map!.getZoom()), lift = now.current.lift ?? 0, cy = (box.clientHeight - lift) / 2, b1 = xy(end.at), [fx, fy] = xy(focus());
     const W = box.clientWidth / 2 / ppm - 5, N = cy / ppm - 5, S = (box.clientHeight - cy - lift * 0.5) / ppm - 5;                    // 화면에 보이는 범위(m): 옆, 북쪽, 남쪽
-    let best: { pts: XY[]; miss: number } | null = null;
-    const tried = new Set<string>();
-    for (const r of s.roads) for (let k = 1; k < r.pts.length; k++) for (const t of [0, 0.5, 1]) {
-      const q: XY = [r.pts[k - 1][0] + (r.pts[k][0] - r.pts[k - 1][0]) * t, r.pts[k - 1][1] + (r.pts[k][1] - r.pts[k - 1][1]) * t];
+    let best: { from: OnRoad; miss: number } | null = null;
+    const tried = new Set<string>(), far = spread(s.graph, to, COME * 4);                     // 설 자리에서 거꾸로 한 번만 센 거리
+    for (let road = 0; road < s.roads.length; road++) for (let r = s.roads[road], seg = 1; seg < r.pts.length; seg++) for (const t of [0, 0.5, 1]) {
+      const q: XY = [r.pts[seg - 1][0] + (r.pts[seg][0] - r.pts[seg - 1][0]) * t, r.pts[seg - 1][1] + (r.pts[seg][1] - r.pts[seg - 1][1]) * t];
       const key = `${Math.round(q[0] / 9)},${Math.round(q[1] / 9)}`, air = Math.hypot(q[0] - b1[0], q[1] - b1[1]);
       if (Math.abs(q[0] - fx) > W || q[1] - fy > N || q[1] - fy < -S || air < 26 || tried.has(key)) continue;
       tried.add(key);
-      const from = nearestOnRoads(s.roads, q), mid = from ? route(s.graph, from, to) : null, L = mid ? pathLength(mid) : 0;
-      if (!mid || L < 30 || L > air * 1.7) continue;                                        // 빙 돌아오는 길은 뺀다
-      const miss = Math.abs(L - COME);
-      if (!best || miss < best.miss) best = { miss, pts: [...cut(mid, 0, L - Math.min(7, L / 3)), b1] };
+      const from = { p: q, road, seg, t, d: 0 }, L = far(from), miss = Math.abs(L - COME);
+      if (L < 30 || L > air * 1.7) continue;                                                // 빙 돌아오는 길은 뺀다
+      if (!best || miss < best.miss) best = { miss, from };
     }
-    return best ? { pts: smooth(best.pts, 4), end } : null;
+    const mid = best && route(s.graph, best.from, to), L = mid ? pathLength(mid) : 0;
+    return mid ? { pts: smooth([...cut(mid, 0, L - Math.min(7, L / 3)), b1], 4), end } : null;
   }
   function run(pts: XY[], end: Spot, dur0?: number) {
     const s = st.current, map = s.map; if (!map) return;
@@ -639,11 +640,12 @@ export default function DoorMap(props: Props) {
       try {
         const mod = await import('maplibre-gl');
         const ml = ((mod as unknown as { default?: typeof mod }).default ?? mod) as typeof mod;      // 묶는 방식에 따라 default 아래에 들어 있기도 하다
+        await rest();
         if (dead || !box.current) return;
         // 터치 기기에서는 한 손가락은 페이지를 내리고 두 손가락으로 지도를 옮기고 키운다. 마우스에서는 끌어서 옮기고 휠로 바로 키운다.
         const touch = !free && matchMedia('(pointer: coarse)').matches;
         const map = new ml.Map({
-          container: box.current, style: style(center[1]), center, zoom: 17, maxZoom: 18.8, maxPitch: 60, fadeDuration: 0, trackResize: false,
+          container: box.current, style: style(center[1]), center, zoom: 17, maxZoom: 18.8, maxPitch: 60, fadeDuration: 0, trackResize: false, validateStyle: process.env.NODE_ENV !== 'production',     // 모양은 이 파일에 고정돼 있어 올린 뒤에는 다시 살피지 않는다
           cooperativeGestures: touch, doubleClickZoom: !!free, keyboard: false, touchPitch: false, pitchWithRotate: false, locale: HELP,
           attributionControl: { compact: true }, canvasContextAttributes: { antialias: true }, localIdeographFontFamily: "'Pretendard Variable', 'Noto Sans KR', sans-serif",
         });
@@ -687,15 +689,21 @@ export default function DoorMap(props: Props) {
           if (s.roads.length || s.locked) leftGoal();
         };
         // 받은 타일에서 꺼낸 길을 모아 둔다. 지도를 옮겨 새 타일이 오면 길이 더해지고, 띠와 경로를 다시 만든다.
-        const useRoads = (found: Road[]) => {
+        // 느린 휴대폰에서 화면이 멈칫하지 않게, 길 잇기, 띠 만들기, 그리기, 차 보내기를 잠깐씩 쉬어 가며 한다.
+        const useRoads = async (found: Road[]) => {
           let grew = false;
           for (const r of found) {
             const a = r.pts[0], b = r.pts[r.pts.length - 1], key = `${r.cls}:${r.pts.length}:${a[0].toFixed(1)},${a[1].toFixed(1)}:${b[0].toFixed(1)},${b[1].toFixed(1)}`;
             if (!s.raw.has(key)) { s.raw.set(key, r); grew = true; }
           }
           if (!grew) return;
-          s.roads = link([...s.raw.values()]); s.graph = buildGraph(s.roads);
-          plan(); drawZones(); drawLines();
+          await rest(); if (dead) return;
+          const roads = link([...s.raw.values()]), graph = buildGraph(roads);
+          await rest(); if (dead) return;
+          s.roads = roads; s.graph = graph; plan();
+          await rest(); if (dead) return;
+          drawZones(); drawLines();
+          await rest(); if (dead) return;
           if (!s.touched || !s.pos) parkAtShop(); else if (!s.moving) settle(false);
         };
         map.on('load', () => {
@@ -736,7 +744,7 @@ export default function DoorMap(props: Props) {
             const yl = (k: CurbKind, a: XY, b: XY): CurbLine => ({ k, pts: [fromXY(center, a[0], a[1]), fromXY(center, b[0], b[1])] });
             s.demoLines = [yl(2, [-150, 7.4], [-52, 7.4]), yl(1, [-44.3, 14], [-44.3, 62]), yl(2, [25.7, -62], [25.7, -14])];
             if (new URLSearchParams(location.search).get('zone')) s.demoLines.push({ ...yl(3, [-110, -68], [0, -71]), when: '평일 9~21시, 주말 9~18시' });   // 시험용 금지 구간: 아래쪽 골목을 따라 2m쯤 어긋나게 그은 선
-            s.locked = true; setTimeout(() => { if (!dead) { useRoads(lines); drawLines(); if (s.pos && !s.moving) { s.tagKey = '-'; settle(false); } } }, 0);
+            s.locked = true; setTimeout(async () => { if (!dead) { await useRoads(lines); if (dead) return; drawLines(); if (s.pos && !s.moving) { s.tagKey = '-'; settle(false); } } }, 0);
           }
           s.ready = true; cancelAnimationFrame(watch);
           if (!free) {
@@ -753,19 +761,24 @@ export default function DoorMap(props: Props) {
         });
         // 타일을 다 받으면 차가 다닐 수 있는 길을 꺼내 둔다
         // 지도 자료를 하나도 못 받으면(길이 하나도 없으면) 못 불러온 것으로 알린다. 길 없는 바탕에 표식만 떠 있지 않게 한다.
-        let broken = false;
-        map.on('error', e => { if ((e as unknown as { sourceId?: string }).sourceId === 'ofm') broken = true; });
+        let broken = false, fresh = true, line = Promise.resolve();                            // fresh: 마지막으로 길을 꺼낸 뒤에 새 타일이 왔거나 지도를 옮겼는가
+        map.on('error', e => { if ((e as unknown as { sourceId?: string }).sourceId === 'ofm') broken = fresh = true; });
+        map.on('sourcedata', e => { if (e.sourceId === 'ofm' && (e as unknown as { tile?: unknown }).tile) fresh = true; });
+        map.on('moveend', () => { fresh = true; });
         map.on('idle', () => {
-          if (dead || free || demo || !s.ready) return;
+          if (dead || free || demo || !s.ready || !fresh) return;
+          fresh = false;
           const raw: Road[] = [], REACH = (now.current.range ?? ROAM) + ROAD_MARGIN;
           for (const f of map.querySourceFeatures('ofm', { sourceLayer: 'transportation' })) {
             if (!DRIVE.has(String(f.properties?.class))) continue;
             const g = f.geometry, parts = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
             for (const part of parts) { const pts = part.map(c => toXY(center, c as LngLat)); if (pts.some(([x, y]) => Math.abs(x) < REACH && Math.abs(y) < REACH)) raw.push(roadOf(pts, f.properties)); }
           }
-          useRoads(raw);
-          if (broken && !s.roads.length) { now.current.onFail?.(); return; }
-          if (map.areTilesLoaded() && !s.locked) { s.locked = true; if (!s.roads.length) drawZones(); if (!s.pos) parkAtShop(); }   // 길을 하나도 못 받았으면 구역을 원으로 그리고 차는 가게 자리에 세워 둔다
+          line = line.then(async () => {
+            await useRoads(raw); if (dead) return;
+            if (broken && !s.roads.length) { now.current.onFail?.(); return; }
+            if (map.areTilesLoaded() && !s.locked) { s.locked = true; if (!s.roads.length) drawZones(); if (!s.pos) parkAtShop(); }   // 길을 하나도 못 받았으면 구역을 원으로 그리고 차는 가게 자리에 세워 둔다
+          }).catch(e => { setTimeout(() => { throw e; }); });                                  // 잘못된 것이 있으면 숨기지 않고 화면 오류로 드러낸다
         });
         map.on('rotate', spin);
         map.on('move', dodge);

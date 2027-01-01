@@ -65,9 +65,19 @@ try:
         while time.time() - t < 40 and not run('return !document.querySelector(".map-wrap") || !!document.querySelector(".map-wrap.live")'): time.sleep(1)
         time.sleep(wait); saw['pages'][name] = run(MEASURE); say(f'  {name}', json.dumps({k: v for k, v in saw['pages'][name].items() if k != 'text'}, ensure_ascii=False)); shot(name)
     go('/', 'home')
-    tap('.tk-front .tk-turn'); time.sleep(1); shot('turn-1s'); time.sleep(7); saw['pages']['turn'] = run(MEASURE); shot('turn')
+    for i in range(4):                                     # 시뮬레이터가 느려서 짧은 누름이 길게 누른 것으로 들어갈 때가 있다
+        tap('.tk-front .tk-turn'); time.sleep(1); shot('turn-1s'); time.sleep(6)
+        try: back = run('return !!document.querySelector(".tk.back")')
+        except RuntimeError as e: back = f'묻는 창이 떴다 {str(e)[-300:]}'
+        say(f'  {i + 1}번째 누름:', back)
+        if back: break
+    saw['taps'] = i + 1
+    try: wd('GET', sid + '/alert/text') and say('  창:', wd('GET', sid + '/alert/text')); shot('alert'); wd('POST', sid + '/alert/accept', {}); time.sleep(3)
+    except RuntimeError: pass
+    saw['pages']['turn'] = run(MEASURE); shot('turn')
     say('  넘김:', saw['pages']['turn']['back'], '| 센서:', saw['pages']['turn']['slap'], '|', saw['pages']['turn']['text'][:260].replace('\n', ' / '))
     go('/e/' + quote('오구반점-seoul-jung') + '/?sent=1', 'sent'); go('/e/' + quote('오구반점-seoul-jung') + '/', 'store'); go('/search/?q=' + quote('을지로'), 'search', 4); go('/saved/', 'saved', 3); go('/q/places-dining--seoul-seocho/', 'question', 3)
 except Exception as e: say('! 눌러 보기 실패:', e); saw['error'] = str(e)[:1500]
 finally:
-    json.dump(saw, open(os.path.join(OUT, 'iphone.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); drv.terminate()
+    json.dump(saw, open(os.path.join(OUT, 'iphone.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); drv.terminate(); log.close()
+    if not os.path.getsize(log.name): os.remove(log.name)

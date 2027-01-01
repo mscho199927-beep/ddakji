@@ -149,46 +149,50 @@ export function buildGraph(roads: Road[]): Graph {
   return { nodes, adj, ids };
 }
 
+// [거리, 마디]를 담는 더미. 작은 것부터 나온다.
+function makeHeap() {
+  const h: [number, number][] = [];
+  return {
+    size: () => h.length,
+    push(it: [number, number]) {
+      h.push(it);
+      for (let i = h.length - 1; i > 0;) { const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; }
+    },
+    pop() {
+      const top = h[0], last = h.pop()!;
+      if (h.length) {
+        h[0] = last;
+        for (let i = 0; ;) {
+          const l = i * 2 + 1, r = l + 1;
+          let m = i;
+          if (l < h.length && h[l][0] < h[m][0]) m = l;
+          if (r < h.length && h[r][0] < h[m][0]) m = r;
+          if (m === i) break;
+          [h[m], h[i]] = [h[i], h[m]]; i = m;
+        }
+      }
+      return top;
+    },
+  };
+}
+// 길 위의 점에서 그 선분의 두 끝 마디까지
+const endsOf = (g: Graph, o: OnRoad): [number, number][] => [g.ids[o.road][o.seg - 1], g.ids[o.road][o.seg]].map(n => [n, dist(o.p, g.nodes[n])]);
+
 // 길 위의 두 점 사이를 길을 따라가는 가장 짧은 꺾은선. 이어진 길이 없으면 null.
 export function route(g: Graph, a: OnRoad, b: OnRoad): XY[] | null {
   if (a.road === b.road && a.seg === b.seg) return [a.p, b.p];
-  const N = g.nodes.length, S = N, T = N + 1;
-  const ends = (o: OnRoad): [number, number][] => {
-    const u = g.ids[o.road][o.seg - 1], v = g.ids[o.road][o.seg];
-    return [[u, dist(o.p, g.nodes[u])], [v, dist(o.p, g.nodes[v])]];
-  };
-  const out = ends(a), into = new Map<number, number>();
-  for (const [n, w] of ends(b)) into.set(n, Math.min(w, into.get(n) ?? Infinity));
-  const best = new Float64Array(N + 2).fill(Infinity), prev = new Int32Array(N + 2).fill(-1);
-  const heap: [number, number][] = [[0, S]];                          // [거리, 마디]. 작은 것이 위로 오는 더미
-  best[S] = 0;
-  const push = (it: [number, number]) => {
-    heap.push(it);
-    for (let i = heap.length - 1; i > 0;) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; }
-  };
-  const pop = () => {
-    const top = heap[0], last = heap.pop()!;
-    if (heap.length) {
-      heap[0] = last;
-      for (let i = 0; ;) {
-        const l = i * 2 + 1, r = l + 1;
-        let m = i;
-        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
-        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
-        if (m === i) break;
-        [heap[m], heap[i]] = [heap[i], heap[m]]; i = m;
-      }
-    }
-    return top;
-  };
-  while (heap.length) {
-    const [d, u] = pop();
+  const N = g.nodes.length, S = N, T = N + 1, out = endsOf(g, a), into = new Map<number, number>();
+  for (const [n, w] of endsOf(g, b)) into.set(n, Math.min(w, into.get(n) ?? Infinity));
+  const best = new Float64Array(N + 2).fill(Infinity), prev = new Int32Array(N + 2).fill(-1), heap = makeHeap();
+  best[S] = 0; heap.push([0, S]);
+  while (heap.size()) {
+    const [d, u] = heap.pop();
     if (d > best[u]) continue;
     if (u === T) break;
     const edges: [number, number][] = u === S ? out : g.adj[u];
-    for (const [v, w] of edges) if (d + w < best[v]) { best[v] = d + w; prev[v] = u; push([d + w, v]); }
+    for (const [v, w] of edges) if (d + w < best[v]) { best[v] = d + w; prev[v] = u; heap.push([d + w, v]); }
     const w = u === S ? undefined : into.get(u);
-    if (w !== undefined && d + w < best[T]) { best[T] = d + w; prev[T] = u; push([d + w, T]); }
+    if (w !== undefined && d + w < best[T]) { best[T] = d + w; prev[T] = u; heap.push([d + w, T]); }
   }
   if (!Number.isFinite(best[T])) return null;
   const pts: XY[] = [b.p];
@@ -196,6 +200,19 @@ export function route(g: Graph, a: OnRoad, b: OnRoad): XY[] | null {
   pts.push(a.p);
   pts.reverse();
   return pts.filter((p, i) => i === 0 || dist(p, pts[i - 1]) > 0.05);
+}
+
+// 한 점에서 길을 따라 max(m) 안에 있는 마디까지의 거리를 한 번에 센다. 여러 자리 가운데 하나를 고를 때 자리마다 길을 찾지 않아도 된다.
+export function spread(g: Graph, to: OnRoad, max = Infinity): (from: OnRoad) => number {
+  const best = new Float64Array(g.nodes.length).fill(Infinity), heap = makeHeap();
+  for (const [n, w] of endsOf(g, to)) if (w < best[n]) { best[n] = w; heap.push([w, n]); }
+  while (heap.size()) {
+    const [d, u] = heap.pop();
+    if (d > best[u]) continue;
+    if (d > max) break;
+    for (const [v, w] of g.adj[u]) if (d + w < best[v]) { best[v] = d + w; heap.push([d + w, v]); }
+  }
+  return from => (from.road === to.road && from.seg === to.seg ? dist(from.p, to.p) : Math.min(...endsOf(g, from).map(([n, w]) => best[n] + w)));
 }
 
 // 꺾이는 곳을 둥글게 깎는다. 차가 모퉁이를 돌 때 뚝 꺾이지 않게.

@@ -19,6 +19,7 @@ body {
 }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+button, .btn, .act, .tk { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; } /* 휴대폰을 쥔 손가락이 오래 닿아도 글자가 골라지지 않게 */
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 input, select { font: inherit; letter-spacing: inherit; color: inherit; }

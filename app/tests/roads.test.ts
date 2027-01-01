@@ -1,6 +1,6 @@
 // 길 위의 계산: 가장 가까운 길, 길을 따라가는 경로, 금지 구역 띠
 import { describe, expect, it } from 'vitest';
-import { along, bandFor, buildGraph, curbOffset, curbStrips, cut, distToLine, link, nearestOnRoads, offsetLine, onBand, pathLength, ribbon, route, smooth, snapToCurbs, stripWidth, widthOf, type Road, type XY } from '@/lib/roads';
+import { along, bandFor, buildGraph, curbOffset, curbStrips, cut, distToLine, link, nearestOnRoads, offsetLine, onBand, pathLength, ribbon, route, smooth, snapToCurbs, spread, stripWidth, widthOf, type Road, type XY } from '@/lib/roads';
 
 const road = (cls: string, ...pts: XY[]): Road => ({ pts, cls });
 // 동서로 난 큰길(y=0)과, 가운데(x=50)에서 북쪽으로 올라가는 골목. 큰길에는 그 자리에 꼭짓점이 없다.
@@ -49,6 +49,18 @@ describe('길 따라 가기', () => {
   it('타일 경계에서 1m쯤 어긋난 길도 이어진 것으로 본다', () => {
     const split = link([road('minor', [0, 0], [50, 0]), road('minor', [50.6, 0.4], [100, 0])]), g2 = buildGraph(split);
     expect(route(g2, nearestOnRoads(split, [10, 0])!, nearestOnRoads(split, [90, 0])!)).not.toBeNull();
+  });
+  it('한 번에 센 거리가 자리마다 길을 찾아 잰 것과 같다', () => {
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const mesh: Road[] = [];
+    for (let i = 0; i < 9; i++) { const v = i * 40 + rnd() * 18; mesh.push(road('minor', [-5, v], [180, v + rnd() * 12], [345, v]), road('minor', [v, -5], [v + rnd() * 9, 170], [v, 345])); }
+    const roads = link(mesh), net = buildGraph(roads), to = nearestOnRoads(roads, [171, 166])!, far = spread(net, to);
+    for (let i = 0; i < 60; i++) {
+      const from = nearestOnRoads(roads, [rnd() * 340, rnd() * 340])!, way = route(net, from, to)!;
+      expect(Math.abs(far(from) - pathLength(way))).toBeLessThan(3);                       // 1.2m 안의 꼭짓점을 한 마디로 묶으므로 모퉁이마다 조금 다를 수 있다
+    }
+    const apart = link([...tee, road('minor', [300, 300], [400, 300])]);
+    expect(spread(buildGraph(apart), nearestOnRoads(apart, [10, 0])!)(nearestOnRoads(apart, [350, 300])!)).toBe(Infinity);
   });
   it('모퉁이를 둥글게 깎아도 처음과 끝은 그대로다', () => {
     const s = smooth([[50, 60], [50, 0], [90, 0]]);
