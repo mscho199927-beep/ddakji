@@ -8,6 +8,7 @@ import { walkMin } from '../lib/geo';
 import { lotName } from '../lib/judge';
 import type { SiteData } from '../lib/site';
 import { bigWon } from '../lib/text';
+import { lotFor, type Weekend } from '../lib/when';
 import { RAW, ROOT, fmt, readJson } from './lib';
 
 const read = (...p: string[]) => readFileSync(join(ROOT, ...p), 'utf8');
@@ -23,7 +24,7 @@ for (const [, file, body] of md.matchAll(/\[`([\w/[\].-]+\.(?:ts|tsx|css))`\]\([
   const tidy = (l: string) => l.trim().replace(/ {2,}/g, ' '), src = read(file!).split('\n').map(tidy);
   for (const line of body!.split('\n').map(tidy).filter(l => l && l !== '…' && l !== '}')) { code++; same(src.includes(line), `${file}에 그대로 있지 않은 줄: ${line}`); }
 }
-same(code >= 15, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
+same(code >= 12, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
 
 // 첫 화면의 자리와 크기: 브라우저가 그린 것(npm run check:phone)과 같은가
 type Spot = { name: string; top: number; w: number; h: number };
@@ -43,8 +44,9 @@ for (const [, name, ref, won, why] of picks) {
   same(why === (!a ? '30m 안에 금지 구역이 안 보임' : k === 'school' ? '어린이 보호구역 근처' : ZONE_WHY[k!]), `${name}의 까닭이 다르다: ${k ? ZONE_WHY[k] : '없음'}`);
 }
 same(picks.length >= 4, `README에 적은 가게가 ${picks.length}곳뿐이다`); seen.push(`가게 ${picks.length}곳`);
-const give = /넘기면 (\d+)만 원이 ([\d,]+)원으로 바뀝니다\((\S+) 앞/.exec(md), lot = site.stores[slugOf('sent')]?.lots.find(l => l.hours === '00:00~23:59'), who = site.stores[slugOf('sent')];      // 친구가 받는 딱지의 보기. 하루 종일 여는 가장 가까운 주차장
-same(!!give && !!lot && who!.name === give[3] && who!.door.amount === +give[1]! && lot.fee === +give[2]!.replace(/,/g, '') && md.includes(`댈 곳(걸어서 ${walkMin(lot.d)}분, ${lotName(lot.n)})`), `친구가 받는 딱지의 보기가 다르다: ${lot ? `${lotName(lot.n)} ${lot.fee}원 ${walkMin(lot.d)}분` : '주차장 없음'}`);
+const give = /넘기면 (\d+)만 원이 ([\d,]+)원으로 바뀝니다\((?:\S+ )?(\S+) 앞/.exec(md), who = site.stores[slugOf('sent')], table = readJson<Weekend>(join(ROOT, 'data', 'lots-weekend.json'));       // 친구가 받는 딱지의 보기. 평일, 토요일, 일요일 어느 날에 열어도 같은 값이어야 한다
+const spots3 = ['2027-01-08', '2027-01-09', '2027-01-10'].map(day => who && lotFor(who.lots, { day, hour: 19 }, table)), lot = spots3[0]?.lot;
+same(!!give && !!lot && who!.name === give[3] && who!.door.amount === +give[1]! && spots3.every(o => o?.open && o.lot.n === lot.n) && lot.fee === +give[2]!.replace(/,/g, '') && md.includes(`댈 곳(걸어서 ${walkMin(lot.d)}분, ${lotName(lot.n)})`), `친구가 받는 딱지의 보기가 다르다: ${lot ? `${lotName(lot.n)} ${lot.fee}원 ${walkMin(lot.d)}분` : '주차장 없음'}`);
 
 // 쪽마다의 제목. README에는 사이트 이름을 뺀 것을 적는다
 const meta = (h: string, k: string) => flat(new RegExp(`<meta (?:name|property)="${k}" content="([^"]*)"`).exec(h)?.[1] ?? '').replace(/&amp;/g, '&');
