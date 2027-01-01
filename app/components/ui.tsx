@@ -1,10 +1,11 @@
 // 여러 화면이 함께 쓰는 작은 조각들: 아이콘, 로고, 딱지 표식, 출처 줄, 가게 한 줄.
 import Link from 'next/link';
-import { LINE_NAME, LINE_RULE, curbFar, lineAmount, type CurbKind, type CurbLine } from '@/lib/curb';
+import { LINE_NAME, LINE_RULE, lineAmount, type CurbKind, type CurbLine } from '@/lib/curb';
 import type { ZoneKind } from '@/lib/fines';
-import type { LngLat } from '@/lib/geo';
+import { toXY, type LngLat } from '@/lib/geo';
 import { NEARBY } from '@/lib/look';
 import { GENRANK, GENRANK_REGIONS, genrankEntity, genrankPlace, genrankQuestion, genrankRegional, storePath } from '@/lib/links';
+import { within } from '@/lib/roads';
 import type { StoreLine } from '@/lib/site';
 import { ICONS, type IconName } from './icons';
 
@@ -87,7 +88,7 @@ export function SourceLine({ entity, question, place, regions, week, note }: { e
 }
 
 // 지도의 색이 무엇인지 한 줄로. 처음 보이는 범위에 있는 것만 적는다
-export const curbsNear = (center: LngLat | null, lines: CurbLine[]) => (center ? [...new Set(lines.filter(l => curbFar(center, l) < NEARBY).map(l => l.k))] : []);
+export const curbsNear = (center: LngLat | null, lines: CurbLine[]) => (center ? [...new Set(lines.filter(l => within(l.pts.map(q => toXY(center, q)), NEARBY).length).map(l => l.k))] : []);
 export function Legend({ curbs, lot, back, school }: { curbs: CurbKind[]; lot?: boolean; back?: boolean; school?: boolean }) {
   return (
     <p className="legend">

@@ -53,9 +53,6 @@ export function lineCellsAround(p: LngLat, radius: number): string[] {
   return keys;
 }
 
-// 그 자리에서 선까지 몇 m인가
-export const curbFar = (p: LngLat, l: CurbLine) => { const pts = l.pts.map(q => toXY(p, q)); return pts.slice(1).reduce((d, q, i) => Math.min(d, nearestOnSegment([0, 0], pts[i], q)[2]), Infinity); };
-
 // 가게 옆 길가의 황색선. 가게 자리에서 within 미터 안에 실선이 있으면 실선, 없고 금지 구간이 있으면 금지 구간, 점선만 있으면 점선.
 // 빌드 스크립트(목록의 딱지)와 가게 화면(한 줄 답)이 같은 셈을 쓴다.
 const RANK: Record<CurbKind, number> = { 1: 1, 3: 2, 2: 3 };
