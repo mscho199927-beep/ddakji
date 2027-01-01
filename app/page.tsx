@@ -19,6 +19,7 @@ import { addDays } from '@/lib/when';
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 const n = (x: number) => x.toLocaleString();
+const tens = (part: number) => ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][Math.max(0, Math.round(part * 10) - 1)];            // 0.73 -> 열 곳 중 "일곱" 곳
 // 휴대폰에서 먼저 보이는 색, 글꼴, 여백, 폭마다 바뀌는 배치. 첫 화면은 꾸밈 파일을 기다리지 않도록 HTML 맨 앞(head)에 넣는다.
 const css = () => readFileSync(join(process.cwd(), 'app', 'globals.css'), 'utf8');
 // 숫자 옆의 원본 링크: 그 가게와 그 질문의 GenRank.com 페이지, 그리고 측정 날짜
@@ -67,7 +68,8 @@ export default function Home() {
       </section>
 
       <section className="find">
-        <h2 className="h-sec">AI는 주차를 {n(f.park)}번 말했지만<br />과태료는 {f.ban ? `${f.ban}번뿐이었어요` : '한 번도 말하지 않았어요'}</h2>
+        <h2 className="h-sec">서울에서 AI가 추천한 가게<br />열 곳 중 {tens(f.seoul.near / f.seoul.placed)} 곳 앞은 딱지 자리예요</h2>
+        <p className="sub">{n(f.seoul.placed)}곳 중 {n(f.seoul.near)}곳은 건물 30m 안에 1분만 세워도 신고되는 자리가 있어요. 그런데 AI는 추천하며 주차를 {n(f.park)}번 말했지만 과태료는 {f.ban ? `${f.ban}번뿐이었어요` : '한 번도 말하지 않았어요'}.</p>
         <ul className="find-bars">
           <li><span>맛집·카페를 물어 받은 답</span><b>{n(f.answers)}편</b><i style={bar(f.answers)} /></li>
           <li><span>그중 주차를 말한 답</span><b>{n(f.park)}편</b><i style={bar(f.park)} /></li>
@@ -119,7 +121,7 @@ export default function Home() {
       <SourceLine regions week={d.week} note="AI 추천 가게는 GenRank.com이 매주 측정한 자료입니다" />
       <Notice>과태료는 기준 금액이에요. 실제 부과는 현장의 표지와 단속 기관의 판단을 따릅니다. 딱지는 미리 보는 그림이고 실제 고지서가 아닙니다. 단속을 피하는 방법은 알려 주지 않습니다. 지도 © OpenStreetMap 기여자, OpenFreeMap.</Notice>
       {svg && <svg width="0" height="0" className="sr" aria-hidden="true"><defs><g id="first-map" dangerouslySetInnerHTML={{ __html: svg }} /></defs></svg>}
-      <Ld data={{ '@type': 'WebSite', name: '딱지 값', url: absolute('/'), inLanguage: 'ko', description: 'AI가 추천한 맛집 앞에 차를 대면 붙는 딱지를 차를 가져오는 친구에게 미리 떼어 보내고, 휴대폰을 탁 내려쳐 싼 값으로 넘기는 사이트' }} />
+      <Ld data={{ '@type': 'WebSite', name: '딱지 값', url: absolute('/'), inLanguage: 'ko', description: 'AI가 추천한 맛집 앞에 차를 대면 붙을 주차 딱지를 약속 전날 밤에 미리 끊어 친구에게 보내는 사이트' }} />
     </main>
   </>);
 }

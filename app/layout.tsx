@@ -4,8 +4,8 @@ import { BASE, SITE_URL } from '@/lib/links';
 import { ogHome, share } from '@/lib/share';
 import './screens.css';
 
-const title = '딱지 값 · AI가 추천한 맛집 앞에 차 대면 얼마짜리 딱지?';
-const description = '주차 딱지를 진짜 딱지처럼 칩니다. AI가 추천한 맛집 앞에 차를 대면 붙는 8만 원짜리를, 휴대폰을 탁 내려쳐 싼 값으로 넘깁니다. 약속 전날 밤, 차를 가져오는 친구에게 한 장 떼어 보내세요.';
+const title = '딱지 값 · 내일 갈 맛집 앞 주차 딱지, 친구에게 미리 끊어 보내기';
+const description = 'AI가 추천한 맛집 앞에 차를 대면 붙을 주차 딱지를 약속 전날 밤에 미리 끊어, 차 가져올 친구에게 보냅니다. 친구가 딱지를 넘기면 8만 원이 2시간 주차 요금으로 바뀌고 댈 곳과 길찾기가 나옵니다.';
 
 const { alternates: _own, ...shared } = share(title, description, '/', ogHome, '이번 주 딱지 값과 8만 원짜리 딱지 한 장');      // 정식 주소(canonical)는 페이지마다 따로 단다
 export const metadata: Metadata = {
