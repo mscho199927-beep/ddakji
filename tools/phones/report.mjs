@@ -1,0 +1,58 @@
+// Release phones 에서 받은 결과(아이폰, 안드로이드, Lighthouse)로 docs/phones.md 와 docs/phones.png 를 쓴다.
+// 쓰는 법: node tools/phones/report.mjs <결과 폴더>      브라우저는 컴퓨터에 깔린 크롬, 다른 자리에 있으면 CHROME=/크롬/실행/파일
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { chromium } from 'playwright-core';
+
+const ROOT = join(import.meta.dirname, '..', '..'), DIR = resolve(process.argv[2]), read = f => JSON.parse(readFileSync(join(DIR, f), 'utf8'));
+const i = read('iphone.json'), a = read('android.json'), l = read('lighthouse.json'), all = Object.values;
+const won = all(a.slaps).find(s => s.back), weak = all(a.slaps).find(s => !s.back), NAME = { home: '첫 화면', turn: '넘긴 딱지', sent: '받은 딱지', store: '가게', search: '찾기', saved: '내 딱지', question: '질문' };
+const ua = s => /(?:Version|Chrome)\/([\d.]+)/.exec(s)[1], sum = (d, f) => all(d.pages).reduce((n, p) => n + f(p), 0), worst = d => Math.max(...all(d.pages).map(p => p.over));
+if (!i.pages.turn?.back || !won || !weak || worst(i) > 0 || worst(a) > 0 || sum(i, p => p.small.length) || sum(a, p => p.small.length)) throw new Error('어긋난 것이 있다. 결과를 먼저 본다');
+const md = `# 아이폰과 안드로이드에서 열어 본 기록
+
+배포한 주소를 그대로 열어 찍고, 누르고, 잰 값입니다. 도구는 [\`tools/phones/\`](../tools/phones)에 있고 GitHub Actions에서 돕니다([\`phones.yml\`](../.github/workflows/phones.yml)). 손에 쥔 기기가 아니라 애플과 구글이 주는 시뮬레이터이고, 운영체제와 브라우저는 진짜입니다.
+
+![아이폰 사파리와 안드로이드 크롬에서 연 화면](phones.png)
+
+| | 아이폰 | 안드로이드 |
+| --- | --- | --- |
+| 기기 | ${i.phone} 시뮬레이터 | Pixel 7 크기의 에뮬레이터 |
+| 운영체제와 브라우저 | iOS ${i.ios}, 사파리 ${ua(i.pages.home.ua)} | 안드로이드 ${a.android}, 크롬 ${a.chrome.split('.')[0]} |
+| 화면 | ${i.pages.home.w}×${i.pages.home.h}px | ${a.pages.home.w}×${a.pages.home.h}px |
+| 본 화면 | ${Object.keys(i.pages).map(k => NAME[k]).join(', ')} | ${Object.keys(a.pages).map(k => NAME[k]).join(', ')} |
+| 가로 넘침 | ${worst(i)}px | ${worst(a)}px |
+| 누르는 칸 가운데 44px보다 작은 것 | ${sum(i, p => p.taps)}개 가운데 ${sum(i, p => p.small.length)}개 | ${sum(a, p => p.taps)}개 가운데 ${sum(a, p => p.small.length)}개 |
+| [딱지 넘기기]를 눌러 넘기기 | 됨 | 됨 |
+
+## 내려쳐 보기
+
+안드로이드 에뮬레이터의 가속도 센서에, 휴대폰을 50도로 쥐고 아래로 내렸다가 딱 멈출 때의 값을 100분의 1초마다 넣었습니다. 값은 안드로이드의 센서 장치와 크롬을 거쳐 사이트로 들어옵니다. 8만 원 딱지는 초속 1.4m로 쳐야 넘어갑니다.
+
+| 넣은 빠르기 | 화면에 나온 말 | 딱지 |
+| --- | --- | --- |
+| 초속 ${weak.speed}m | "${weak.tell}" | 그대로 |
+| 초속 ${won.speed}m | "${won.said.split(' · ')[0]}" | 넘어감 |
+
+가게 화면의 [휴대폰 세워 보기]를 누르고 휴대폰을 17도에서 ${a.tilt[1]}도까지 세우니 지도 속 골목도 일어섰습니다. 아이폰 시뮬레이터에는 움직임 센서가 없어 내려치기와 세우기는 안드로이드에서만 봤습니다.
+
+## 구글 Lighthouse의 휴대폰 기준
+
+느린 4G와 4분의 1 빠르기의 CPU를 흉내 내어 쪽마다 세 번 재고 가운데 값을 적었습니다(Lighthouse ${l[0].version}, ${l[0].at.slice(0, 10)}).
+
+| 화면 | 접근성 | 권장 사항 | 검색 | 성능 (세 번) | 첫 글자 | 가장 큰 글자 | 밀림 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+${l.map(r => `| ${r.name} | ${r['접근성']} | ${r['권장 사항']} | ${r['검색']} | ${r['성능']} (${r.all.join(', ')}) | ${r.FCP} | ${r.LCP} | ${r.CLS} |`).join('\n')}
+
+성능은 지도를 그리는 화면에서 낮습니다. 지도는 글이 먼저 나온 뒤에 얹습니다. 그래픽 장치가 없는 곳에서 재면 지도가 뜨지 않아 첫 화면도 99가 나오지만, 그 값은 쓰지 않았습니다.
+`;
+writeFileSync(join(ROOT, 'docs', 'phones.md'), md); console.log(md);
+
+// 그림: 아이폰 첫 화면, 넘긴 딱지, 안드로이드에서 쳐서 넘긴 딱지, 세워서 일어선 골목, 내 딱지
+const pic = (f, w, top, bottom) => `<i><img src="data:image/png;base64,${readFileSync(join(DIR, `${f}.png`)).toString('base64')}" style="--w:${w};--top:${top};--h:${bottom - top}"></i>`;
+const html = `<!doctype html><meta charset="utf-8"><style>*{margin:0;box-sizing:border-box}body{width:1960px;height:790px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;gap:30px}
+i{display:block;width:350px;height:694px;border-radius:40px;border:7px solid #0e0e10;overflow:hidden;background:#fff;box-shadow:0 20px 50px rgba(14,14,16,.13)}
+img{display:block;width:336px;margin-top:calc(var(--top) / var(--w) * -336px)}</style>
+${pic('iphone-open', 1206, 0, 2440)}${pic('iphone-turn', 1206, 0, 2440)}${pic('android-slap', 1080, 136, 2330)}${pic('android-tilt', 1080, 136, 2330)}${pic('android-saved', 1080, 136, 2330)}`;
+const b = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }) }), p = await b.newPage({ viewport: { width: 1960, height: 790 } });
+await p.setContent(html); await p.evaluate(() => Promise.all([...document.images].map(x => x.decode()))); await p.screenshot({ path: join(ROOT, 'docs', 'phones.png') }); await b.close();

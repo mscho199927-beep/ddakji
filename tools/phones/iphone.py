@@ -35,7 +35,9 @@ def keep(*a, times=8):                                     # 막 켠 시뮬레�
         except (RuntimeError, subprocess.TimeoutExpired) as e: say(f'  ({i + 1}번째 안 됨: {str(e)[-160:].strip()!r})'); time.sleep(20)
     raise SystemExit('시뮬레이터가 대답하지 않는다')
 time.sleep(40); keep('xcrun', 'simctl', 'launch', udid, 'com.apple.mobilesafari'); time.sleep(15)
-keep('xcrun', 'simctl', 'openurl', udid, SITE + '/'); time.sleep(60); shot('open')
+keep('xcrun', 'simctl', 'openurl', udid, SITE + '/'); time.sleep(45)
+sh('xcrun', 'simctl', 'terminate', udid, 'com.apple.mobilesafari', check=False); time.sleep(5)              # 처음 켠 사파리는 안내 말풍선을 띄운다. 껐다 켜면 나오지 않는다
+keep('xcrun', 'simctl', 'openurl', udid, SITE + '/'); time.sleep(45); shot('open')
 
 # 2. 눌러 보고 재기
 sh('sudo', 'safaridriver', '--enable', check=False)
