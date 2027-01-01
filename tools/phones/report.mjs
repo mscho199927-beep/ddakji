@@ -15,7 +15,7 @@ if (!weak.tell) throw new Error('약하게 친 것이 센서에 잡히지 않았
 const perf = l.filter(r => ['첫 화면', '가게'].includes(r.name)).flatMap(r => r.all);
 const md = `# 아이폰과 안드로이드에서 열어 본 기록
 
-배포한 주소를 그대로 열어 찍고, 누르고, 잰 값입니다. 도구는 [\`tools/phones/\`](../tools/phones)에 있고 GitHub Actions에서 돕니다([\`phones.yml\`](../.github/workflows/phones.yml)). 손에 쥔 기기가 아니라 애플과 구글이 주는 시뮬레이터이고, 운영체제와 브라우저는 진짜입니다.
+배포한 주소를 그대로 열어 찍고, 누르고, 잰 값입니다. 도구는 [\`tools/phones/\`](../tools/phones)에 있고 GitHub Actions에서 돕니다(\`lab\` 가지의 \`phones.yml\`). 손에 쥔 기기가 아니라 애플과 구글이 주는 시뮬레이터이고, 운영체제와 브라우저는 진짜입니다.
 
 ![아이폰 사파리와 안드로이드 크롬에서 연 화면](phones.png)
 ${process.env.NOTE ? `\n${process.env.NOTE}\n` : ''}

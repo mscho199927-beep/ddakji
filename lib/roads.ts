@@ -363,6 +363,20 @@ export function onBand(b: Band, p: XY, tol = 0.9) {
   return b.strips.some(s => distToLine(p, s.line) <= s.half + tol);
 }
 
+// 갔다가 그대로 되돌아오는 짧은 곁가지(most m까지)를 뺀다. 걷는 길에 뭉친 점처럼 보인다
+export function unspur(pts: XY[], most = 25): XY[] {
+  const out: XY[] = [];
+  for (const p of pts) {
+    out.push(p);
+    while (out.length >= 3) {
+      const [a, b, c] = out.slice(-3) as [XY, XY, XY], u = [b[0] - a[0], b[1] - a[1]] as XY, v = [c[0] - b[0], c[1] - b[1]] as XY, lu = Math.hypot(...u), lv = Math.hypot(...v);
+      if (lu > 0.3 && lv > 0.3 && (u[0] * v[0] + u[1] * v[1]) / (lu * lv) > -0.94) break;
+      if (lu > 0.3 && lv > 0.3 && Math.min(lu, lv) > most) break;
+      out.splice(-2, 1);
+    }
+  }
+  return out;
+}
 // 가운데에서 r 안에 드는 도막만 남긴다. 선이 나갔다가 다시 들어오면 도막이 여럿이다
 export function within(line: XY[], r: number, [cx, cy]: XY = [0, 0]): XY[][] {
   const out: XY[][] = []; let now: XY[] = [];

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Fragment } from 'react';
 import HomeTicket from '@/components/HomeTicket';
 import MineLink from '@/components/MineLink';
 import { Icon, Ld, Logo, NewTab, Notice, Row, SourceLine, SumSource, Tens, Ticket } from '@/components/ui';
@@ -52,6 +53,7 @@ export default function Home() {
       <section className="ask" aria-label="내가 갈 가게">
         <Link href="/search/" className="search"><Icon name="search" size={20} /><span>내가 갈 가게는 얼마일까요?</span></Link>
         <p className="pills scroll tries">{t.tries.map(s => <Link key={s.slug} className="pill" href={`/e/${encodeURIComponent(s.slug)}/`}>{s.name} <b>{s.won ? `${s.won}만 원` : '없음'}</b></Link>)}</p>
+        <p className="sum-src">원본 GenRank.com: {t.tries.map(s => <Fragment key={s.slug}><a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{s.name}<NewTab /></a> · </Fragment>)}<time dateTime={d.week}>{d.week}</time> 측정</p>
       </section>
 
       <section className="wk">
@@ -95,7 +97,7 @@ export default function Home() {
           <li className="row"><span className="row-main"><Icon name="calendar" /><span className="row-text"><b>약속에 담으면 전날 저녁 8시에 알려 드려요</b><small>다시 열면 그 가게의 딱지부터 보여요</small></span></span></li>
           <li className="row"><Link href="/r/" className="row-main"><Icon name="pin" /><span className="row-text"><b>우리 동네 딱지가 날마다 새로 붙어요</b><small>동네를 한 번만 고르면 돼요</small></span><Icon name="right" size={18} /></Link></li>
           <li className="row"><Link href={`/w/${d.week}/`} className="row-main"><Icon name="swap" /><span className="row-text"><b>딱지 값은 매주 바뀌어요</b><small>GenRank.com이 일요일마다 AI에게 새로 물어봐요</small></span></Link></li>
-          <li className="row"><Link href="/saved/" className="row-main"><Icon name="ticket" /><span className="row-text"><b>넘긴 딱지는 내 것이 돼요</b><small>휴대폰을 탁 내려쳐도 넘어가고, 덜 내는 돈이 쌓여요</small></span></Link></li>
+          <li className="row"><Link href="/saved/" className="row-main"><Icon name="ticket" /><span className="row-text"><b>넘긴 딱지는 내 것이 돼요</b><small>덜 내는 돈이 한 장씩 쌓여요</small></span></Link></li>
         </ul>
       </section>
 
