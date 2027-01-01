@@ -53,7 +53,7 @@ const measure = () => {
       const side = ['Left', 'Right', 'Top', 'Bottom'].map(k => [parseFloat(s[`border${k}Width`]) || 0, rgb(s[`border${k}Color`])]);
       if (side.some(([w, c], i) => w >= 3 && !gray(c) && side.every(([o], j) => i === j || o === 0))) common['한쪽 색 띠']++;
     }
-    if (!el.closest('svg') && seen(el)) {                                                                      // 그려진 색: 글자, 바탕, 테두리
+    if (!el.closest('svg,[hidden]') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden') {                                                                      // 그려진 색: 글자, 바탕, 테두리
       const s = getComputedStyle(el), put = c => { if (c.a > 0) inks[hex(c)] ??= name(el); }; put(rgb(s.backgroundColor));
       for (const k of ['::before', '::after']) { const q = getComputedStyle(el, k); if (q.content !== 'none' && q.content !== 'normal') put(rgb(q.backgroundColor)); }      // 딱지의 종이는 ::before 에 그린다
       if ([...el.childNodes].some(t => t.nodeType === 3 && t.textContent.trim())) put(rgb(s.color));
@@ -92,6 +92,11 @@ const layout = await page.evaluate(() => { const hex = c => { const m = c.match(
   .map(([name, q]) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), s = getComputedStyle(face(el)); return { name, top: Math.round(r.top + scrollY), left: Math.round(r.left), h: Math.round(r.height), w: Math.round(r.width), font: `${parseFloat(s.fontSize)}px ${s.fontWeight}`, color: hex(s.color), back: hex(s.backgroundColor) || (name === '딱지 한 장' ? s.getPropertyValue('--paper').trim() : '') }; }); });
 const foot = layout.find(o => o.name === '[딱지 보내기]');
 if (foot.top + foot.h > 844) bad.push(`첫 화면 390px: 할 일 단추가 첫 화면 밖에 있다 (${foot.top + foot.h}px)`);
+
+// 움직임의 빠르기: 검은 단추를 누른 채 잰 눌리는 시간과, 딱지가 넘어가는 시간. 누른 손가락은 단추 밖에서 떼어 화면이 넘어가지 않게 한다
+const pace = q => page.evaluate(s => parseFloat(getComputedStyle(document.querySelector(s)).transitionDuration), q), motion = { flip: await pace('.tdy .tk-in') };
+await page.mouse.move(foot.left + foot.w / 2, foot.top + foot.h / 2); await page.mouse.down(); motion.press = await pace('.tdy-do .btn'); await page.mouse.move(4, 4); await page.mouse.up();
+if (!(motion.press <= 0.1 && motion.flip > 0.2 && motion.flip < 0.8)) bad.push(`움직임의 빠르기가 다르다: 눌림 ${motion.press}초, 넘김 ${motion.flip}초`);
 
 // 눌러 보기
 const tried = [], fits = [], check = (what, ok) => { tried.push([what, ok]); if (!ok) bad.push(`안 된다: ${what}`); };
@@ -210,11 +215,11 @@ const md = ['# 휴대폰 화면을 잰 기록', '', '`npm run check:phone`이 �
 const sum = f => rows.reduce((n, r) => n + f(r), 0);
 const inks = new Set(rows.flatMap(r => Object.keys(r.inks))), told = {                     // README의 표에 옮기는 잰 값
   widths: WIDTHS, screens: PAGES.length, fits, over: rows.filter(r => r.over > 0).length, short: Math.min(...rows.map(r => r.short)), low: Math.min(...rows.map(r => r.low)), inks: [...inks], odd: [...inks].filter(c => !INKS.has(c)).length,
-  sizes: [...new Set(rows.filter(r => r.w === 390).flatMap(r => Object.keys(r.sizes).map(Number)))].sort((a, b) => b - a), common: Object.fromEntries(Object.keys(rows[0].common).map(k => [k, sum(r => r.common[k])])),
+  motion, sizes: [...new Set(rows.filter(r => r.w === 390).flatMap(r => Object.keys(r.sizes).map(Number)))].sort((a, b) => b - a), common: Object.fromEntries(Object.keys(rows[0].common).map(k => [k, sum(r => r.common[k])])),
 };
 writeFileSync(join(ROOT, 'raw', 'phone.json'), JSON.stringify({ layout, tried, told }));                  // README에 적은 자리가 맞는지 tools/check-readme.ts 가 견준다
 if (write) { writeFileSync(join(ROOT, 'docs', 'phone.md'), md); console.log('docs/phone.md 를 새로 썼다'); }
-console.log(`- 폭 ${told.widths.length}가지 × 화면 ${told.screens}개: 가로 넘침 ${told.over}곳, 가장 낮은 누르는 칸 ${told.short}px, 가장 낮은 대비 ${told.low}:1, 글자 ${told.sizes.join(' ')}px, 쓰인 색 ${told.inks.length}가지에 이름 없는 색 ${told.odd}, ${Object.entries(told.common).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+console.log(`- 폭 ${told.widths.length}가지 × 화면 ${told.screens}개: 가로 넘침 ${told.over}곳, 가장 낮은 누르는 칸 ${told.short}px, 가장 낮은 대비 ${told.low}:1, 글자 ${told.sizes.join(' ')}px, 쓰인 색 ${told.inks.length}가지에 이름 없는 색 ${told.odd}, ${Object.entries(told.common).map(([k, n]) => `${k} ${n}`).join(', ')}, 눌림 ${motion.press}초, 넘김 ${motion.flip}초`);
 console.log(`- 보내기 단추까지 한 화면: ${told.fits.join(', ')}`);
 for (const [what, ok] of tried) console.log(`- ${ok ? '됨' : '안 됨'}: ${what}`);
 if (bad.length) { console.log(`- 어긋난 곳 ${bad.length}건`); bad.slice(0, 30).forEach(b => console.log(`  - ${b}`)); process.exit(1); }

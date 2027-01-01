@@ -10,7 +10,7 @@
 
 [사이트 열기][site] · [친구가 받는 딱지][sent] · [시연 영상][film]
 
-![휴대폰 다섯 화면. ① 흰 바탕에 굵은 제목 “AI가 추천한 ○○ 앞에 차 대면 딱지 최대 8만 원”, 회색 지도의 빨간 원 안에 선 파란 차, 지도에 얹힌 노란 딱지, 검은 보내기 단추 하나 ② 넘긴 딱지는 통째로 초록, 빨간 원은 사라지고 걷는 길만 굵은 초록 선 ③ “친구가 딱지를 보냈어요” 아래 노란 딱지 한 장과 [딱지 넘기기] ④ 골목이 일어서고 금지 구역만 빨간 벽으로 솟은 지도 ⑤ 덜 내는 돈의 합이 가장 큰 글자로 맨 위에, 그 아래 줄을 그은 과태료가 적힌 초록 딱지들](docs/phones.png)
+![휴대폰 다섯 화면. ① 흰 바탕에 굵은 제목 “AI가 추천한 ○○ 앞에 차 대면 딱지 최대 8만 원”, 회색 지도의 빨간 원 안에 선 파란 차, 지도에 얹힌 노란 딱지, 검은 보내기 단추 하나 ② 넘긴 딱지는 통째로 초록, 빨간 원은 사라지고 걷는 길만 굵은 초록 선 ③ “친구가 딱지를 보냈어요” 아래 노란 딱지 한 장과 [딱지 넘기기] ④ 골목이 일어서고 차 둘레의 건물은 낮게 눌린 지도 ⑤ 덜 내는 돈의 합이 가장 큰 글자로 맨 위에, 그 아래 줄을 그은 과태료가 적힌 초록 딱지들](docs/phones.png)
 
 ## 사람마다, 고르는 대로 다른 딱지
 
@@ -47,6 +47,7 @@ if (c.stay === 'long') v += 1; // 같은 자리에 2시간 넘게
 | 여백 | 4의 배수, 화면 옆 20px(360px 휴대폰은 16px) | 215곳 모두 4의 배수 |
 | 누르는 칸 | 44px 이상, 검은 단추는 56px로 화면에 하나 | 가장 낮은 것 44px |
 | 대비 | 4.5:1 이상 | 가장 낮은 글자 5:1 |
+| 움직임 | 누르면 바로 눌리고, 딱지는 종이처럼 넘어감 | 눌림 0.07초, 넘김 0.52초 |
 | 흔한 모양 | 쓰지 않음 | 그러데이션 0, 이모지 0, 유리 효과 0, 한쪽 색 띠 0, 카드 격자 0 |
 
 [`app/globals.css`](app/globals.css):
@@ -54,12 +55,11 @@ if (c.stay === 'long') v += 1; // 같은 자리에 2시간 넘게
 ```css
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; } /* 글씨, 딱지, 넘긴 딱지, 금지 구역, 주차장, 차 */
 :root { --pad: 20px; --title: 27px; --tall: 236px; --rest: 484px; --stub: 112px; } /* 화면 옆, 제목, 지도, 지도 말고 검은 단추까지, 떼는 조각 */
-@media (max-width: 374px) { :root { --pad: 16px; --stub: 100px; } } /* 360px 휴대폰 */
 .btn { height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; } /* 보내기. 검은 단추는 화면에 하나 */
 .tk-stub b { font-size: 42px; font-weight: 800; line-height: 1; } /* 딱지 값 */
 ```
 
-아이폰 17 사파리와 안드로이드 15 크롬에서도 열어 보았고([기록](docs/phones.md)), 구글 Lighthouse 휴대폰 점수는 접근성·권장 사항·검색 모두 100입니다.
+아이폰 17 사파리와 안드로이드 15 크롬에서도 열어 보았습니다([기록](docs/phones.md)).
 
 ## 쓴 GenRank.com API와 실행
 
@@ -72,7 +72,7 @@ npm run weekly && npm start   # 저장된 답으로 굽고 짓고 열기(키 없
 
 ## 쪽마다 다른 제목, 설명, 공유 그림
 
-가게 4,000쪽, 질문 339쪽, 지역 75쪽을 빌드할 때 HTML로 만듭니다. noindex가 없고 `/robots.txt`는 `Allow: /`입니다. [`app/e/[slug]/page.tsx`](app/e/%5Bslug%5D/page.tsx):
+가게 4,000쪽, 질문 339쪽, 지역 75쪽을 빌드할 때 HTML로 만듭니다. 제목, 설명, 공유 그림이 빠진 쪽이 하나라도 있으면 배포가 멈춥니다([`tools/check-site.ts`](tools/check-site.ts)). noindex가 없고 `/robots.txt`는 `Allow: /`입니다. [`app/e/[slug]/page.tsx`](app/e/%5Bslug%5D/page.tsx):
 
 ```tsx
 const title = `${s.name} 앞에 차를 세우면: ${headOf(s)}`;
@@ -81,9 +81,9 @@ return share(title, description, `/e/${encodeURIComponent(s.slug)}/`, ogStore(s)
 
 | 주소 | `<title>` | `description` | `og:image` |
 |---|---|---|---|
-| [`/e/오구반점-seoul-jung/`][a] | 오구반점 앞에 차를 세우면: 과태료 8만 원 구역 | 서울 중구 을지로동 오구반점(중식). AI 6곳 중 6곳이 … | `/og/e-오구반점-seoul-jung.png` |
-| [`/q/places-dining--seoul-seocho/`][q] | “서초 맛집 추천해 줘”에 AI가 추천한 가게 50곳, 그 앞에 차를 대도 될까 | AI 6곳이 “서초 맛집 추천해 줘”라는 질문에 추천한 … | `/og/q-places-dining--seoul-seocho.png` |
-| [`/r/seoul-jung/`][r] | 서울 중구에서 AI가 추천한 가게 186곳, 그 앞에 차를 대도 될까 | 서울 중구 맛집·카페 질문에 AI가 추천한 가게 186곳 … | `/og/r-seoul-jung.png` |
+| [`/e/오구반점-seoul-jung/`][a] | 오구반점 앞에 차를 세우면: 과태료 8만 원 구역 | 서울 중구 을지로동 오구반점(중식). AI 6곳 중 … | `/og/e-오구반점-seoul-jung.png` |
+| [`/q/places-dining--seoul-seocho/`][q] | “서초 맛집 추천해 줘”에 AI가 추천한 가게 50곳, 그 앞에 차를 대도 될까 | AI 6곳이 “서초 맛집 추천해 줘”라는 질문에 … | `/og/q-places-dining--seoul-seocho.png` |
+| [`/r/seoul-jung/`][r] | 서울 중구에서 AI가 추천한 가게 186곳, 그 앞에 차를 대도 될까 | 서울 중구 맛집·카페 질문에 AI가 추천한 가게 … | `/og/r-seoul-jung.png` |
 
 ## 수 옆의 GenRank.com 링크
 

@@ -27,12 +27,12 @@ for (const [, file, body] of md.matchAll(/\[`([\w/[\].-]+\.(?:ts|tsx|css))`\]\([
 same(code >= 12, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
 
 // 화면의 표: 정한 것마다 브라우저가 잰 값(npm run check:phone)과 꾸밈 파일에서 센 값(npm run check:style)이 그대로인가
-type Told = { widths: number[]; fits: string[]; over: number; short: number; low: number; odd: number; sizes: number[]; common: Record<string, number> };
+type Told = { widths: number[]; fits: string[]; over: number; short: number; low: number; odd: number; sizes: number[]; common: Record<string, number>; motion: { press: number; flip: number } };
 const { layout, told: m } = readJson<{ layout: { name: string; top: number }[]; told: Told }>(join(RAW, 'phone.json')), gaps = readJson<{ gap: number }>(join(RAW, 'style.json')).gap, top = (name: string) => layout.find(x => x.name === name)!.top;
 const cells = new Map([...md.matchAll(/^\| ([^|]+) \| [^|]+ \| ([^|]+) \|$/gm)].map(c => [c[1]!, c[2]!])), wants: Record<string, string> = {
   '순서': `390×844에서 y ${top('제목 두 줄')} 제목, ${top('지도')} 지도, ${top('딱지 한 장')} 딱지, ${top('[딱지 보내기]')} 보내기`,
   '한 화면': `${m.fits.map(x => x.replace('x', '×')).join(', ')} 모두`, '색': `이름 붙인 색 밖의 색 ${m.odd}`, '글꼴': `그려진 글자 ${m.sizes.join(' ')}px뿐`, '여백': `${gaps}곳 모두 4의 배수`, '누르는 칸': `가장 낮은 것 ${m.short}px`, '대비': `가장 낮은 글자 ${m.low}:1`,
-  '흔한 모양': Object.entries(m.common).map(([k, n]) => `${k} ${n}`).join(', '),
+  '움직임': `눌림 ${m.motion.press}초, 넘김 ${m.motion.flip}초`, '흔한 모양': Object.entries(m.common).map(([k, n]) => `${k} ${n}`).join(', '),
 }, near = (a: string, b: string) => a.replace(/\d+/g, '#') === b.replace(/\d+/g, '#') && [...a.matchAll(/\d+/g)].every((x, i) => Math.abs(+x[0] - +[...b.matchAll(/\d+/g)][i]![0]) <= 1);      // 글자를 그리는 컴퓨터마다 자리가 1px까지 다르다
 for (const [k, want] of Object.entries(wants)) { const got = cells.get(k) ?? ''; same(got === want || (k === '순서' && near(got, want)), `화면의 표에서 ${k}: 잰 값은 "${want}"인데 README에는 "${got}"`); }
 seen.push(`잰 값 ${Object.keys(wants).length}줄`);

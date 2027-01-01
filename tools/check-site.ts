@@ -50,6 +50,13 @@ for (const name of ['names', 'shops', 'grid', 'lines']) {          // lines(길�
 }
 if (existsSync(join(OUT, 'data', DATA_TAG, 'meta.json')) && readJson<{ tag: string }>(join(OUT, 'data', DATA_TAG, 'meta.json')).tag !== DATA_TAG) fail('묶음 파일의 판이 DATA_TAG와 다르다');
 
+// 모든 쪽에 제목, 설명, 공유 그림이 있는가
+const heads = all.filter(p => p.endsWith('.html'));
+for (const p of heads) {
+  const h = readFileSync(p, 'utf8'), head = h.slice(0, h.indexOf('</head>')), none = Object.entries({ '제목': /<title>[^<]{4,}<\/title>/, '설명': /<meta name="description" content="[^"]{20,}"/, '공유 그림': /<meta property="og:image" content="[^"]+"/ }).filter(([, r]) => !r.test(head)).map(([k]) => k);
+  if (none.length) fail(`${none.join(', ')}이 없는 쪽: ${p.slice(OUT.length)}`);
+}
+
 // 출처 줄과 원본 링크, 위치의 기준
 const site = readJson<SiteData>(join(RAW, 'site', 'pages.json'));
 const html = (path: string) => { const p = join(OUT, path, 'index.html'); return existsSync(p) ? readFileSync(p, 'utf8') : ''; };
