@@ -79,7 +79,7 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
 
 // 첫 화면 390x844: 위에서부터 무엇이 몇 px에 오는가
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage();
-await page.goto(SITE + '/', { waitUntil: 'load' }); await page.waitForTimeout(1200);
+await page.goto(SITE + '/', { waitUntil: 'load' }); await page.addStyleTag({ content: '.net-fail { display: none !important; }' }); await page.waitForTimeout(1200);      // 지도를 못 받는 컴퓨터에서 재도 그 알림에 자리가 밀리지 않게 한다
 const layout = await page.evaluate(() => { const hex = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? []; return m[3] === 0 ? '' : '#' + m.slice(0, 3).map(x => Math.round(x).toString(16).padStart(2, '0')).join(''); }, face = el => el.querySelector('.tk-front') ?? (el.matches('.tk-turn') ? el.firstElementChild : el); return [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크(가게)', '.tdy-sub + .tdy-src span'], ['GenRank.com 원본 링크(질문)', '.tdy-sub + .tdy-src span + span'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['넘기면 댈 곳이 나온다는 말', '.tdy-next'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
   .map(([name, q]) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), s = getComputedStyle(face(el)); return { name, top: Math.round(r.top + scrollY), left: Math.round(r.left), h: Math.round(r.height), w: Math.round(r.width), font: `${parseFloat(s.fontSize)}px ${s.fontWeight}`, color: hex(s.color), back: hex(s.backgroundColor) }; }); });
 const foot = layout.find(o => o.name === '[딱지 보내기]');
@@ -112,8 +112,8 @@ check('새 측정을 못 받았을 때 지난 답을 보여 준다고 알리기'
 await page.goto(SITE + '/?e=' + encodeURIComponent('없는가게-seoul-jung'), { waitUntil: 'load' }); await page.locator('.old:not([hidden])').waitFor({ timeout: 15000 }).catch(() => undefined);
 check('이번 주 자료에 없는 가게로 열면 알리고 오늘의 가게를 보여 주기', (await text('.old:not([hidden])')).includes('찾지 못했어요') && (await text('.tdy-h')).includes(one.name));
 await page.goto(SITE + '/search/?q=' + encodeURIComponent('없는가게이름'), { waitUntil: 'load' });
-await page.waitForFunction(() => /찾지 못했어요/.test(document.querySelector('.results')?.textContent ?? ''), null, { timeout: 20000 }).catch(() => undefined);
-check('못 찾았을 때 안내', (await text('.results')).includes('찾지 못했어요'));
+await page.waitForFunction(() => /‘없는가게이름’ 가게를 찾지 못했어요/.test(document.querySelector('.results')?.textContent ?? ''), null, { timeout: 20000 }).catch(() => undefined);      // 찾기 전의 화면에도 '위치를 찾지 못했어요'가 숨어 있어 가게 이름까지 본다
+check('못 찾았을 때 안내', (await text('.results')).includes('‘없는가게이름’ 가게를 찾지 못했어요'));
 
 // 몸짓: 움직임 센서 값을 흉내 내어 넣는다. 아래로 far(m)를 take초에 내려와 stop초에 멈추는 손을, 휴대폰이 재는 두 값(가속도, 중력을 더한 가속도)으로 바꾼다
 const G = 9.81, TILT = 0.7, up = [0, Math.sin(TILT) * G, Math.cos(TILT) * G], xyz = a => ({ xyz: { x: a[0], y: a[1], z: a[2] } });

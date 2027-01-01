@@ -61,6 +61,9 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .pill { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--fill); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .pill[aria-pressed='true'], .pill[aria-current='true'], .pill.on { background: var(--ink); color: #fff; }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 누르면 손끝에서 살짝 눌렸다가 돌아온다 */
+.btn, .act, .pill, .chip, .tk-turn span, .ask .search { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.btn:active, .act:active, .pill:active, .chip:active, .tk-turn:active span, .ask .search:active { transform: scale(0.97); transition-duration: 0.07s; }
 
 /* ---- 첫 화면: 오늘의 딱지 ----
    위에서부터 제목 두 줄, 설명 한 줄, 원본 링크, 지도와 그 위에 얹은 딱지, 할 일. 390x844에서 여기까지 한 화면에 들어온다. */
