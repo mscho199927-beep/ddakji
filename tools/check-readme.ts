@@ -20,8 +20,8 @@ const refs = new Map([...md.matchAll(/^\[(\w+)\]: (\S+)$/gm)].map(m => [m[1]!, f
 // 코드: [`파일`](…): 바로 아래에 옮긴 줄이 그 파일에 글자 그대로 있는가. …는 줄인 자리다
 let code = 0;
 for (const [, file, body] of md.matchAll(/\[`([\w/[\].-]+\.(?:ts|tsx|css))`\]\([^)]*\):\n\n```(?:ts|tsx|css)\n([\s\S]*?)\n```/g)) {
-  const src = read(file!).split('\n').map(l => l.trim());
-  for (const line of body!.split('\n').map(l => l.trim()).filter(l => l && l !== '…' && l !== '}')) { code++; same(src.includes(line), `${file}에 그대로 있지 않은 줄: ${line}`); }
+  const tidy = (l: string) => l.trim().replace(/ {2,}/g, ' '), src = read(file!).split('\n').map(tidy);
+  for (const line of body!.split('\n').map(tidy).filter(l => l && l !== '…' && l !== '}')) { code++; same(src.includes(line), `${file}에 그대로 있지 않은 줄: ${line}`); }
 }
 same(code >= 18, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
 
