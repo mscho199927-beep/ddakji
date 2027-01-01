@@ -96,7 +96,7 @@ export default function HomeTicket({ data, first, builtDay, weekend }: { data: S
   const sent = absolute(sentPath(cur.path, formatWhen(when))), send = async () => setSaid(await sendTicket({ name: cur.name, v, when: whenText(when, today), url: sent }));
   const flip = (power?: number) => {                                                       // 딱지치기처럼, 넘긴 딱지는 내 것이 된다
     const over = !back; setBack(over);
-    if (over && v.tone === 'fine') setMany(winTicket({ key: cur.key, name: cur.name, path: cur.path, won: v.won, fee: alt && alt.open !== false ? alt.lot.fee : null, day: today, ...(alt && alt.open !== false ? { lot: lotName(alt.lot.n), min: walkMin(alt.lot.d) } : {}) }));
+    if (over && v.tone === 'fine') setMany(winTicket({ key: cur.key, name: cur.name, path: cur.path, won: v.won, fee: alt && alt.open !== false ? alt.lot.fee : null, day: today, ...(alt && alt.open !== false ? { lot: lotName(alt.lot.n), min: walkMin(alt.lot.d) } : {}), ...(cur.ai ? { slug: cur.ai.slug, ai: cur.ai.ai, week: cur.ai.week } : {}) }));
     setSaid(!over ? '' : `${power ? `${power.toFixed(1)}m/s로 쳐서 ` : ''}${v.tone === 'fine' ? '내 딱지가 됐어요' : '넘겼어요'}`);
   };
 

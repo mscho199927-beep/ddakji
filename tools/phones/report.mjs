@@ -1,4 +1,5 @@
 // Release phones 에서 받은 결과(아이폰, 안드로이드, Lighthouse)로 docs/phones.md 와 docs/phones.png 를 쓴다.
+// NOTE=그림 밑에 적을 말(아이폰과 안드로이드를 다른 때에 찍었을 때), GPU=no(Lighthouse를 그래픽 장치가 없는 컴퓨터에서 쟀을 때)
 // 쓰는 법: node tools/phones/report.mjs <결과 폴더>      브라우저는 컴퓨터에 깔린 크롬, 다른 자리에 있으면 CHROME=/크롬/실행/파일
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -17,7 +18,7 @@ const md = `# 아이폰과 안드로이드에서 열어 본 기록
 배포한 주소를 그대로 열어 찍고, 누르고, 잰 값입니다. 도구는 [\`tools/phones/\`](../tools/phones)에 있고 GitHub Actions에서 돕니다([\`phones.yml\`](../.github/workflows/phones.yml)). 손에 쥔 기기가 아니라 애플과 구글이 주는 시뮬레이터이고, 운영체제와 브라우저는 진짜입니다.
 
 ![아이폰 사파리와 안드로이드 크롬에서 연 화면](phones.png)
-
+${process.env.NOTE ? `\n${process.env.NOTE}\n` : ''}
 | | 아이폰 | 안드로이드 |
 | --- | --- | --- |
 | 기기 | ${i.phone} 시뮬레이터 | Pixel 7 크기의 에뮬레이터 |
@@ -47,7 +48,7 @@ const md = `# 아이폰과 안드로이드에서 열어 본 기록
 | --- | --- | --- | --- | --- | --- | --- | --- |
 ${l.map(r => `| ${r.name} | ${r['접근성']} | ${r['권장 사항']} | ${r['검색']} | ${r['성능']} (${r.all.join(', ')}) | ${r.FCP.replace(/\s?s$/, '초')} | ${r.LCP.replace(/\s?s$/, '초')} | ${r.CLS} |`).join('\n')}
 
-글은 어느 화면이나 1초 안팎에 나오고 지도는 그 뒤에 얹습니다. 성능은 지도를 그리는 첫 화면과 가게 화면에서 낮고, 재는 컴퓨터에 따라 크게 달라집니다(이번에도 ${Math.min(...perf)}에서 ${Math.max(...perf)}까지). 그래픽 장치가 없는 곳에서는 지도가 뜨지 않아 첫 화면도 99가 나오지만 그 값은 쓰지 않았습니다.
+글은 어느 화면이나 1초 안팎에 나오고 지도는 그 뒤에 얹습니다. ${process.env.GPU === 'no' ? '이번에는 그래픽 장치가 없는 컴퓨터에서 재어 지도를 그리는 시간이 빠져 있습니다. 성능은 실제 휴대폰보다 높게 나온 값이라 참고만 하고, 앞의 세 점수만 README에 적습니다.' : `성능은 지도를 그리는 첫 화면과 가게 화면에서 낮고, 재는 컴퓨터에 따라 크게 달라집니다(이번에도 ${Math.min(...perf)}에서 ${Math.max(...perf)}까지). 그래픽 장치가 없는 곳에서는 지도가 뜨지 않아 첫 화면도 99가 나오지만 그 값은 쓰지 않았습니다.`}
 `;
 writeFileSync(join(ROOT, 'docs', 'phones.md'), md); console.log(md);
 
