@@ -19,7 +19,7 @@ import { loadAiStore, loadPath } from '@/lib/storeData';
 import { useAppoint } from '@/lib/useAppoint';
 import { askLines, lotLines } from '@/lib/verdict';
 import { useAround } from '@/lib/useAround';
-import { condAt, dayText, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
+import { condAt, dayText, dayWord, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
 import BigTicket, { HitHint, type Slap } from './BigTicket';
 import FirstMap, { type Drawn } from './FirstMap';
 import type { MapApi } from './DoorMap';
@@ -109,11 +109,11 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
   };
 
   const near = !!mine?.hood && !other && !guest, own = !!mine && !mine.hood && !other && !guest;
-  const head = (back && lotLines(alt, v)) || askLines(own ? `${mine!.day ? `${dayText(mine!.day, today)} 가는` : '담아 둔'} ${cur.name}` : `AI가 추천한 ${cur.name}`, v);      // 딱지를 넘기면 제목도 댈 곳의 값으로 바뀐다
+  const head = (back && lotLines(alt, v)) || askLines(own ? `${mine!.day ? `${dayText(mine!.day, today)} 가는` : '담아 둔'} ${cur.name}` : `AI가 추천한 ${cur.name}`, v, own && mine!.day ? '' : dayWord(when.day, today));      // 딱지를 넘기면 제목도 댈 곳의 값으로 바뀐다
   return (
     <section className="tdy" aria-label={own ? '내 약속의 딱지' : near ? '우리 동네의 오늘 딱지' : '오늘의 딱지'}>
       <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
-      <p className="tdy-sub">{near ? `${mine!.hood}의 오늘 딱지예요.` : '약속 전날 밤, 차 가져올 친구에게 떼어 보내는 주차 딱지예요.'}{mine && <> <button onClick={() => setOther(o => !o)}>{!other ? '다른 딱지 보기' : mine.hood ? '우리 동네 딱지 보기' : '내 약속 보기'}</button></>}</p>
+      <p className="tdy-sub">{near ? `${mine!.hood}의 오늘 딱지예요.` : '약속 전날 밤, 차 가져올 친구에게 미리 끊어 보내는 딱지예요.'}{mine && <> <button onClick={() => setOther(o => !o)}>{!other ? '다른 딱지 보기' : mine.hood ? '우리 동네 딱지 보기' : '내 약속 보기'}</button></>}</p>
       {cur.ai ? <Origin of={cur.ai} /> : <p className="tdy-src">AI 추천 목록에는 없는 가게예요.</p>}
 
       <div className="tdy-stage">
@@ -125,15 +125,15 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
         )}
         <div className="map-ui l"><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(when, today)}</button></div>
         <div className="map-ui r" hidden={!live}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name={tilt ? 'flat' : 'cube'} size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
-        <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
+        {slow && <p className="net" role="status">{SAY.mapSlow}</p>}
       </div>
       <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} onSlap={setSlap} /></div>
       </div>
-      <div className="net-fail" role="alert" hidden={!fail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>
+      {fail && <div className="net-fail" role="alert"><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>}
       <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : <HitHint slap={slap} rest="지도를 누르면 차가 그리로 가요" />}</p>
       <Legend curbs={drawn && !a.mapLines.length ? drawn.curbs : curbsNear(center, a.mapLines)} back={back && !!alt} />
-      <p className="old" role="status" hidden={!gone}>{SAY.gone}</p>
-      {data.ai && <p className="old" role="status" hidden={!old}>{SAY.stale(data.ai.week)}</p>}
+      {gone && <p className="old" role="status">{SAY.gone}</p>}
+      {old && data.ai && <p className="old" role="status">{SAY.stale(data.ai.week)}</p>}
 
       <div className="tdy-do">
         <a className="btn" href={sent} onClick={e => { e.preventDefault(); send(); }}>친구에게 딱지 보내기</a>

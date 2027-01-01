@@ -219,6 +219,8 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 /* 내 가게를 넣는 칸 하나 */
 .ask { margin-top: 20px; }
 .ask .search { margin-top: 0; color: var(--sub); font-weight: 600; }
+.tries { margin-top: 8px; } /* 가게마다 다른 딱지 셋 */
+.tries b { font-weight: 800; }
 
 /* AI가 이번 주에 말하지 않은 딱지 값: 큰 숫자 하나와 그런 가게 */
 .wk-sum { margin-top: 4px; font-size: 42px; font-weight: 800; line-height: 1.3; letter-spacing: -0.045em; }
@@ -247,11 +249,9 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .wk-src a { display: inline-block; padding: 4px 0; }
 
 /* AI가 말하지 않은 것 */
-.find-bars { display: grid; gap: 16px; margin-top: 20px; }
-.find-bars li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; font-size: 14px; color: var(--sub); }
-.find-bars b { font-size: 16px; font-weight: 800; color: var(--ink); }
-.find-bars i { grid-column: 1 / -1; display: block; height: 10px; border-radius: 99px; background: var(--ink); }
-.find-bars .zero i { width: 100% !important; background: none; border: 1.6px dashed var(--edge); }
+.tens { display: block; width: 100%; margin: 16px 0 12px; } /* 열 곳 가운데 몇 곳인지 딱지 열 장으로 */
+.tens path { fill: #fff; stroke: var(--edge); stroke-width: 3px; }
+.tens .on { fill: var(--ticket); stroke: var(--ink); }
 .wk .sum-src { margin: 4px 0 8px; }
 .find .sum-src { margin-top: 12px; }
 .find .sum-src + .fold { margin-top: 12px; border-top: 1px solid var(--line); }

@@ -21,7 +21,7 @@ import { LEAF_NAME, type Cand, type Cover } from '@/lib/types';
 import { useAppoint } from '@/lib/useAppoint';
 import { askLines, lotLines, sentLines } from '@/lib/verdict';
 import { KIND_ORDER, useAround } from '@/lib/useAround';
-import { condAt, firstWhen, formatWhen, hoursText, lotFor, remind, whenText } from '@/lib/when';
+import { condAt, dayWord, firstWhen, formatWhen, hoursText, lotFor, remind, whenText } from '@/lib/when';
 import { Back } from './Back';
 import BigTicket, { HitHint, feeText, type Slap } from './BigTicket';
 import type { CarInfo, MapApi } from './DoorMap';
@@ -141,7 +141,7 @@ export default function StoreView({ data }: { data: StoreData }) {
   const modelName = (id: string) => data.ai?.models.find(m => m.id === id)?.name ?? id;
   const posText = pin ? '내가 찍은 문 자리 기준이에요' : data.how === 'door' ? '문 위치를 확인한 가게예요' : data.how === 'addr' ? 'AI가 알려 준 주소의 건물 기준이에요' : data.how === 'pick' ? '지도에서 고른 자리 기준이에요' : center ? `건물 기준이에요 · 상가정보 ${yymm(data.shopsAsOf)}` : '';
   const flip = (s: Sec) => () => setOpen(o => (o === s ? null : s));
-  const head = (back && lotLines(alt, v)) || (sent ? sentLines(data.name) : askLines(data.name, v));                     // 딱지를 넘기면 제목도 댈 곳의 값으로 바뀐다
+  const head = (back && lotLines(alt, v)) || (sent ? sentLines(data.name) : askLines(data.name, v, dayWord(at.day, today)));                     // 딱지를 넘기면 제목도 댈 곳의 값으로 바뀐다
 
   return (
     <main className="page page-store">
@@ -168,11 +168,11 @@ export default function StoreView({ data }: { data: StoreData }) {
             <div className="map-ui l" hidden={sent}><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(at, today)}</button></div>
             <div className="map-ui r" hidden={!mapOn || mapFail}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name={tilt ? 'flat' : 'cube'} size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
             {pinning ? <p className="map-hint">가게 문 자리를 눌러 주세요</p> : sensor && <p className="map-hint lean">휴대폰을 세워 보세요</p>}
-            <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
+            {slow && <p className="net" role="status">{SAY.mapSlow}</p>}
           </div>
           <div ref={tk}><BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} memo={sent ? `${whenText(at, today)} 약속` : undefined} onSlap={setSlap} /></div>
         </div>
-        <div className="net-fail" role="alert" hidden={!mapFail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={() => { setMapFail(false); setMapOn(false); setMapKey(k => k + 1); }}>{SAY.again}</button></div>
+        {mapFail && <div className="net-fail" role="alert"><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={() => { setMapFail(false); setMapOn(false); setMapKey(k => k + 1); }}>{SAY.again}</button></div>}
         <p className="tdy-next" role="status">{said || (sent && back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : <HitHint slap={slap} rest={sent ? '내 딱지도 돼요' : mapFail ? '' : '지도를 누르면 차가 그리로 가요'} />)}</p>
         <Legend curbs={curbsNear(center, mapLines)} lot={mapLots.some(l => meters(center, l.p) < NEARBY)} back={back && !!alt} school={zones.some(z => z.k === 'school')} />
         <p className="sr" aria-live="polite">{carSay}</p>

@@ -7,9 +7,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import HomeTicket from '@/components/HomeTicket';
 import MineLink from '@/components/MineLink';
-import { Icon, Ld, Logo, Notice, Row, SourceLine, SumSource, Ticket } from '@/components/ui';
+import { Icon, Ld, Logo, NewTab, Notice, Row, SourceLine, SumSource, Tens, Ticket } from '@/components/ui';
 import { scene, site } from '@/lib/data';
 import { absolute, genrankEntity, genrankQuestion, rPath } from '@/lib/links';
+import { SAY } from '@/lib/load';
 import type { FrontRow } from '@/lib/site';
 import { fromPage } from '@/lib/storeData';
 import { bigWon } from '@/lib/text';
@@ -18,12 +19,13 @@ import { addDays } from '@/lib/when';
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 const n = (x: number) => x.toLocaleString();
+const COUNT = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];      // 열 곳 중 "일곱" 곳
 // 휴대폰에서 먼저 보이는 색, 글꼴, 여백, 폭마다 바뀌는 배치. 첫 화면은 꾸밈 파일을 기다리지 않도록 HTML 맨 앞(head)에 넣는다.
 const css = () => readFileSync(join(process.cwd(), 'app', 'globals.css'), 'utf8');
 // 숫자 옆의 원본 링크: 그 가게와 그 질문의 GenRank.com 페이지, 그리고 측정 날짜
 const Gen = ({ s, week }: { s: FrontRow; week: string }) => (
   <p className="wk-src">
-    <a href={genrankEntity(s.slug)} target="_blank" rel="noopener">GenRank.com: AI {s.ai}곳 {s.m4}번 추천</a> · <a href={genrankQuestion(s.q.slug)} target="_blank" rel="noopener" title={s.q.text} aria-label={`GenRank.com에서 “${s.q.text}” 질문 보기`}>질문</a> · <time dateTime={week}>{+week.slice(5, 7)}/{+week.slice(8, 10)}</time> 측정
+    <a href={genrankEntity(s.slug)} target="_blank" rel="noopener">GenRank.com: AI {s.ai}곳 {s.m4}번 추천<NewTab /></a> · <a href={genrankQuestion(s.q.slug)} target="_blank" rel="noopener" title={s.q.text} aria-label={`GenRank.com에서 “${s.q.text}” 질문 보기`}>질문</a> · <time dateTime={week}>{+week.slice(5, 7)}/{+week.slice(8, 10)}</time> 측정
   </p>
 );
 // 딱지 한 줄. say가 있으면 AI가 그 가게를 추천하며 한 말을 함께 적는다
@@ -37,7 +39,7 @@ const WeekRow = ({ s, week }: { s: FrontRow; week: string }) => (
 
 export default function Home() {
   const d = site(), f = d.facts, t = d.front, one = d.stores[t.slug], { svg, ...drawn } = scene(t.slug) ?? { svg: '' };          // svg: 오늘의 가게 둘레를 진짜 길로 그려 둔 그림
-  const bar = (x: number) => ({ width: `${Math.max(x ? 1.5 : 0, (x / f.answers) * 100).toFixed(1)}%` });
+  const ten = Math.max(1, Math.round((f.seoul.near / f.seoul.placed) * 10));                // 서울의 추천 가게 열 곳 가운데 앞이 딱지 자리인 곳
   const bill = f.bill, last = d.weekFacts[d.weeks.filter(w => w < d.week).at(-1) ?? '']?.bill;
   const gap = bill && last ? bill.most - last.most : 0;                                    // 지난주와의 차이. 지난주 자료가 있을 때만 적는다
   return (<>
@@ -49,6 +51,7 @@ export default function Home() {
 
       <section className="ask" aria-label="내가 갈 가게">
         <Link href="/search/" className="search"><Icon name="search" size={20} /><span>내가 갈 가게는 얼마일까요?</span></Link>
+        <p className="pills scroll tries">{t.tries.map(s => <Link key={s.slug} className="pill" href={`/e/${encodeURIComponent(s.slug)}/`}>{s.name} <b>{s.won ? `${s.won}만 원` : '없음'}</b></Link>)}</p>
       </section>
 
       <section className="wk">
@@ -65,12 +68,9 @@ export default function Home() {
       </section>
 
       <section className="find">
-        <h2 className="h-sec">AI는 주차를 {n(f.park)}번 말했지만<br />과태료는 {f.ban ? `${f.ban}번뿐이었어요` : '한 번도 말하지 않았어요'}</h2>
-        <ul className="find-bars">
-          <li><span>맛집·카페를 물어 받은 답</span><b>{n(f.answers)}편</b><i style={bar(f.answers)} /></li>
-          <li><span>그중 주차를 말한 답</span><b>{n(f.park)}편</b><i style={bar(f.park)} /></li>
-          <li className="zero"><span>그중 주정차 금지나 과태료를 말한 답</span><b>{n(f.ban)}편</b><i style={bar(f.ban)} /></li>
-        </ul>
+        <h2 className="h-sec">서울에서 AI가 추천한 가게<br />열 곳 중 {COUNT[ten - 1]} 곳 앞은 딱지 자리예요</h2>
+        <Tens on={ten} />
+        <p className="sub">{n(f.seoul.placed)}곳 중 {n(f.seoul.near)}곳은 건물 30m 안에 1분만 세워도 신고되는 자리가 있어요. 그런데 AI는 추천하며 주차를 {n(f.park)}번 말했지만 과태료는 {f.ban ? `${f.ban}번뿐이었어요` : '한 번도 말하지 않았어요'}.</p>
         <SumSource week={d.week} />
         <details className="fold said">
           <summary className="fold-head"><span><b>‘주차돼요’라던 가게 앞의 딱지</b><small>그 말만 믿고 가게 앞에 대면</small></span><Icon name="down" size={20} /></summary>
@@ -99,6 +99,16 @@ export default function Home() {
         </ul>
       </section>
 
+      <details className="fold help">
+        <summary className="fold-head"><span><b>지도나 자료가 안 나올 때</b><small>화면에 나오는 말과 이어서 할 수 있는 일</small></span><Icon name="down" size={20} /></summary>
+        <div className="how">
+          <p><b>지도가 늦으면</b> “{SAY.mapSlow}”<br />딱지는 그동안에도 넘길 수 있어요.</p>
+          <p><b>지도를 못 받으면</b> “{SAY.mapFail} {SAY.mapFailMore}”<br />[{SAY.again}]를 누르면 다시 받아요.</p>
+          <p><b>찾는 가게가 없으면</b> “{SAY.none('○○')}”<br />지역을 골라 다시 찾거나 지도에서 자리를 고를 수 있어요.</p>
+          <p><b>GenRank.com의 새 측정이 늦으면</b> “{SAY.stale(d.week)}”</p>
+        </div>
+      </details>
+
       <ul className="rows menu">
         <Row href={rPath(one.region.slug)} title={`${one.region.name}에서 AI가 추천한 가게 더 보기`} />
         <Row href="/method/" title="딱지 값은 어떻게 계산하나요" />
@@ -107,7 +117,7 @@ export default function Home() {
       <SourceLine regions week={d.week} note="AI 추천 가게는 GenRank.com이 매주 측정한 자료입니다" />
       <Notice>과태료는 기준 금액이에요. 실제 부과는 현장의 표지와 단속 기관의 판단을 따릅니다. 딱지는 미리 보는 그림이고 실제 고지서가 아닙니다. 단속을 피하는 방법은 알려 주지 않습니다. 지도 © OpenStreetMap 기여자, OpenFreeMap.</Notice>
       {svg && <svg width="0" height="0" className="sr" aria-hidden="true"><defs><g id="first-map" dangerouslySetInnerHTML={{ __html: svg }} /></defs></svg>}
-      <Ld data={{ '@type': 'WebSite', name: '딱지 값', url: absolute('/'), inLanguage: 'ko', description: 'AI가 추천한 맛집 앞에 차를 대면 붙는 딱지를 차를 가져오는 친구에게 미리 떼어 보내고, 휴대폰을 탁 내려쳐 싼 값으로 넘기는 사이트' }} />
+      <Ld data={{ '@type': 'WebSite', name: '딱지 값', url: absolute('/'), inLanguage: 'ko', description: 'AI가 추천한 맛집 앞에 차를 대면 붙을 주차 딱지를 약속 전날 밤에 미리 끊어 친구에게 보내는 사이트' }} />
     </main>
   </>);
 }

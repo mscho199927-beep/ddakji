@@ -48,6 +48,7 @@ const FLAT = 5, THREE = 10;               // 지도 자료는 높이를 모르�
 const VIEW = 44;                          // 처음 보이는 범위: 가게에서 사방 44m. 바깥에서 view로 바꿀 수 있다
 const COME = 60;                          // 처음에 차가 달려오는 거리(m)
 const ROAM = 450;                         // 지도를 옮기고 줄여 볼 수 있는 범위(m). 바깥에서 range로 더 넓게 줄 수 있다
+const WIDE = 500;                         // 댈 주차장으로 갈 때는 범위를 이만큼(m) 넓힌다
 const ROAD_MARGIN = 60;                   // 차가 다닐 길은 그 범위보다 이만큼 더 넓게 꺼내 둔다
 // 주차장 네모의 한 변의 절반(m). 자료에 넓이가 없어 구획 수로 어림한다(한 구획에 25㎡). 구획 수를 모르면 9m.
 const lotHalf = (l: MapLot) => (l.slots ? Math.max(7, Math.min(16, Math.sqrt(l.slots * 25) / 2)) : 9);
@@ -600,6 +601,7 @@ export default function DoorMap(props: Props) {
     const top = s.lotAt ? (y > 0 ? CHIPS + 64 : CHIPS + 50) : pad + (bare ? 20 : 60), low = s.lotAt && lift ? (y > 0 ? 56 : 44) : pad;       // 주차장이 가게보다 위면 위에 요금표, 아래에 가게 이름이 들어갈 자리를 둔다
     if (p.x >= pad && p.x <= c.clientWidth - pad && p.y >= top && p.y <= c.clientHeight - low - lift) return;
     s.homed = false;
+    if (s.lotAt) roam(WIDE);                                                                // 먼 주차장은 평소의 범위보다 넓게 물러나야 가게와 함께 보인다
     const near = map.cameraForBounds([offset(center, -view(), -view()), offset(center, view(), view())], { bearing });
     const cam = map.cameraForBounds([offset(center, Math.min(0, x) - 6, Math.min(0, y) - 4), offset(center, Math.max(0, x) + 6, Math.max(0, y) + 4)], { bearing, padding: { top: Math.max(top, CHIPS + 50), bottom: low + (lift ? 0 : 16), left: 50, right: bare || !s.hand ? 50 : 76 } });
     if (cam?.zoom !== undefined) map.easeTo({ center: cam.center, zoom: Math.min(cam.zoom, near?.zoom ?? cam.zoom) + (map.getPitch() > 20 ? 0.5 : 0), duration: reduced() ? 0 : 500 });      // 기울어진 지도에서는 셈이 넉넉하게 나와 조금 다가간다
@@ -755,9 +757,9 @@ export default function DoorMap(props: Props) {
     dodge();
   }
   // 지도를 옮기고 줄일 수 있는 범위. 이 범위 안의 금지 구역과 주차장은 모두 그린다.
-  function roam() {
+  function roam(more = 0) {
     const s = st.current, map = s.map; if (!map || now.current.free) return;
-    const { center, range } = now.current, R = range ?? ROAM;
+    const { center, range } = now.current, R = (range ?? ROAM) + more;
     map.setMaxBounds([offset(center, -R, -R), offset(center, R, R)]);
   }
   // 차가 화면 안에 있으면 차를 가운데 두고 키우고 줄인다
@@ -784,6 +786,7 @@ export default function DoorMap(props: Props) {
     st.current.homed = true;
     if (!st.current.moving) veil(true);
     const { tilt } = now.current;
+    map.once('moveend', () => { if (!st.current.lotAt) roam(); });
     map.easeTo({ center: focus(), zoom: fitZoom() + closer(tilt ? 50 : 0), pitch: tilt ? 50 : 0, bearing: tilt ? facing() : 0, duration: reduced() ? 0 : 400 });
   }
 
@@ -893,10 +896,10 @@ export default function DoorMap(props: Props) {
           map.addLayer({ id: 'zone-fill', type: 'fill', source: 'zones', paint: { 'fill-color': C.zone, 'fill-opacity': ['get', 'o'] } }, 'bldg-3d');
           map.addLayer({ id: 'zone-line', type: 'line', source: 'zones', paint: { 'line-color': C.zoneEdge, 'line-width': 1 } }, 'bldg-3d');
           map.addLayer({ id: 'veil', type: 'fill', source: 'veil', paint: { 'fill-color': '#FFFFFF', 'fill-opacity': 0, 'fill-antialias': false } }, 'bldg-3d');
-          map.addLayer({ id: 'ring', type: 'circle', source: 'ring', paint: { 'circle-color': C.zone, 'circle-opacity': RING.fill, 'circle-stroke-color': C.zone, 'circle-stroke-opacity': RING.line, 'circle-stroke-width': RING.width, 'circle-pitch-alignment': 'map',      // 차가 선 금지 구역의 둘레. 점을 키워 그려 모가 나지 않는다
-            'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 13, ['*', ['get', 'r'], ppmAt(center[1], 13)], 19, ['*', ['get', 'r'], ppmAt(center[1], 19)]] } }, 'curb-edge');
           map.addLayer({ id: 'lead', type: 'line', source: 'lead', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#0E0E10', 'line-opacity': 0.5, 'line-width': 3, 'line-dasharray': [0.1, 2.2] } }, 'bldg-3d');       // 건물 모양이 지도에 없는 가게와 차를 잇는 점선
           map.addLayer({ id: 'shop-fill', type: 'fill', source: 'shop', paint: { 'fill-color': C.shop } }, 'curb-edge');                                     // 가게가 든 건물
+          map.addLayer({ id: 'ring', type: 'circle', source: 'ring', paint: { 'circle-color': C.zone, 'circle-opacity': RING.fill, 'circle-stroke-color': C.zone, 'circle-stroke-opacity': RING.line, 'circle-stroke-width': RING.width, 'circle-pitch-alignment': 'map',      // 차가 선 금지 구역의 둘레. 점을 키워 그려 모가 나지 않는다
+            'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 13, ['*', ['get', 'r'], ppmAt(center[1], 13)], 19, ['*', ['get', 'r'], ppmAt(center[1], 19)]] } }, 'curb-edge');
           map.addLayer({ id: 'shop-3d', type: 'fill-extrusion', source: 'shop', layout: { visibility: 'none' }, paint: { 'fill-extrusion-color': C.shopTop, 'fill-extrusion-height': ['get', 'h'] } }, 'road-name');
           map.addLayer({ id: 'nav-line', type: 'line', source: 'nav', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': C.car, 'line-opacity': 0.55, 'line-width': 4 } }, 'bldg');
           map.addLayer({ id: 'nav-end', type: 'circle', source: 'nav', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': '#FFFFFF', 'circle-radius': 6, 'circle-stroke-color': C.car, 'circle-stroke-width': 2.5 } }, 'bldg');

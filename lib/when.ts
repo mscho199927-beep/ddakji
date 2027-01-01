@@ -26,6 +26,7 @@ export function hourText(h: number) {
 }
 export const dateText = (day: string) => `${+day.slice(5, 7)}월 ${+day.slice(8, 10)}일(${DOW[dow(day)]})`;
 export const dayText = (day: string, today: string) => (day === today ? '오늘' : day === addDays(today, 1) ? '내일' : dateText(day));
+export const dayWord = (day: string, today: string) => (day === today ? '오늘' : day === addDays(today, 1) ? '내일' : '그날');       // 제목에 넣는 짧은 말. 날짜는 지도 위의 단추에 적혀 있다
 export const whenText = (w: When, today: string) => `${dayText(w.day, today)} ${hourText(w.hour)}`;
 
 // 바로 고르는 네 가지. 내일이 토요일이면 나머지 둘은 일요일로 한다.

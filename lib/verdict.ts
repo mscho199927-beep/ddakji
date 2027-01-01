@@ -12,14 +12,16 @@ export type Verdict = {
   head: [string, string]; why: string; short: string;
   tone: Tone; title: string; rule: string; note: string;          // 딱지에 적는 세 줄: 어떤 자리인가, 규칙, 조건
 };
-// 화면 제목 두 줄: "오구반점 앞에 / 차 대면 딱지 최대 8만 원". 첫 화면과 가게 화면이 함께 쓴다. "앞에"까지 한 줄에 안 들어가게 긴 이름은 "앞에"를 아랫줄로 내려 세 줄이 되지 않게 한다
+// 화면 제목 두 줄: "오구반점 앞에 / 내일 차 대면 딱지 최대 8만 원". 첫 화면과 가게 화면이 함께 쓴다. "앞에"까지 한 줄에 안 들어가게 긴 이름은 "앞에"를 아랫줄로 내려 세 줄이 되지 않게 한다
 const ASK: Record<Exclude<Tone, 'fine'>, string> = { maybe: '앞이 어린이 보호구역일 수 있어요', none: '앞에 금지 구역이 안 보여요', ask: '위치를 아직 찾지 못했어요', wait: '앞을 살펴보는 중이에요' };
 // 굵은 제목 글씨로 적었을 때의 너비(글자 크기의 몇 배). 360px 휴대폰의 한 줄에는 글자 크기의 12배쯤이 들어간다
 const wide = (s: string) => [...s].reduce((n, c) => n + (c === ' ' ? 0.23 : /[ㄱ-힣]/.test(c) ? 0.83 : 0.56), 0);
 // 딱지 값보다 주차장이 얼마나 싼가(원). 딱지가 안 붙는 자리이거나 요금을 모르면 0
 export const lessOf = (v: Pick<Verdict, 'tone' | 'won'>, fee: number | null) => (v.tone === 'fine' && fee !== null ? v.won * 10000 - fee : 0);
 export const wonText = (v: Pick<Verdict, 'won' | 'most'>) => `${v.most ? '최대 ' : ''}${v.won}만 원`;
-export const askLines = (name: string, v: Pick<Verdict, 'tone' | 'won' | 'most'>): [string, string] => (v.tone !== 'fine' ? [name, ASK[v.tone]] : wide(`${name} 앞에`) <= 12.05 ? [`${name} 앞에`, `차 대면 딱지 ${wonText(v)}`] : [name, `앞에 차 대면 딱지 ${wonText(v)}`]);
+export const fitsHead = (name: string) => wide(`${name} 앞에`) <= 12.05;
+// day: 언제 가는가("내일"). 미리 끊는 딱지라서 제목에 때를 적는다. 이름이 길어 "앞에"가 아랫줄로 가면 자리가 없어 뺀다
+export const askLines = (name: string, v: Pick<Verdict, 'tone' | 'won' | 'most'>, day = ''): [string, string] => (v.tone !== 'fine' ? [name, ASK[v.tone]] : fitsHead(name) ? [`${name} 앞에`, `${day && `${day} `}차 대면 딱지 ${wonText(v)}`] : [name, `앞에 차 대면 딱지 ${wonText(v)}`]);
 // 친구가 보낸 딱지를 열었을 때의 제목: "친구가 화곡영양족발 앞 / 딱지를 보냈어요"
 export const sentLines = (name: string): [string, string] => (wide(`친구가 ${name} 앞`) <= 12.05 ? [`친구가 ${name} 앞`, '딱지를 보냈어요'] : [name, '앞 딱지를 친구가 보냈어요']);
 // 딱지를 넘기면 제목도 바뀐다: "영남 주차장에 대면 / 7만 6,160원 덜 내요". 값과 이름은 딱지에 적혀 있으니 제목에는 얼마나 덜 내는지를 적는다. 이름이 길면 "가까운 주차장"으로 줄여 두 줄을 지킨다

@@ -39,6 +39,13 @@ export function Logo() {
 // 가게 목록 앞머리의 딱지. 값이 있으면 노랑에 "4만", 없으면 회색에 "없음", 위치를 아직 못 찾았으면 점선에 "확인 전"
 // maybe: 근처에 어린이 보호구역이 있을 뿐 가게 앞이 구역 안인지는 모르는 가게. 점선 테두리로 구별한다.
 // curb: 1분 단속 구역은 없지만 가게 옆 길가에 황색선이 있는 가게. 황색선 길가의 과태료를 적는다.
+const SHAPE = 'M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z';
+// 열 곳 가운데 몇 곳 앞이 딱지 자리인지, 딱지 열 장으로 보인다
+export const Tens = ({ on }: { on: number }) => (
+  <svg className="tens" viewBox="0 0 680 42" role="img" aria-label={`열 곳 가운데 ${on}곳`}>
+    {Array.from({ length: 10 }, (_, i) => <path key={i} className={i < on ? 'on' : undefined} transform={`translate(${(i * 69.3).toFixed(1)} 0)`} d={SHAPE} />)}
+  </svg>
+);
 export function Ticket({ door, small, maybe, curb, turned }: { door: number | null; small?: boolean; maybe?: boolean; curb?: CurbKind; turned?: boolean }) {     // turned: 넘겨서 내 것이 된 딱지는 초록이다
   const line = door === 0 && curb ? lineAmount() : 0;
   const kind = door === null ? 'ask' : door > 0 ? (maybe ? 'maybe' : door > 5 ? 'has' : 'low') : line ? 'low' : 'none';            // 4만 원 자리는 옅은 노랑이라 8만 원 자리와 훑어만 봐도 다르다
@@ -47,7 +54,7 @@ export function Ticket({ door, small, maybe, curb, turned }: { door: number | nu
   return (
     <span className={`ticket ticket-${kind}${small ? ' ticket-small' : ''}${turned ? ' ticket-turned' : ''}`} role="img" aria-label={say}>
       <svg width="56" height="42" viewBox="0 0 56 42" aria-hidden="true">
-        <path d="M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z" />
+        <path d={SHAPE} />
       </svg>
       <b>{label}</b>
     </span>
@@ -56,15 +63,17 @@ export function Ticket({ door, small, maybe, curb, turned }: { door: number | nu
 
 // 출처 줄. GenRank.com에서 온 값 곁에 둔다. 목록이 아니라 그 가게, 그 질문의 원본으로 보낸다.
 // place는 [업종, 지역]이고 그 지역의 순위로, regions는 지역 지수 목록으로 보낸다.
+// 새 창으로 열리는 원본 링크라는 것을 화면 읽기 프로그램에도 알린다
+export const NewTab = () => <i className="sr"> 원본 보기(새 창)</i>;
 // 제목 아래의 한 줄: 추천 수(그 가게의 원본으로 가는 링크)와 측정 날짜. 물어본 질문과 AI가 한 말은 가게 화면의 접은 줄에 있다
 type Named = { slug: string; ai: number; m4: number; week: string };
 export function Origin({ of: s }: { of: Named }) {
-  return <p className="tdy-src own"><a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 `}<i className="wide">4주 동안 </i>{`${s.m4}번 추천`}</a>{'\u00a0· '}<time dateTime={s.week}>{s.week} 측정</time></p>;      // 가운뎃점은 앞말에 붙인다. 줄이 바뀌어도 점으로 시작하는 줄이 없게
+  return <p className="tdy-src own"><a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 `}<i className="wide">4주 동안 </i>{`${s.m4}번 추천`}<NewTab /></a>{'\u00a0· '}<time dateTime={s.week}>{s.week} 측정</time></p>;      // 가운뎃점은 앞말에 붙인다. 줄이 바뀌어도 점으로 시작하는 줄이 없게
 }
 
 // 합친 숫자 바로 아래의 원본 링크: 그 숫자를 센 지역 질문들의 GenRank.com 목록과 측정 날짜
 export function SumSource({ week }: { week: string }) {
-  return <p className="sum-src">원본 GenRank.com: <a href={genrankRegional('places-dining')} target="_blank" rel="noopener">지역별 식당</a> · <a href={genrankRegional('places-cafes')} target="_blank" rel="noopener">지역별 카페</a> · <time dateTime={week}>{week}</time> 측정</p>;
+  return <p className="sum-src">원본 GenRank.com: <a href={genrankRegional('places-dining')} target="_blank" rel="noopener">지역별 식당<NewTab /></a> · <a href={genrankRegional('places-cafes')} target="_blank" rel="noopener">지역별 카페<NewTab /></a> · <time dateTime={week}>{week}</time> 측정</p>;
 }
 
 // 목록의 제목 바로 아래에 두는 원본 링크. 추천 수가 나온 GenRank.com의 그 질문이나 지역 목록과 측정 날짜
