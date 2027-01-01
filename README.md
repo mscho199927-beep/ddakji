@@ -1,6 +1,6 @@
 # 딱지 값
 
-**"거기 앞에 대지 마" 대신, 내일 붙을 과태료 딱지를 오늘 밤 미리 끊어 친구에게 보냅니다.** 맛집을 고른 2030 직장인이 약속 전날 밤에 엽니다. AI가 추천한 가게의 자리를 전국 버스정류소·횡단보도·소방시설·황색선 자료와 겹쳐, 내일 그 앞에 차를 대면 붙을 딱지를 친구 앞으로 한 장 끊습니다.
+**"거기 앞에 대지 마" 대신, 내일 붙을 과태료 딱지를 오늘 밤 미리 끊어 친구에게 보냅니다.** 맛집을 고른 2030 직장인이 약속 전날 밤에 엽니다. AI가 추천한 가게의 자리를 공공데이터의 버스정류소·횡단보도·소방시설·황색선과 겹쳐, 내일 그 앞에 차를 대면 붙을 딱지를 친구 앞으로 한 장 끊습니다.
 
 **처음 보는 것**: 아직 대지도 않은 차에 과태료가 먼저 도착합니다. 과태료는 늘 어기고 나서야 알지만 여기서는 어기기 전날 밤에, 친구가 보낸 메시지로 옵니다. 받은 친구가 딱지를 넘기면 8만 원이 3,840원으로 바뀝니다(영등포 예가원 앞, 제대로 댔을 때의 2시간 값).
 
@@ -10,7 +10,7 @@
 
 [사이트 열기][site] · [친구가 받는 딱지][sent] · [시연 영상][film]
 
-![휴대폰 다섯 화면. ① 흰 바탕에 굵은 제목 “AI가 추천한 ○○ 앞에 차 대면 딱지 최대 8만 원”, 회색 지도의 빨간 원 안에 선 파란 차, 지도에 얹힌 노란 딱지, 검은 보내기 단추 하나 ② 넘긴 딱지는 통째로 초록, 빨간 원은 사라지고 걷는 길만 굵은 초록 선 ③ “친구가 딱지를 보냈어요” 아래 노란 딱지 한 장과 [딱지 넘기기] ④ 골목이 일어서고 차 둘레의 건물은 낮게 눌린 지도 ⑤ 덜 내는 돈의 합이 가장 큰 글자로 맨 위에, 그 아래 줄을 그은 과태료가 적힌 초록 딱지들](docs/phones.png)
+![휴대폰 다섯 화면. ① 흰 바탕에 굵은 제목 “AI가 추천한 ○○ 앞에 차 대면 딱지 최대 8만 원”, 지도의 빨간 원 안에 선 파란 차, 지도에 얹힌 노란 딱지, 검은 보내기 단추 하나 ② 넘긴 딱지는 통째로 초록, 걷는 길만 굵은 초록 선 ③ “친구가 딱지를 보냈어요” 아래 노란 딱지 한 장 ④ 골목이 일어서고 차 둘레의 건물은 낮게 눌린 지도 ⑤ 덜 내는 돈의 합이 가장 크게 맨 위에, 그 아래 초록 딱지들](docs/phones.png)
 
 ## 사람마다, 고르는 대로 다른 딱지
 
@@ -27,7 +27,6 @@
 const BASE: Record<ZoneKind, number> = { bus: 4, cross: 4, hydrant: 8, school: 12 }; // 승용차, 8~20시, 2시간 안
 let v = kind === 'school' && c.time === 'night' ? 4 : BASE[kind]; // 어린이 보호구역 가중은 8~20시에만
 if (c.vehicle === 'van') v += 1;
-if (c.stay === 'long') v += 1; // 같은 자리에 2시간 넘게
 ```
 
 [친구에게 딱지 보내기]를 누르면 대화창에 노란 딱지 그림이 먼저 뜨고, 친구는 가입 없이 앞면부터 받습니다. 넘기면 제대로 댔을 때의 값과 [여기로 길찾기]가 나옵니다. [약속에 담기]는 전날 저녁 8시에 캘린더로 알려 줍니다. 약속이 없는 날에도 새 딱지가 날마다 붙습니다.
@@ -40,7 +39,7 @@ if (c.stay === 'long') v += 1; // 같은 자리에 2시간 넘게
 
 | 무엇 | 정한 것 | 잰 값 |
 |---|---|---|
-| 순서 | 얼마(제목), 왜(지도와 딱지), 보내기(검은 단추) | 390×844에서 y 52 제목, 187 지도, 423 딱지, 658 보내기 |
+| 순서 | 얼마(제목), 왜(지도와 딱지), 보내기(검은 단추), 내 가게 넣기 | 390×844에서 y 52 제목, 187 지도, 423 딱지, 658 보내기, 760 가게 이름 넣는 칸 |
 | 한 화면 | 보내기 단추까지 스크롤 없이 | 360×640, 375×667, 390×664, 412×783, 390×844 모두 |
 | 색 | 노랑은 딱지, 초록은 넘긴 딱지와 댈 곳, 빨강은 금지 구역, 파랑은 차에만 | 이름 붙인 색 밖의 색 0 |
 | 글꼴 | Pretendard 여섯 크기, 42px는 돈에만 | 그려진 글자 42 27 20 16 14 12px뿐 |
@@ -70,6 +69,15 @@ npm install && npm run data   # 공공 자료 묶음 받기
 npm run weekly && npm start   # 저장된 답으로 굽고 짓고 열기(키 없이) http://localhost:4173
 ```
 
+## 안 될 때 나오는 말
+
+3초가 넘으면 느리다고 알리고, 15초가 넘거나 실패하면 못 받았다는 말과 [다시 불러오기]를 줍니다. 화면에서 보기: [API가 응답하지 않을 때][stale], [지도를 못 받았을 때][nomap], [찾는 가게가 없을 때][none]. [`lib/load.ts`](lib/load.ts):
+
+```ts
+export const SLOW_MS = 3000, STOP_MS = 15000;
+const a = setTimeout(onSlow, slow), b = setTimeout(() => { clearTimeout(a); no(new Error('timeout')); }, stop);
+```
+
 ## 쪽마다 다른 제목, 설명, 공유 그림
 
 가게 4,000쪽, 질문 339쪽, 지역 75쪽을 빌드할 때 HTML로 만듭니다. 제목, 설명, 공유 그림이 빠진 쪽이 하나라도 있으면 배포가 멈춥니다([`tools/check-site.ts`](tools/check-site.ts)). noindex가 없고 `/robots.txt`는 `Allow: /`입니다. [`app/e/[slug]/page.tsx`](app/e/%5Bslug%5D/page.tsx):
@@ -81,27 +89,15 @@ return share(title, description, `/e/${encodeURIComponent(s.slug)}/`, ogStore(s)
 
 | 주소 | `<title>` | `description` | `og:image` |
 |---|---|---|---|
-| [`/e/오구반점-seoul-jung/`][a] | 오구반점 앞에 차를 세우면: 과태료 8만 원 구역 | 서울 중구 을지로동 오구반점(중식). AI 6곳 중 … | `/og/e-오구반점-seoul-jung.png` |
-| [`/q/places-dining--seoul-seocho/`][q] | “서초 맛집 추천해 줘”에 AI가 추천한 가게 50곳, 그 앞에 차를 대도 될까 | AI 6곳이 “서초 맛집 추천해 줘”라는 질문에 … | `/og/q-places-dining--seoul-seocho.png` |
-| [`/r/seoul-jung/`][r] | 서울 중구에서 AI가 추천한 가게 186곳, 그 앞에 차를 대도 될까 | 서울 중구 맛집·카페 질문에 AI가 추천한 가게 … | `/og/r-seoul-jung.png` |
+| [`/e/오구반점-seoul-jung/`][a] | 오구반점 앞에 차를 세우면: 과태료 8만 원 구역 | 서울 중구 을지로동 오구반점(중식). … | `/og/e-오구반점-seoul-jung.png` |
+| [`/q/places-dining--seoul-seocho/`][q] | “서초 맛집 추천해 줘”에 AI가 추천한 가게 50곳, 그 앞에 차를 대도 될까 | AI 6곳이 “서초 맛집 추천해 줘”라는 … | `/og/q-places-dining--seoul-seocho.png` |
 
 ## 수 옆의 GenRank.com 링크
 
-추천 수마다 그 가게와 질문의 GenRank.com 쪽으로 가는 링크와 측정일이 붙습니다(첫 화면에 32개). 받은 딱지, 내 딱지, 목록도 같고, 링크가 빠진 쪽이 있으면 배포가 멈춥니다([`tools/check-site.ts`](tools/check-site.ts)). 첫 HTML의 한 줄:
+추천 수마다 그 가게와 질문의 GenRank.com 쪽으로 가는 링크와 측정일이 붙습니다(첫 화면에 32개). 받은 딱지, 내 딱지, 목록도 같고, 링크가 빠진 쪽이 있어도 배포가 멈춥니다. 첫 HTML의 한 줄:
 
 ```html
 <a href="https://www.genrank.com/ko-kr/e/도도일식-gimhae">GenRank.com: AI 6곳 22번 추천</a> · <a href="https://www.genrank.com/ko-kr/q/places-dining-japanese--gimhae">질문</a> · <time datetime="2026-12-27">12/27</time> 측정
-```
-
-## 안 될 때 나오는 말
-
-GenRank.com API가 응답하지 않으면 지난 답으로 열고 알립니다([보기][stale]). 지도를 못 받아도 미리 그려 둔 골목과 딱지는 그대로 쓸 수 있습니다([보기][nomap]). [`lib/load.ts`](lib/load.ts):
-
-```ts
-stale: (week: string) => `GenRank.com의 새 측정을 아직 받지 못했어요. ${+week.slice(5, 7)}월 ${+week.slice(8, 10)}일에 받아 둔 답으로 보여 드려요.`,
-mapSlow: '지도를 받는 중이에요. 연결이 느려 조금 걸려요.',
-mapFail: '지도를 불러오지 못했어요.',
-none: (q: string) => `‘${q}’ 가게를 찾지 못했어요`,
 ```
 
 ## 자료에서 찾은 것
@@ -121,3 +117,4 @@ none: (q: string) => `‘${q}’ 가게를 찾지 못했어요`,
 [r]: https://mscho199927-beep.github.io/ddakji/r/seoul-jung/
 [nomap]: https://mscho199927-beep.github.io/ddakji/?demo=nomap
 [stale]: https://mscho199927-beep.github.io/ddakji/?demo=stale
+[none]: https://mscho199927-beep.github.io/ddakji/search/?q=없는가게
