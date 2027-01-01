@@ -504,7 +504,7 @@ export default function DoorMap(props: Props) {
         if (d <= 8 && (!best || d < best.d)) best = { ring, d, h: Number(f.properties?.render_height) || FLAT };
       }
     }
-    data('plot', best || !map.areTilesLoaded() ? FC([]) : FC([poly(circle(now.current.center, 9, 48), {})]));                  // 건물 모양이 지도에 없는 가게는 자리에 옅은 원을 깐다
+    data('plot', FC(best ? [] : [pointOf(now.current.center)]));                                          // 건물 모양이 지도에 없는 가게는 자리에 옅은 원을 깐다
     if (!best) return;
     s.shop = best.h <= FLAT ? THREE : Math.max(7, Math.min(14, best.h)); const pts = best.ring.map(xy), cx = pts.reduce((n, p) => n + p[0], 0) / pts.length, cy = pts.reduce((n, p) => n + p[1], 0) / pts.length;
     const ring = pts.map(([x, y]) => { const d = Math.hypot(x - cx, y - cy) || 1; return ll([x + ((x - cx) / d) * 0.4, y + ((y - cy) / d) * 0.4]); });       // 같은 자리의 벽 둘이 겹쳐 얼룩지지 않게 40cm 크게 그린다
@@ -828,7 +828,7 @@ export default function DoorMap(props: Props) {
           map.addLayer({ id: 'zone-fill', type: 'fill', source: 'zones', paint: { 'fill-color': C.zone, 'fill-opacity': ['get', 'o'] } }, 'bldg-3d');
           map.addLayer({ id: 'zone-line', type: 'line', source: 'zones', paint: { 'line-color': C.zoneEdge, 'line-width': 1 } }, 'bldg-3d');
           map.addLayer({ id: 'veil', type: 'fill', source: 'veil', paint: { 'fill-color': '#FFFFFF', 'fill-opacity': 0, 'fill-antialias': false } }, 'bldg-3d');
-          map.addLayer({ id: 'plot', type: 'fill', source: 'plot', paint: { 'fill-color': C.shop, 'fill-opacity': 0.6, 'fill-antialias': false } }, 'curb-edge');
+          map.addLayer({ id: 'plot', type: 'circle', source: 'plot', paint: { 'circle-color': C.shop, 'circle-opacity': 0.6, 'circle-pitch-alignment': 'map', 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 13, 9 * ppmAt(center[1], 13), 19, 9 * ppmAt(center[1], 19)] } }, 'curb-edge');
           map.addLayer({ id: 'shop-fill', type: 'fill', source: 'shop', paint: { 'fill-color': C.shop } }, 'curb-edge');                                     // 가게가 든 건물
           map.addLayer({ id: 'shop-3d', type: 'fill-extrusion', source: 'shop', layout: { visibility: 'none' }, paint: { 'fill-extrusion-color': C.shopTop, 'fill-extrusion-height': ['get', 'h'] } }, 'road-name');
           map.addLayer({ id: 'nav-line', type: 'line', source: 'nav', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': C.car, 'line-opacity': 0.55, 'line-width': 4 } }, 'bldg');

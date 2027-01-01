@@ -121,6 +121,9 @@ def stills(b):                                             # README에 쓸 멈�
             pg.goto(f'{SITE}/?e={quote(e)}', wait_until='load'); pg.wait_for_function(f"document.querySelector('.tdy-h')?.innerText.includes('{e.split('-')[0]}')", timeout=30000); pg.wait_for_timeout(1500); turn(); pg.wait_for_timeout(1200)
         pg.goto(SITE + '/saved/', wait_until='load'); pg.wait_for_timeout(1500); pg.screenshot(path=os.path.join(out, 'still-mine.png'))
     still(W, H, 'home', after)
+    for name, ms, kw in (('first', 1500, {}), ('bare', 3600, {'java_script_enabled': False})):      # 막 열었을 때와, 스크립트가 없을 때의 첫 화면: 첫 HTML에 든 밑그림만으로 보이는 모습
+        ctx = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=2, has_touch=True, is_mobile=True, locale='ko-KR', timezone_id='Asia/Seoul', **kw); pg = ctx.new_page(); pg.goto(SITE + '/', wait_until='load')
+        pg.wait_for_timeout(ms); pg.screenshot(path=os.path.join(out, f'still-{name}.png')); ctx.close()
     def page(path, name, ready, then=None, w=W, h=H):       # 다른 화면들도 휴대폰 폭으로 하나씩 남긴다
         ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True, is_mobile=True, locale='ko-KR', timezone_id='Asia/Seoul'); pg = ctx.new_page(); pg.goto(SITE + path, wait_until='load')
         pg.wait_for_function(ready, timeout=60000); pg.wait_for_timeout(5000)
