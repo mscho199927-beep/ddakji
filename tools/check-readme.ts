@@ -25,12 +25,11 @@ seen.push(`꾸밈 코드 ${told.length}줄, 색 ${colors.length}가지`);
 
 // 글로 옮긴 첫 화면: 적은 글이 빌드한 첫 HTML에 있고, 적은 자리가 브라우저가 그린 자리와 같은가. 오늘의 가게는 날마다 바뀌므로, README에 옮긴 날의 가게일 때만 견준다
 type Spot = { name: string; top: number; w: number; h: number; font: string };
-const { layout, common } = readJson<{ layout: Spot[]; common: number }>(join(RAW, 'phone.json')), sketch = /\n```\n( *0px[\s\S]*?)```/.exec(md)?.[1] ?? '', rows = [...sketch.matchAll(/^ *(\d+)px {2}(.+)$/gm)];
+const { layout, common } = readJson<{ layout: Spot[]; common: number }>(join(RAW, 'phone.json')), sketch = /\n```\n( *0px[\s\S]*?)```/.exec(md)?.[1] ?? '', rows = [...sketch.matchAll(/^ *(\d+)px {2}(.+)$/gm)];          // 지도는 ░, 딱지는 ┌│┊└로 그린다
 const words = page('/').replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '').replace(/<br\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/\u00a0|&nbsp;/g, ' ');
 if (sketch.includes(`AI가 추천한 ${site.stores[site.front.slug]!.name},`)) {
   for (const [, top, what] of rows.slice(1)) same(layout.some(x => Math.abs(x.top - +top!) <= 1), `첫 화면의 ${top}px에 아무것도 없다: ${what}`);
-  for (const [, w, h] of sketch.matchAll(/(\d+)×(\d+)/g)) same(layout.some(x => x.w === +w! && x.h === +h!), `첫 화면에 ${w}×${h}px짜리가 없다`);
-  for (const line of sketch.split('\n').map(l => l.replace(/^ *(?:\d+px)? */, '').replace(/ {3}\(.*$/, '')).filter(l => l && !/^(?:지도 |노란 |왼쪽|오른쪽|딱지 값 ·)|\[/.test(l))) same(words.includes(line), `첫 HTML에 없는 글: ${line}`);
+  for (const line of sketch.split(/\n|┊| {2,}/).map(l => l.replace(/^ *(?:\d+px)?/, '').replace(/[░│┌┐└┘┬┴─━₩■()[\]]/g, '').trim()).filter(l => l && !/^(?:빨간 길가 +파란 차)$|입체로 보기/.test(l))) same(words.replace(/\s+/g, ' ').includes(line.replace(/\s+/g, ' ')), `첫 HTML에 없는 글: ${line}`);
 }
 same(rows.length >= 9, `README에 글로 옮긴 첫 화면이 모자라다 (${rows.length}줄)`);
 const fit = [...(/^- (374px까지는 .*)$/m.exec(md)?.[1] ?? '').matchAll(/(\d+)px/g)].map(m => +m[1]!);
@@ -45,10 +44,11 @@ same(!!told3 && +told3[1]! === style2.size && +told3[2]! === style2.weight && +t
 seen.push('정해 둔 값을 쓴 자리');
 
 // 아이폰과 안드로이드에서 열어 본 기록(docs/phones.md)과 같은가
-const phones = read('docs', 'phones.md'), told2 = /배포한 주소를 (아이폰 \d+)\(iOS ([\d.]+)\)의 사파리와 (안드로이드 \d+)의 크롬에서/.exec(md), hits = /초속 ([\d.]+)m에는 들썩이기만 하고 ([\d.]+)m에는 넘어갔습니다/.exec(md);
+const phones = read('docs', 'phones.md'), told2 = /배포한 주소를 (아이폰 \d+)\(iOS ([\d.]+)\)의 사파리와 (안드로이드 \d+)의 크롬에서/.exec(md), hits = /초속 ([\d.]+)m에는 들썩이고 ([\d.]+)m에는 넘어감/.exec(md), small = /^\| 44px보다 작은 누르는 칸 \| (\d+)개 중 0개 \| (\d+)개 중 0개 \|$/m.exec(md);
 same(!!told2 && phones.includes(told2[1]!.replace('아이폰', 'iPhone')) && phones.includes(`iOS ${told2[2]}`) && phones.includes(told2[3]!), 'README의 휴대폰 이름이 docs/phones.md 와 다르다');
 same(!!hits && new RegExp(`초속 ${hits[1]}m \\| .* \\| 그대로`).test(phones) && new RegExp(`초속 ${hits[2]}m \\| .* \\| 넘어감`).test(phones), '내려친 기록이 docs/phones.md 와 다르다');
-if (md.includes('접근성, 권장 사항, 검색 모두 100')) for (const k of ['첫 화면', '가게', '질문']) same(phones.includes(`| ${k} | 100 | 100 | 100 |`), `${k}의 Lighthouse 점수가 100이 아니다`);
+same(!!small && phones.includes(`| ${small[1]}개 가운데 0개 | ${small[2]}개 가운데 0개 |`) && /\| 가로 넘침 \| 0px \| 0px \|/.test(phones), '휴대폰에서 잰 값이 docs/phones.md 와 다르다');
+if (md.includes('접근성·권장 사항·검색 모두 100')) for (const k of ['첫 화면', '가게', '질문']) same(phones.includes(`| ${k} | 100 | 100 | 100 |`), `${k}의 Lighthouse 점수가 100이 아니다`);
 seen.push('휴대폰에서 열어 본 기록');
 
 // 주소마다 다른 제목

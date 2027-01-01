@@ -94,12 +94,12 @@ export default function Home() {
       </section>
 
       <section className="again">
-        <h2 className="h-sec">내일도 새 딱지가 붙어요</h2>
+        <h2 className="h-sec">약속이 생길 때마다 열어 보세요</h2>
         <ul className="rows">
-          <li className="row"><Link href="/r/" className="row-main"><Icon name="pin" /><span className="row-text"><b>우리 동네 딱지를 날마다 받아 보세요</b><small>동네를 한 번 고르면 돼요. 안 골라도 새 딱지가 붙어요</small></span><Icon name="right" size={18} /></Link></li>
-          <li className="row"><span className="row-main"><Icon name="clock" /><span className="row-text"><b>약속에 담으면 전날 저녁 8시에 알려 드려요</b><small>다음에 열 때 그 가게의 딱지부터 보여요</small></span></span></li>
+          <li className="row"><span className="row-main"><Icon name="calendar" /><span className="row-text"><b>약속에 담으면 전날 저녁 8시에 알려 드려요</b><small>다시 열면 그 가게의 딱지부터 보여요</small></span></span></li>
+          <li className="row"><Link href="/r/" className="row-main"><Icon name="pin" /><span className="row-text"><b>우리 동네 딱지가 날마다 새로 붙어요</b><small>동네를 한 번 고르면 돼요. 안 골라도 새 딱지가 붙어요</small></span><Icon name="right" size={18} /></Link></li>
           <li className="row"><Link href={`/w/${d.week}/`} className="row-main"><Icon name="swap" /><span className="row-text"><b>딱지 값은 매주 바뀌어요</b><small>GenRank.com이 일요일마다 AI에게 새로 물어봐요</small></span></Link></li>
-          <li className="row"><Link href="/saved/" className="row-main"><Icon name="ticket" /><span className="row-text"><b>넘긴 딱지는 내 것이 돼요</b><small>휴대폰을 허공에 탁 내려쳐도 넘어가고, 이 휴대폰에 모여요</small></span></Link></li>
+          <li className="row"><Link href="/saved/" className="row-main"><Icon name="ticket" /><span className="row-text"><b>넘긴 딱지는 내 것이 돼요</b><small>휴대폰을 탁 내려쳐도 넘어가고, 덜 내는 돈이 쌓여요</small></span></Link></li>
         </ul>
       </section>
 
