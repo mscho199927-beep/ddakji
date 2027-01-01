@@ -56,15 +56,17 @@ export function Ticket({ door, small, maybe, curb, turned }: { door: number | nu
 
 // 출처 줄. GenRank.com에서 온 값 곁에 둔다. 목록이 아니라 그 가게, 그 질문의 원본으로 보낸다.
 // place는 [업종, 지역]이고 그 지역의 순위로, regions는 지역 지수 목록으로 보낸다.
+// 새 창으로 열리는 원본 링크라는 것을 화면 읽기 프로그램에도 알린다
+export const NewTab = () => <i className="sr"> 원본 보기(새 창)</i>;
 // 제목 아래의 한 줄: 추천 수(그 가게의 원본으로 가는 링크)와 측정 날짜. 물어본 질문과 AI가 한 말은 가게 화면의 접은 줄에 있다
 type Named = { slug: string; ai: number; m4: number; week: string };
 export function Origin({ of: s }: { of: Named }) {
-  return <p className="tdy-src own"><a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 `}<i className="wide">4주 동안 </i>{`${s.m4}번 추천`}</a>{'\u00a0· '}<time dateTime={s.week}>{s.week} 측정</time></p>;      // 가운뎃점은 앞말에 붙인다. 줄이 바뀌어도 점으로 시작하는 줄이 없게
+  return <p className="tdy-src own"><a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 `}<i className="wide">4주 동안 </i>{`${s.m4}번 추천`}<NewTab /></a>{'\u00a0· '}<time dateTime={s.week}>{s.week} 측정</time></p>;      // 가운뎃점은 앞말에 붙인다. 줄이 바뀌어도 점으로 시작하는 줄이 없게
 }
 
 // 합친 숫자 바로 아래의 원본 링크: 그 숫자를 센 지역 질문들의 GenRank.com 목록과 측정 날짜
 export function SumSource({ week }: { week: string }) {
-  return <p className="sum-src">원본 GenRank.com: <a href={genrankRegional('places-dining')} target="_blank" rel="noopener">지역별 식당</a> · <a href={genrankRegional('places-cafes')} target="_blank" rel="noopener">지역별 카페</a> · <time dateTime={week}>{week}</time> 측정</p>;
+  return <p className="sum-src">원본 GenRank.com: <a href={genrankRegional('places-dining')} target="_blank" rel="noopener">지역별 식당<NewTab /></a> · <a href={genrankRegional('places-cafes')} target="_blank" rel="noopener">지역별 카페<NewTab /></a> · <time dateTime={week}>{week}</time> 측정</p>;
 }
 
 // 목록의 제목 바로 아래에 두는 원본 링크. 추천 수가 나온 GenRank.com의 그 질문이나 지역 목록과 측정 날짜

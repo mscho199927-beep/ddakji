@@ -168,11 +168,11 @@ export default function StoreView({ data }: { data: StoreData }) {
             <div className="map-ui l" hidden={sent}><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(at, today)}</button></div>
             <div className="map-ui r" hidden={!mapOn || mapFail}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name={tilt ? 'flat' : 'cube'} size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
             {pinning ? <p className="map-hint">가게 문 자리를 눌러 주세요</p> : sensor && <p className="map-hint lean">휴대폰을 세워 보세요</p>}
-            <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
+            {slow && <p className="net" role="status">{SAY.mapSlow}</p>}
           </div>
           <div ref={tk}><BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} memo={sent ? `${whenText(at, today)} 약속` : undefined} onSlap={setSlap} /></div>
         </div>
-        <div className="net-fail" role="alert" hidden={!mapFail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={() => { setMapFail(false); setMapOn(false); setMapKey(k => k + 1); }}>{SAY.again}</button></div>
+        {mapFail && <div className="net-fail" role="alert"><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={() => { setMapFail(false); setMapOn(false); setMapKey(k => k + 1); }}>{SAY.again}</button></div>}
         <p className="tdy-next" role="status">{said || (sent && back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : <HitHint slap={slap} rest={sent ? '내 딱지도 돼요' : mapFail ? '' : '지도를 누르면 차가 그리로 가요'} />)}</p>
         <Legend curbs={curbsNear(center, mapLines)} lot={mapLots.some(l => meters(center, l.p) < NEARBY)} back={back && !!alt} school={zones.some(z => z.k === 'school')} />
         <p className="sr" aria-live="polite">{carSay}</p>

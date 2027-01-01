@@ -7,9 +7,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import HomeTicket from '@/components/HomeTicket';
 import MineLink from '@/components/MineLink';
-import { Icon, Ld, Logo, Notice, Row, SourceLine, SumSource, Ticket } from '@/components/ui';
+import { Icon, Ld, Logo, NewTab, Notice, Row, SourceLine, SumSource, Ticket } from '@/components/ui';
 import { scene, site } from '@/lib/data';
 import { absolute, genrankEntity, genrankQuestion, rPath } from '@/lib/links';
+import { SAY } from '@/lib/load';
 import type { FrontRow } from '@/lib/site';
 import { fromPage } from '@/lib/storeData';
 import { bigWon } from '@/lib/text';
@@ -23,7 +24,7 @@ const css = () => readFileSync(join(process.cwd(), 'app', 'globals.css'), 'utf8'
 // 숫자 옆의 원본 링크: 그 가게와 그 질문의 GenRank.com 페이지, 그리고 측정 날짜
 const Gen = ({ s, week }: { s: FrontRow; week: string }) => (
   <p className="wk-src">
-    <a href={genrankEntity(s.slug)} target="_blank" rel="noopener">GenRank.com: AI {s.ai}곳 {s.m4}번 추천</a> · <a href={genrankQuestion(s.q.slug)} target="_blank" rel="noopener" title={s.q.text} aria-label={`GenRank.com에서 “${s.q.text}” 질문 보기`}>질문</a> · <time dateTime={week}>{+week.slice(5, 7)}/{+week.slice(8, 10)}</time> 측정
+    <a href={genrankEntity(s.slug)} target="_blank" rel="noopener">GenRank.com: AI {s.ai}곳 {s.m4}번 추천<NewTab /></a> · <a href={genrankQuestion(s.q.slug)} target="_blank" rel="noopener" title={s.q.text} aria-label={`GenRank.com에서 “${s.q.text}” 질문 보기`}>질문</a> · <time dateTime={week}>{+week.slice(5, 7)}/{+week.slice(8, 10)}</time> 측정
   </p>
 );
 // 딱지 한 줄. say가 있으면 AI가 그 가게를 추천하며 한 말을 함께 적는다
@@ -49,6 +50,7 @@ export default function Home() {
 
       <section className="ask" aria-label="내가 갈 가게">
         <Link href="/search/" className="search"><Icon name="search" size={20} /><span>내가 갈 가게는 얼마일까요?</span></Link>
+        <p className="pills scroll tries">{t.tries.map(s => <Link key={s.slug} className="pill" href={`/e/${encodeURIComponent(s.slug)}/`}>{s.name} <b>{s.won ? `${s.won}만 원` : '없음'}</b></Link>)}</p>
       </section>
 
       <section className="wk">
@@ -98,6 +100,16 @@ export default function Home() {
           <li className="row"><Link href="/saved/" className="row-main"><Icon name="ticket" /><span className="row-text"><b>넘긴 딱지는 내 것이 돼요</b><small>휴대폰을 탁 내려쳐도 넘어가고, 덜 내는 돈이 쌓여요</small></span></Link></li>
         </ul>
       </section>
+
+      <details className="fold help">
+        <summary className="fold-head"><span><b>지도나 자료가 안 나올 때</b><small>화면에 나오는 말과 이어서 할 수 있는 일</small></span><Icon name="down" size={20} /></summary>
+        <div className="how">
+          <p><b>지도가 늦으면</b> “{SAY.mapSlow}”<br />딱지는 그동안에도 넘길 수 있어요.</p>
+          <p><b>지도를 못 받으면</b> “{SAY.mapFail} {SAY.mapFailMore}”<br />[{SAY.again}]를 누르면 다시 받아요.</p>
+          <p><b>찾는 가게가 없으면</b> “{SAY.none('○○')}”<br />지역을 골라 다시 찾거나 지도에서 자리를 고를 수 있어요.</p>
+          <p><b>GenRank.com의 새 측정이 늦으면</b> “{SAY.stale(d.week)}”</p>
+        </div>
+      </details>
 
       <ul className="rows menu">
         <Row href={rPath(one.region.slug)} title={`${one.region.name}에서 AI가 추천한 가게 더 보기`} />

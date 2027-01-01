@@ -125,15 +125,15 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
         )}
         <div className="map-ui l"><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(when, today)}</button></div>
         <div className="map-ui r" hidden={!live}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name={tilt ? 'flat' : 'cube'} size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
-        <p className="net" role="status" hidden={!slow}>{SAY.mapSlow}</p>
+        {slow && <p className="net" role="status">{SAY.mapSlow}</p>}
       </div>
       <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} onSlap={setSlap} /></div>
       </div>
-      <div className="net-fail" role="alert" hidden={!fail}><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>
+      {fail && <div className="net-fail" role="alert"><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>}
       <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : <HitHint slap={slap} rest="지도를 누르면 차가 그리로 가요" />}</p>
       <Legend curbs={drawn && !a.mapLines.length ? drawn.curbs : curbsNear(center, a.mapLines)} back={back && !!alt} />
-      <p className="old" role="status" hidden={!gone}>{SAY.gone}</p>
-      {data.ai && <p className="old" role="status" hidden={!old}>{SAY.stale(data.ai.week)}</p>}
+      {gone && <p className="old" role="status">{SAY.gone}</p>}
+      {old && data.ai && <p className="old" role="status">{SAY.stale(data.ai.week)}</p>}
 
       <div className="tdy-do">
         <a className="btn" href={sent} onClick={e => { e.preventDefault(); send(); }}>친구에게 딱지 보내기</a>

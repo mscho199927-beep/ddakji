@@ -51,5 +51,7 @@ export function pickFront(all: StorePage[], day: string, table: Weekend, skip: S
   }
   const weekend: Weekend = {};
   for (const l of one.lots) { const e = table[weekendKey(l)]; if (e) weekend[weekendKey(l)] = e; }
-  return { slug: one.slug, day, hour: hourFor(one, day, table, MOST) ?? hourFor(one, day, table) ?? 19, weekend, pool: pool.length, rows, said };
+  // 찾기 칸 아래에 놓는 보기: 8만 원, 4만 원, 없음 하나씩. 여러 AI가 추천한 가게부터
+  const tries = [8, 4, 0].flatMap(won => pages.find(s => s.slug !== one.slug && s.place && s.door.amount === won && !(won === 0 && s.door.curb) && s.name.length <= 5) ?? []).map(s => ({ slug: s.slug, name: s.name, won: s.door.amount ?? 0 }));
+  return { slug: one.slug, day, hour: hourFor(one, day, table, MOST) ?? hourFor(one, day, table) ?? 19, weekend, pool: pool.length, rows, said, tries };
 }
