@@ -7,10 +7,10 @@ import numpy as np, soundfile as sf
 voice, shots, out = sys.argv[1:4]; here = os.path.dirname(os.path.abspath(__file__)); demo = os.path.dirname(here); root = os.path.dirname(os.path.dirname(demo))
 os.makedirs(out, exist_ok=True); load = lambda p: json.load(open(p, encoding='utf-8'))
 lines, take, marks = load(os.path.join(demo, 'script.json'))['lines'], load(os.path.join(demo, 'takes.json')), load(os.path.join(shots, 'marks.json'))
-FIRST = dict(hook='에이아이한테', fact='그래서', bill='말', title='그래서', home='열면', slap='근데', heavy='어', over='넘어가면', send='차', find='갈', drive='지도', stand='휴대폰', data='추천', outro='약속')      # 줄마다 첫 낱말
+FIRST = dict(hook='에이아이한테', fact='그래서', bill='말', title='그래서', home='열면', early='원래', over='넘겨', send='그래서', got='친구는', find='갈', drive='지도', stand='휴대폰', data='추천', outro='약속')      # 줄마다 첫 낱말
 W = {}
 for t, pick in take.items():
-    base = os.path.join(voice, f'say1-{t}-{pick}'); w, sr = sf.read(base + '.wav', dtype='float32'); mine = [l['id'] for l in lines if l['take'] == t]
+    base = os.path.join(voice, pick); w, sr = sf.read(base + '.wav', dtype='float32'); mine = [l['id'] for l in lines if l['take'] == t]
     n = int(sr * 0.01); e = np.array([np.sqrt(np.mean(w[i:i + n] ** 2)) for i in range(0, len(w) - n, n)]); quiet = e < max(np.percentile(e, 95) * 0.06, 0.003); words = []
     for word, a, b in load(base + '.json')['words']:            # 받아쓰기는 낱말 앞의 쉼까지 낱말로 친다. 마지막 쉼이 끝나는 곳을 낱말의 처음으로 본다
         on, run = a, 0
@@ -44,14 +44,14 @@ F = dict(count=g('세어') - 0.1, full=g('이천') + 0.55, park=g('주차') - 0.
 L['bill'] = L['fact'] + sec('fact') + 0.55; b0 = L['bill'] - 0.2; B = dict(start=L['bill'] + 0.15, full=L['bill'] + at('bill', '일억') + 0.75, week=L['bill'] + at('bill', '이번') - 0.06)
 # 4. 이름
 L['title'] = L['bill'] + sec('bill') + 0.7; n0 = L['title'] - 0.35; drop = L['title'] + at('title', '딱지'); S['fact'] = dict(start=f0, end=b0 + 0.3, z=2, fade=0.28); S['bill'] = dict(start=b0, end=n0 + 0.3, z=3, fade=0.25); S['name'] = dict(start=n0, end=drop + 2.3, z=4, fade=0.25)
-# 5. 첫 화면: 차가 와서 서고 딱지가 붙는다. 약하게 치면 들썩이고, 세게 치면 넘어가며 차가 댈 곳으로 간다. slaps는 휴대폰이 바닥 쪽으로 내려와 딱 멈춘 때
-d0 = drop + 1.55; L['home'] = d0 + 0.75; stamp = L['home'] + at('home', '소방시설') - 0.05; h0 = stamp - m('home', '딱지'); play(d0, 'home', 0); play(h0, 'home', 0); e3 = L['home'] + sec('home') + 0.3; play(e3, 'home', m('home', '딱지') + 2.2)
-L['slap'] = e3 + 0.1; k1 = L['slap'] + said('slap') + 0.14; q1 = m('home', '들썩'); play(k1 - 0.9, 'home', q1 - 0.9); play(k1, 'home', q1)
-L['heavy'] = k1 + 0.5; k2 = L['heavy'] + said('heavy') + 0.32; q2 = m('home', '넘어감'); play(k1 + 1.6, 'home', q1 + 1.6); play(k2 - 0.9, 'home', q2 - 0.9); play(k2, 'home', q2)
-L['over'] = k2 + 0.3; t5 = max(k2 + 2.0, L['over'] + at('over', '주차장') - 0.1); q5 = m('home', '주차'); play(k2 + 0.62, 'home', q2 + 0.62); play(t5, 'home', q5); out5 = m('home', '내림'); t6 = t5 + 0.8; play(t6, 'home', out5 - 0.25); e4 = max(t6 + 1.5, L['over'] + sec('over') + 0.2); play(e4, 'home', out5 + e4 - t6 - 0.25)
+# 5. 첫 화면: 차가 와서 서고 딱지가 붙는다. [딱지 넘기기]를 누르면 넘어가며 제목과 값이 바뀌고 차가 댈 곳으로 간다
+d0 = drop + 1.55; L['home'] = d0 + 0.75; stamp = L['home'] + at('home', '소방시설') - 0.05; h0 = stamp - m('home', '딱지'); play(d0, 'home', 0); play(h0, 'home', 0); e3 = L['home'] + sec('home') + 0.25; play(e3, 'home', m('home', '딱지') + 2.2)
+L['early'] = e3 + 0.1; L['over'] = L['early'] + sec('early') + 0.3; k1 = L['over'] + at('over', '보면') + 0.05; q1, q2 = m('home', '누름'), m('home', '넘어감'); k2 = k1 + q2 - q1; play(k1 - 0.4, 'home', q1 - 0.4); play(k1, 'home', q1); play(k2, 'home', q2)
+t5 = max(k2 + 2.0, L['over'] + at('over', '주차장') - 0.1); q5 = m('home', '주차'); play(k2 + 0.62, 'home', q2 + 0.62); play(t5, 'home', q5); out5 = m('home', '내림'); t6 = t5 + 0.8; play(t6, 'home', out5 - 0.25); e4 = max(t6 + 1.5, L['over'] + sec('over') + 0.2); play(e4, 'home', out5 + e4 - t6 - 0.25)
 # 6. 보내기: 보내는 화면, 받은 친구의 화면
-z5 = e4 - 0.55; L['send'] = e4 + 0.05; t7 = L['send'] + at('send', '보내') - 0.05; q7 = m('send', '보내기'); play(e4 + 0.02, 'send', 0); play(t7, 'send', q7); c7 = L['send'] + at('send', '받은') - 0.05; play(c7, 'send', min(q7 + c7 - t7, marks['send']['sec']))
-k3 = max(c7 + 1.35, L['send'] + at('send', '쳐야') + 0.16); a7, q8 = m('sent', '딱지'), m('sent', '넘어감'); play(c7 + 0.01, 'sent', a7 + 0.5); play(k3 - 0.9, 'sent', q8 - 0.9); play(k3, 'sent', q8); e5 = max(k3 + 2.1, L['send'] + sec('send') + 0.25); play(e5, 'sent', min(q8 + e5 - k3, marks['sent']['sec']))
+z5 = e4 - 0.55; L['send'] = e4 + 0.05; t7 = L['send'] + at('send', '보내') - 0.05; q7 = m('send', '보내기'); play(e4 + 0.02, 'send', 0); play(t7, 'send', q7); L['got'] = L['send'] + sec('send') + 0.35; c7 = L['got'] - 0.3; play(c7, 'send', min(q7 + c7 - t7, marks['send']['sec']))
+k3 = L['got'] + at('got', '넘기기만') + 0.1; a7, q8, q9 = m('sent', '딱지'), m('sent', '누름'), m('sent', '넘어감'); play(c7 + 0.01, 'sent', a7 + 0.5); play(k3 - 0.4, 'sent', q8 - 0.4); play(k3, 'sent', q8); k4 = k3 + q9 - q8; play(k4, 'sent', q9); play(k4 + 0.62, 'sent', q9 + 0.62)
+t8a = max(k4 + 1.9, L['got'] + at('got', '어디다') + 0.1); play(t8a, 'sent', m('sent', '주차')); e5 = max(t8a + 1.3, L['got'] + sec('got') + 0.3); play(e5, 'sent', min(m('sent', '주차') + e5 - t8a, marks['sent']['sec']))
 # 7. 이름으로 찾기
 L['find'] = e5 + 0.05; q6 = m('find', '입력'); t8 = L['find'] + at('find', '있으면') + 0.05; play(e5 + 0.02, 'find', 0); play(t8, 'find', q6); play(t8 + 0.35, 'find', m('find', '치기')); r7 = m('find', '결과'); t9 = L['find'] + said('find') + 0.1; play(t9, 'find', r7)
 t10 = t9 + 0.7; play(t10 - 0.02, 'find', r7 + 0.6); play(t10, 'find', m('find', '가게')); s0 = t10 + 0.42; play(s0, 'find', m('find', '가게') + 0.42)
@@ -72,11 +72,11 @@ h2, h3 = L['hook'] + at('hook', '근데') - 0.08, L['hook'] + at('hook', '한마
 say = {
     'h1': span(0, h2, on('hook', '에이아이')), 'h2': span(h2, h3, [h2]), 'h3': span(h3, S['hook']['end'] + 1, [h3]),
     'name': span(n0, drop - 0.06, [L['title']]),
-    'home': span(d0, L['home'] + at('home', '여기') - 0.1, on('home', '차가', '가게', '서')), 'fine': span(L['home'] + at('home', '여기') - 0.1, L['slap'] - 0.05, on('home', '여기', '팔만')),
-    'slap': span(L['slap'] - 0.05, L['slap'] + at('slap', '휴대폰') - 0.1, on('slap', '딱지', '쳐야')), 'down': span(L['slap'] + at('slap', '휴대폰') - 0.1, L['heavy'] - 0.02, on('slap', '휴대폰', '내려')),
-    'hop': span(L['heavy'] - 0.02, L['heavy'] + at('heavy', '비싼') - 0.08, on('heavy', '들썩')), 'heavy': span(L['heavy'] + at('heavy', '비싼') - 0.08, k2 + 0.16, on('heavy', '비싼', '무거', '세게', '세게')),
-    'over': span(k2 + 0.16, z5 + 0.2, on('over', '넘어가면', '(팔|8)만', '(이천|2400)', '주차장')),
-    'send': span(z5 + 0.2, c7, on('send', '차', '딱지', '보내')), 'got': span(c7, L['find'] - 0.1, on('send', '받은', '쳐야')),
+    'home': span(d0, L['home'] + at('home', '여기') - 0.1, on('home', '차가', '가게', '서')), 'fine': span(L['home'] + at('home', '여기') - 0.1, L['early'] - 0.05, on('home', '여기', '최대')),
+    'early': span(L['early'] - 0.05, L['early'] + at('early', '이건') - 0.1, on('early', '원래', '붙고')), 'pre': span(L['early'] + at('early', '이건') - 0.1, L['over'] - 0.05, on('early', '이건', '전날', '받아')),
+    'over': span(L['over'] - 0.05, z5 + 0.2, on('over', '넘겨', '(팔|8)만', '(삼천|3840)', '주차장')),
+    'send': span(z5 + 0.2, L['send'] + at('send', '거기') - 0.1, on('send', '그래서', '미리', '보내')), 'nag': span(L['send'] + at('send', '거기') - 0.1, c7, on('send', '거기', '잔소리')),
+    'got': span(c7, L['got'] + at('got', '그럼') - 0.1, on('got', '친구', '넘기기')), 'where': span(L['got'] + at('got', '그럼') - 0.1, L['find'] - 0.1, on('got', '그럼', '되는지')),
     'find': span(L['find'] - 0.1, z6 + 0.2, on('find', '갈', '이름')), 'drive': span(z6 + 0.2, L['drive'] + at('drive', '빨간') - 0.1, on('drive', '지도', '차가', '서는데')),
     'red': span(L['drive'] + at('drive', '빨간') - 0.1, z8 + 0.1, on('drive', '빨간', '(1|일)분만')), 'stand': span(z8 + 0.1, L['data'] - 0.05, on('stand', '휴대폰', '골목')),
     'data': span(L['data'] - 0.05, o0 + 1, on('data', '추천', '매주', '매주', '금지', '공공', '공공')),
@@ -85,10 +85,10 @@ facts = load(os.path.join(root, 'data', 'genrank', sorted(d for d in os.listdir(
 ticks, k = [], 0                                                  # 딱지가 붙는 소리: 붙는 빠르기가 가장 빠른 가운데가 촘촘하게
 while k < 26: u = (k + 0.5) / 26; ticks.append(B['start'] + (B['full'] - B['start']) * ((u / 4) ** (1 / 3) if u < 0.5 else 1 - ((1 - u) / 4) ** (1 / 3))); k += 1
 T = dict(end=end, bill_ticks=ticks, slap=slap, drop=drop, fact=F, bill=dict(B, sum=facts['bill']['most'], places=facts['near']), scenes=S, say=say, outroSay=L['outro'], source=[f0 + 0.3, b0 + 0.1, n0], swap=c7,
-    view=[dict(at=0, to='big'), dict(at=stamp - 1.2, to='card'), dict(at=L['slap'] - 0.25, to='phone'), dict(at=k2 + 0.55, to='card'), dict(at=z5, to='phone'), dict(at=e5 - 0.45, to='big'), dict(at=z6, to='map'), dict(at=z8, to='phone'), dict(at=e7 - 0.5, to='big')],
+    view=[dict(at=0, to='big'), dict(at=stamp - 1.2, to='card'), dict(at=L['early'] + at('early', '이건') - 0.3, to='big'), dict(at=z5, to='phone'), dict(at=e5 - 0.45, to='big'), dict(at=z6, to='map'), dict(at=z8, to='phone'), dict(at=e7 - 0.5, to='big')],
     play=P, ring=dict(at=L['data'] + at('data', '젠랭크') - 0.1, end=t16 - 0.1, box=marks['list']['boxes']['원본']), clips={k: round(v['sec'] * 30) for k, v in marks.items()},
-    slaps=[dict(at=k1, big=0), dict(at=k2, big=1), dict(at=k3, big=1)], stand=dict(lay=z8 + 0.05, up=u12, over=u12 + 1.5),
-    taps=[t7, t8, t10, t11, t12, e6 + 0.02], stick=[stamp, u10, u11], lots=[t5], runs=[[h0, stamp], [k2 + 0.6, t5], [t11 + 0.25, u10], [t12 + 0.25, u11]], door=t6 + 0.9, lines=L)
+    slaps=[], flips=[k2, k4], stand=dict(lay=z8 + 0.05, up=u12, over=u12 + 1.5),
+    taps=[k1, t7, k3, t8, t10, t11, t12, e6 + 0.02], stick=[stamp, u10, u11], lots=[t5, t8a], runs=[[h0, stamp], [k2 + 0.6, t5], [k4 + 0.6, t8a], [t11 + 0.25, u10], [t12 + 0.25, u11]], door=t6 + 0.9, lines=L)
 R = lambda o: {k: R(v) for k, v in o.items()} if isinstance(o, dict) else [R(v) for v in o] if isinstance(o, list) else round(o, 3) if isinstance(o, float) else o
 bad = [(P[i], P[i + 1]) for i in range(len(P) - 1) if P[i + 1][0] < P[i][0]]; assert not bad, ('때가 거꾸로 간다', bad)
 json.dump(R(T), open(os.path.join(out, 'timeline.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -99,7 +99,7 @@ json.dump(bits, open(os.path.join(out, 'answers.json'), 'w'))
 
 # 유튜브에 따로 올리는 자막. 한 줄씩 말하는 때에 맞춘다
 tc = lambda s: '%02d:%02d:%02d,%03d' % (s // 3600, s % 3600 // 60, s % 60, round(s % 1 * 1000) % 1000)
-SPLIT = dict(hook='근데', fact='주차', bill='많게는', home='여기', slap='휴대폰', heavy='비싼', over='주차장', send='받은', find='이름', drive='빨간', stand='골목', data='금지', outro='딱지'); rows = []
+SPLIT = dict(hook='근데', fact='주차', bill='많게는', home='여기', early='이건', over='주차장', send='거기', got='그럼', find='이름', drive='빨간', stand='골목', data='금지', outro='딱지'); rows = []
 for l in lines:
     k = l['id']; a, b = L[k] + W[k]['words'][0][1], L[k] + said(k)
     if len(l['sub']) == 1: rows.append((a, b + 0.3, l['sub'][0])); continue

@@ -63,7 +63,7 @@ class Shot:
         os.replace(os.path.join(out, s.name + '.part.mp4'), os.path.join(out, s.name + '.mp4')); marks[s.name] = {'sec': round(s.n / FPS, 3), 'marks': s.marks, 'boxes': s.boxes}
         json.dump(marks, open(os.path.join(out, 'marks.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print(s.name, marks[s.name]['sec'], '초', flush=True)
 
-FIRST = '/' + (Q or '?e=' + quote('화곡영양족발-seoul-gangseo'))      # 영상의 첫 화면은 이 가게로 연다. 오늘의 가게는 날마다 바뀌는데 대사에는 값(8만 원이 2,400원으로)이 들어 있다
+FIRST = '/' + (Q or '?e=' + quote('예가원-seoul-yeongdeungpo'))      # 영상의 첫 화면은 이 가게로 연다. 오늘의 가게는 날마다 바뀌는데 대사에는 값(8만 원이 3,840원으로)이 들어 있다. 이 가게는 어느 요일에나 값이 같다
 STORE = '/e/' + quote('오구반점-seoul-jung') + '/'      # QUERY=?demo=roads 를 주면 지도 자료 없이 시험할 수 있다
 SPOT1, SPOT2 = [[float(v) for v in os.environ.get(k, d).split(',')] for k, d in (('SPOT1', '8,-27'), ('SPOT2', '29,-25'))]   # 차를 세워 볼 두 자리: 가게에서 동쪽, 북쪽으로 몇 미터
 CAR = "!!document.querySelector('.car:not(.wait)')"
@@ -74,10 +74,9 @@ WHO = "window.__film.state().who.on && window.__film.state().who.u >= 1"
 MAPBOX = "(() => { const r = document.querySelector('.map-wrap').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()"
 TOP = lambda q, gap: f"document.scrollingElement.scrollTop + document.querySelector('{q}').getBoundingClientRect().top - {gap}"
 
-def home(b):                                               # 첫 화면: 차가 달려와 서고 딱지가 붙음 -> 약하게 치면 들썩임 -> 세게 치면 넘어가고 차가 댈 곳으로
+def home(b):                                               # 첫 화면: 차가 달려와 서고 딱지가 붙음 -> [딱지 넘기기]를 누르면 넘어가고 차가 댈 곳으로
     s = Shot(b, 'home'); s.start(FIRST, CAR, '출발'); s.until("!!document.querySelector('.tk-in[data-hit]')", 8, '딱지'); s.roll(6.5)
-    s.hand(0.185, 0.06, 'hop', '들썩'); s.roll(4.0)
-    s.hand(0.34, 0.05, 'over', '넘어감'); s.roll(0.13); s.still('fly'); s.rate = 1.35; s.until(GONE, 1.5); s.until(LOT, 9, '주차'); s.rate = 1; s.until(WHO, 5, '내림'); s.roll(3.0); s.end()
+    s.tap_on(s.pg.locator('.tk-front .tk-turn'), '누름'); s.until("!!document.querySelector('.tk.back')", 1.2, '넘어감'); s.roll(0.2); s.still('fly'); s.rate = 1.35; s.until(GONE, 1.5); s.until(LOT, 9, '주차'); s.rate = 1; s.until(WHO, 5, '내림'); s.roll(3.0); s.end()
 
 def find(b):                                               # 이름으로 찾아 가게 화면으로
     s = Shot(b, 'find'); s.open('/' + Q, settle=1.0); s.js(f"window.scrollTo(0, {TOP('.ask', 330)})"); s.wait(None, 0.4); s.roll(0.7)
@@ -97,12 +96,12 @@ def store(b):                                              # 가게 화면: 차�
     s.js('window.__film.stand(20, 20, 1)'); s.tap_on(s.pg.locator('.map-ui.r .chip'), '입체'); s.roll(1.2)
     s.js('window.__film.stand(20, 74, 1500)'); s.mark('세우기'); s.roll(3.4); s.still('tilt'); s.roll(1.4); s.end()
 
-def sent(b):                                               # 보내기 -> 받은 친구가 쳐서 넘기는 딱지
+def sent(b):                                               # 보내기 -> 받은 친구가 넘기는 딱지와 댈 곳
     s = Shot(b, 'send'); s.open(FIRST, "!!document.querySelector('.tk-in[data-hit]')", 6)
     link = s.pg.locator('.tdy-do .btn').first.get_attribute('href'); s.roll(0.6)
     s.tap_on(s.pg.locator('.tdy-do .btn').first, '보내기'); s.roll(1.6); s.end()
     path = '/e/' + link.split('/e/')[1]; s = Shot(b, 'sent'); s.start(path + ('&' + Q[1:] if Q else ''), CAR, '열기'); s.until("!!document.querySelector('.tk-in[data-hit]')", 9, '딱지'); s.roll(3.2)
-    s.hand(0.34, 0.05, 'over', '넘어감'); s.roll(2.2); s.still('sent'); s.roll(2.6); s.end()
+    s.tap_on(s.pg.get_by_role('button', name='딱지 넘기기').last, '누름'); s.until("!!document.querySelector('.tk.back')", 1.2, '넘어감'); s.rate = 1.35; s.until(GONE, 1.5); s.until(LOT, 9, '주차'); s.rate = 1; s.roll(1.2); s.still('sent'); s.roll(3.0); s.end()
 
 def list_(b):                                              # 첫 화면 아래: 이번 주 딱지 값과 원본 링크, AI가 말하지 않은 것
     s = Shot(b, 'list'); s.open('/' + Q, "!!document.querySelector('.tk-in[data-hit]')", 1.0); s.js(f"window.scrollTo(0, {TOP('.wk', 96)})"); s.wait(None, 0.4); s.box(s.pg.locator('.wk a[href*="genrank.com"]').first, '원본'); s.roll(2.6)
