@@ -30,12 +30,13 @@
 전날 밤 한 손에 쥔 휴대폰에서 값부터 읽히게, 얼마(제목), 왜(지도와 딱지), 보내기(검은 단추)를 위에서부터 한 화면에 담았습니다. 모양은 진짜 주차 딱지에서 가져왔습니다. 노란 종이 한 장이고, 떼는 줄의 양 끝은 반달로 뚫려 지도가 비치고, 넘기면 초록이 됩니다. 빨강은 세우면 안 되는 길가, 파랑은 차에만 씁니다. 목록은 카드가 아니라 선으로 나눈 줄입니다. 글자는 Pretendard 여섯 크기(42·27·20·16·14·12px), 여백은 4의 배수만 씁니다. [`app/globals.css`](app/globals.css):
 
 ```css
-:root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; }
+:root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; } /* 글씨, 딱지, 넘긴 딱지, 금지 구역, 주차장, 차 */
 :root { --pad: 20px; --title: 27px; --tall: 236px; --rest: 484px; --stub: 112px; } /* 화면 옆, 제목, 지도, 지도 말고 검은 단추까지, 떼는 조각 */
-@media (max-width: 374px) { :root { --pad: 16px; --stub: 100px; } } /* 360px 휴대폰 */
-@supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 주소창 때문에 화면이 낮은 휴대폰에서는 지도를 줄여, 검은 단추까지 첫 화면에 들어오게 한다 */
+@supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 주소창으로 화면이 낮아지면 지도만 줄여 검은 단추까지 보인다 */
 .btn { height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; } /* 보내기. 검은 단추는 화면에 하나 */
+.tdy-h { letter-spacing: -0.035em; margin-top: 4px; text-wrap: balance; } /* 제목 두 줄의 길이를 고르게 */
 .tk-stub b { font-size: 42px; font-weight: 800; line-height: 1; } /* 딱지 값 */
+.tk-in[data-hit] { animation: tk-hit 0.42s ease-out; } /* 차가 서면 딱지가 탁 붙는다 */
 ```
 
 배포할 때마다 [`tools/phone-check.mjs`](tools/phone-check.mjs)가 휴대폰 화면으로 열어 잰 값입니다. 하나라도 어긋나면 배포가 멈춥니다.
