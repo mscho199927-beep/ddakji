@@ -5,7 +5,10 @@ on:
   workflow_dispatch:
     inputs:
       scenes:
-        description: "다시 찍을 장면 (쉼표로. 비우면 모두): stills,home,find,store,sent,list"
+        description: "다시 찍을 장면 (쉼표로. 비우면 모두): stills,home,find,store,sent,list,shops"
+        default: ""
+      stores:
+        description: "shops로 찍을 가게의 열쇠 (쉼표로). 앞으로 첫 화면에 나올 가게들이 실제 지도에서 어떻게 보이는지 미리 본다"
         default: ""
       local:
         description: "올리기 전의 판을 여기서 지어 찍는다"
@@ -61,6 +64,7 @@ jobs:
       - name: 찍기
         env:
           SCENES: ${{ inputs.scenes }}
+          STORES: ${{ inputs.stores }}
         run: |
           mkdir -p film
           [ -z "$SCENES" ] || gh release download demo -p marks.json -D film      # 몇 장면만 찍을 때는 나머지 장면의 때를 이어 쓴다

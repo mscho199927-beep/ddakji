@@ -137,9 +137,15 @@ def stills(b):                                             # README에 쓸 멈�
     page(STORE, 'store320', TAG, None, 320, 700); page(STORE, 'solid320', TAG, solid, 320, 700)
     for w, h in ((320, 760), (430, 844), (768, 844)): still(w, h, f'w{w}')
 
+def shops(b):                                              # 고른 가게들로 연 첫 화면과 넘긴 딱지. 날마다 바뀌는 오늘의 가게를 미리 본다
+    for i, e in enumerate(x for x in os.environ.get('STORES', '').split(',') if x):
+        ctx = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=2, has_touch=True, is_mobile=True, locale='ko-KR', timezone_id='Asia/Seoul'); pg = ctx.new_page()
+        pg.goto(f'{SITE}/?e={quote(e)}', wait_until='load'); pg.wait_for_function("document.querySelector('.tdy-map.live')", timeout=60000); pg.wait_for_timeout(6000); pg.screenshot(path=os.path.join(out, f'still-shop{i}.png'))
+        pg.locator('.tk-front .tk-turn').click(); pg.wait_for_timeout(9000); pg.screenshot(path=os.path.join(out, f'still-shopturn{i}.png')); ctx.close()
+
 with sync_playwright() as p:
     b = p.chromium.launch(env={**os.environ, 'LANGUAGE': 'ko_KR', 'LANG': 'ko_KR.UTF-8'}, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars', '--font-render-hinting=none'])
-    for name, fn in (('stills', stills), ('home', home), ('find', find), ('store', store), ('sent', sent), ('list', list_)):
-        if only and name not in only: continue
+    for name, fn in (('stills', stills), ('home', home), ('find', find), ('store', store), ('sent', sent), ('list', list_), ('shops', shops)):
+        if name not in only if only else name == 'shops': continue
         t = time.time(); fn(b); print(name, '찍는 데', round(time.time() - t), '초', flush=True)
     b.close()
