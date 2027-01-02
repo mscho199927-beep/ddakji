@@ -13,6 +13,7 @@ if (!i.pages.turn?.back || i.prompt || !won || !weak || worst(i) > 0 || worst(a)
 const hid = Object.entries(a.front ?? { '': '기록 없음' }).filter(([, top]) => !top.startsWith('com.android.chrome')); if (hid.length) throw new Error(`다른 창이 가린 화면이 있다: ${JSON.stringify(hid)}`);
 if (!weak.tell) throw new Error('약하게 친 것이 센서에 잡히지 않았다. 다시 돌린다');
 const torn = (open, sheet) => (!open ? '확인 못 함' : sheet ? '뜯기고, 보내기 창이 뜸' : '당기는 만큼 벌어짐. 놓은 뒤는 확인 못 함');                     // 본 데까지만 적는다
+const apple = t => (!t?.shared?.length || !t.low ? torn(t?.pull >= 0.99 || t?.shared?.length, t?.shared?.length && !t.shared.some(s => /NotAllowed/.test(s))) : `뜯기고, 뜯은 조각을 든 창이 뜸${t.tapped?.some(s => s[0] === true) ? '. 거기서 누르면 아이폰의 보내기 창으로 이어짐' : ''}`);
 const perf = l.filter(r => ['첫 화면', '가게'].includes(r.name)).flatMap(r => r.all);
 const md = `# 아이폰과 안드로이드에서 열어 본 기록
 
@@ -29,7 +30,7 @@ ${process.env.NOTE ? `\n${process.env.NOTE}\n` : ''}
 | 가로 넘침 | ${worst(i)}px | ${worst(a)}px |
 | 누르는 칸 가운데 44px보다 작은 것 | ${sum(i, p => p.taps)}개 가운데 ${sum(i, p => p.small.length)}개 | ${sum(a, p => p.taps)}개 가운데 ${sum(a, p => p.small.length)}개 |
 | [딱지 넘기기]를 눌러 넘기기 | 됨 | 됨 |
-| 딱지를 손가락으로 당겨 뜯기 | ${torn(i.tear?.pull >= 0.99 || i.tear?.shared?.length, i.tear?.shared?.length > 0)} | ${torn(a.tear?.pull === '1', /intentresolver/.test(a.tear?.sheet ?? ''))} |
+| 딱지를 손가락으로 당겨 뜯기 | ${apple(i.tear)} | ${torn(a.tear?.pull === '1', /intentresolver/.test(a.tear?.sheet ?? ''))} |
 
 ## 내려쳐 보기
 

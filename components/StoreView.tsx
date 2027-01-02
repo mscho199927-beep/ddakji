@@ -15,7 +15,7 @@ import { NEARBY } from '@/lib/look';
 import { absolute, calendar, kakaoMap, kakaoRoute, qPath, sentPath } from '@/lib/links';
 import { SAY, SLOW_MS, isStale } from '@/lib/load';
 import { addRecent, getCond, getPin, isSaved, keepStore, setCond as saveCond, setPin, toggleStore, winTicket } from '@/lib/local';
-import { sendReply, sendTicket } from '@/lib/send';
+import { sendReply, sendTicket, ticketText, TORN } from '@/lib/send';
 import type { StoreLine, StorePage } from '@/lib/site';
 import { LEAF_NAME, type Cand, type Cover } from '@/lib/types';
 import { useAppoint } from '@/lib/useAppoint';
@@ -25,6 +25,7 @@ import { condAt, dayWord, firstWhen, formatWhen, hoursText, lotFor, remind, when
 import { Back } from './Back';
 import BigTicket, { HitHint, feeText, type Slap } from './BigTicket';
 import type { CarInfo, MapApi } from './DoorMap';
+import SendSheet from './SendSheet';
 import WhenSheet from './WhenSheet';
 import MiniMap from './MiniMap';
 import { Icon, Legend, Logo, Notice, Origin, SourceLine, StoreRow, ZONE_ICON, curbsNear } from './ui';
@@ -60,7 +61,7 @@ export default function StoreView({ data }: { data: StoreData }) {
   const [saved, setSaved] = useState(false);
   const [said, setSaid] = useState('');
   const [carSay, setCarSay] = useState('');
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState(false), [torn, setTorn] = useState(false);
   const [sent, setSent] = useState(false);
   const [back, setBack] = useState(false);
   const [hit, setHit] = useState(0);                                  // 차가 가게 앞 길가에 와서 선 횟수. 딱지를 다시 찍는다
@@ -107,7 +108,8 @@ export default function StoreView({ data }: { data: StoreData }) {
   const changeCond = (c: Cond) => { setBase(c); saveCond(c); };
   const save = () => { const on = toggleStore({ key: data.key, name: data.name, path: data.path, where: data.sub, door: doorHit ? doorFine : center ? (doorLine ? lineFine : 0) : null, at: Date.now() }); setSaved(on); setSaid(on ? '저장했어요' : '저장을 풀었어요'); };
   const lotSay = best ? `${lotName(best.n)}, 걸어서 ${walkMin(best.d)}분` : '';
-  const share = async () => setSaid(await sendTicket({ name: data.name, v, when: whenText(when ?? firstWhen(today), today), url: absolute(sentPath(data.path, formatWhen(when ?? firstWhen(today)))) }));
+  const card = { name: data.name, v, when: whenText(when ?? firstWhen(today), today), url: absolute(sentPath(data.path, formatWhen(when ?? firstWhen(today)))) };
+  const share = async (pulled = false) => { setTorn(false); const r = await sendTicket(card, pulled); if (r === TORN) setTorn(true); else setSaid(r); };
   const reply = async () => setSaid(await sendReply(best ? lotName(best.n) : ''));
   const push = useRef<(() => void) | null>(null), tear = useRef<(() => void) | null>(null), hiding = sent && !back;                                // 받은 딱지는 넘기기 전까지 댈 곳을 감춘다
   const tk = useRef<HTMLDivElement>(null);
@@ -170,7 +172,7 @@ export default function StoreView({ data }: { data: StoreData }) {
             {pinning ? <p className="map-hint">가게 문 자리를 눌러 주세요</p> : sensor && <p className="map-hint lean">휴대폰을 세워 보세요</p>}
             {slow && <p className="net" role="status">{SAY.mapSlow}</p>}
           </div>
-          <div ref={tk}><BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} memo={sent ? `${whenText(at, today)} 약속` : undefined} onSlap={setSlap} onTear={sent ? undefined : share} tear={tear} /></div>
+          <div ref={tk}><BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} memo={sent ? `${whenText(at, today)} 약속` : undefined} onSlap={setSlap} onTear={sent ? undefined : () => share(true)} tear={tear} /></div>
         </div>
         {mapFail && <div className="net-fail" role="alert"><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={() => { setMapFail(false); setMapOn(false); setMapKey(k => k + 1); }}>{SAY.again}</button></div>}
         <p className="tdy-next" role="status">{said || (sent && back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : <HitHint slap={slap} first={!sent} rest={sent ? '내 딱지도 돼요' : mapFail ? '' : '지도를 누르면 차가 그리로 가요'} />)}</p>
@@ -282,6 +284,7 @@ export default function StoreView({ data }: { data: StoreData }) {
       <Notice>과태료는 도로교통법 시행령의 기준 금액이에요. 실제 부과는 현장의 표지와 노면 표시, 단속 기관의 판단을 따릅니다. 교차로 모퉁이와 인도 위는 자료가 없어도 금지입니다. <Link href="/method/"><u>판정 기준</u></Link></Notice>
       {!data.ai && <Notice>가게 위치는 소상공인시장진흥공단 상가(상권)정보 {yymm(data.shopsAsOf)} 기준입니다. 문을 닫았거나 옮긴 가게가 섞여 있을 수 있습니다.</Notice>}
 
+      {torn && <SendSheet name={data.name} text={ticketText(card)} onSend={() => share()} onClose={() => setTorn(false)} />}
       {sheet && <WhenSheet when={at} today={today} now={now} v={v} spot={[lotSay, hours].filter(Boolean).join(' · ')} cal={cal} name={data.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
 
       {/* 아래에 붙은 할 일은 첫 화면과 같다: 검은 단추 하나와 옆의 작은 단추. 받은 사람은 딱지부터 넘기고, 그다음에 답한다 */}
