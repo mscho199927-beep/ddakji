@@ -5,8 +5,9 @@
 .pills.scroll > * { flex: none; }
 .pills.scroll .pill { justify-content: center; min-width: 64px; }
 /* 걸러 보기 한 줄: 네모 표시와 글 */
-.sorts { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 8px; }
+.sorts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; min-height: 44px; margin-top: 8px; }
 .sorts > span { display: flex; gap: 12px; }
+.sorts button { white-space: nowrap; }
 .sorts span button { min-height: 44px; color: var(--dim); font-size: 14px; }
 .sorts span button[aria-pressed='true'] { color: var(--ink); font-weight: 600; }
 .sorts:empty { min-height: 8px; }
@@ -30,7 +31,7 @@
 .hint-line p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .results { min-height: 60dvh; }
 .results > .tdy-src { margin-top: 0; }
-.results > .sub + .tdy-src { margin: 4px 0 12px; }
+.results > .sub + .tdy-src { margin-top: 4px; margin-bottom: 12px; }
 .key { margin-top: 8px; }
 .key + .tdy-src { margin-top: 4px; }
 .areas { margin-bottom: 12px; }

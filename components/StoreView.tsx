@@ -19,7 +19,7 @@ import { SAY, SLOW_MS, isStale } from '@/lib/load';
 import { addRecent, getCond, getPin, isSaved, keepStore, setCond as saveCond, setPin, toggleStore, winTicket } from '@/lib/local';
 import { sendReply, sendTicket, ticketText, TORN } from '@/lib/send';
 import type { StoreLine, StorePage } from '@/lib/site';
-import { glue } from '@/lib/text';
+import { glue, nb } from '@/lib/text';
 import { LEAF_NAME, type Cand, type Cover } from '@/lib/types';
 import { useAppoint } from '@/lib/useAppoint';
 import { heardSay, sentSay, useDue } from '@/lib/useDue';
@@ -164,7 +164,7 @@ export default function StoreView({ data }: { data: StoreData }) {
       {stale && data.ai && <div className="box"><p>{SAY.stale(data.ai.week)}</p><button className="pill" onClick={() => location.reload()}>{SAY.again}</button></div>}
 
       <header>
-        <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
+        <h1 className="tdy-h">{nb(head[0])}<br />{nb(head[1])}</h1>
         <p className="tdy-sub">{sent && due ? `추천만 하고 그 말은 쏙 뺀 AI ${due.many}곳 앞으로 끊었대요.` : data.sub}</p>
         {data.ai && <Origin of={data.ai} />}
       </header>
@@ -185,7 +185,7 @@ export default function StoreView({ data }: { data: StoreData }) {
         </div>
         {mapFail && <Say text={SAY.mapFail} more={SAY.mapFailMore} again={() => { setMapFail(false); setMapOn(false); setMapKey(k => k + 1); }} />}
         <p className="tdy-next" role="status">{said || carSay || (sent && back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : <HitHint slap={slap} first={!sent} rest={sent ? '내 딱지도 돼요' : mapFail ? '' : '지도를 누르면 차가 그리로 가요'} />)}</p>
-        <Legend curbs={curbsNear(center, mapLines)} lot={mapLots.some(l => meters(center, l.p) < NEARBY)} back={back && !!alt} school={zones.some(z => z.k === 'school')} />
+        <Legend curbs={curbsNear(center, mapLines)} lot={mapLots.some(l => meters(center, l.p) < NEARBY)} back={back && !!alt && mapOn && !mapFail} school={zones.some(z => z.k === 'school')} />
         {!sent && answered && <Reply r={answered} here />}
       </>)}
       </div>
@@ -296,7 +296,7 @@ export default function StoreView({ data }: { data: StoreData }) {
 
       {torn && <SendSheet name={data.name} text={ticketText(card)} onSend={() => share()} onClose={() => setTorn(false)} />}
       {box && due && <AiSheet boxes={due.boxes} name={data.name} v={v} text={to => noticeText(to, { name: data.name, where: data.sub.split(' · ').pop() ?? '', v, when: whenText(at, today), week: data.ai!.week })} sent={billed} onSent={to => { put(to, false); setSaid(sentSay(to)); }} onHeard={(to, off) => { put(to, off); setSaid(heardSay(to, off)); setBox(false); setHit(h => h + 1); }} onClose={() => setBox(false)} />}
-      {sheet && <WhenSheet when={at} today={today} now={now} v={v} spot={[lotSay, hours].filter(Boolean).join(' · ')} cal={cal} name={data.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
+      {sheet && <WhenSheet when={at} today={today} now={now} v={v} spot={[lotSay, hours]} cal={cal} name={data.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
 
       {/* 아래에 붙은 할 일은 첫 화면과 같다: 검은 단추 하나와 옆의 작은 단추. 받은 사람은 딱지부터 넘기고, 그다음에 답한다 */}
       <div className="fixed"><div className={center && !hiding ? 'got-do' : undefined}>

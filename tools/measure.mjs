@@ -50,6 +50,7 @@ export const measure = () => {
   // 글줄 세기: 화면에 그려진 글의 조각마다 네모를 얻어 잘림, 겹침, 마지막 줄, 갈라짐을 본다. 화면에 붙어 다니는 단추 뒤로 지나가는 글은 겹친 것으로 치지 않는다
   const range = document.createRange(), lines = { '잘린 글자': [], '겹친 글자': [], '틀 밖으로 나간 글자': [], '한 글자씩 세로로 선 글': [], '한두 글자만 남은 줄': [], '갈라진 금액과 날짜': [], '부호와 떨어진 조사': [], '가운뎃점만 남은 줄 끝': [] }, drawn = [], say = s => s.trim().replace(/\s+/g, ' ').slice(0, 24);
   const rowsOf = rects => { const out = []; for (const r of [...rects].filter(r => r.width >= 1 && r.height >= 1).sort((a, b) => b.height - a.height)) { const l = out.find(o => Math.min(o.b, r.bottom) - Math.max(o.t, r.top) > r.height / 2); if (l) { l.l = Math.min(l.l, r.left); l.r = Math.max(l.r, r.right); } else out.push({ t: r.top, b: r.bottom, l: r.left, r: r.right }); } return out.sort((a, b) => a.t - b.t); };
+  const veiled = (el, rects) => { for (let e = el, n = 0; e && n < 4; e = e.parentElement, n++) { if (/hidden|clip/.test(getComputedStyle(e).overflowY)) { const b = e.getBoundingClientRect(); if (rects.every(r => r.top >= b.bottom - 1 || r.bottom <= b.top + 1)) return true; } } return false; };      // 자리가 모자라 통째로 숨은 말(머리줄의 한마디)은 보이지 않는 글이다
   const stuck = el => { for (let e = el; e; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return true; return false; };
   const block = el => { let e = el; while (e && /^inline/.test(getComputedStyle(e).display)) e = e.parentElement; return e; };
   const framed = el => { for (let e = el, n = 0; e && n < 5; e = e.parentElement, n++) { const s = getComputedStyle(e); if (s.display !== 'inline' && (rgb(s.backgroundColor).a > 0.1 || ['Top', 'Left'].every(k => parseFloat(s[`border${k}Width`]) > 0))) return e; } return null; };
@@ -70,7 +71,8 @@ export const measure = () => {
     }
     if (before?.t === t) before.space = /\s$/.test(s); else if (before && /\s/.test(s)) before.space = true;
     if (!s.trim()) continue;
-    range.selectNodeContents(t); const rects = [...range.getClientRects()].filter(r => r.width > 2), held = stuck(el), rows = rowsOf(rects);
+    range.selectNodeContents(t); const rects = [...range.getClientRects()].filter(r => r.width > 2); if (rects.length && veiled(el, rects)) continue;
+    const held = stuck(el), rows = rowsOf(rects);
     for (const r of rects) drawn.push({ t0: t, held, s, l: r.left, r: r.right, t: r.top, b: r.bottom });
     for (let e = el, n = 0; e && n < 4; e = e.parentElement, n++) { const edge = e.getBoundingClientRect(); if (/hidden|clip/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1 && rects.some(r => r.right > edge.right + 1 && r.left < edge.right)) { lines['잘린 글자'].push(say(s)); break; } }
     const pull = el.closest('.dots')?.getBoundingClientRect(); if (pull && rects.some(r => r.left < pull.left + 11)) lines['잘린 글자'].push(say(s));      // .dots는 왼쪽 12px을 오려 줄 첫머리의 점을 감춘다. 글이 거기 걸리면 첫 글자가 잘린다

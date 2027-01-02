@@ -26,8 +26,8 @@ const COUNT = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟
 const css = () => readFileSync(join(process.cwd(), 'app', 'globals.css'), 'utf8');
 // 숫자 옆의 원본 링크: 그 가게와 그 질문의 GenRank.com 페이지, 그리고 측정 날짜
 const Gen = ({ s, week }: { s: FrontRow; week: string }) => (
-  <p className="wk-src">
-    <a href={genrankEntity(s.slug)} target="_blank" rel="noopener">GenRank.com: AI {s.ai}곳 {s.m4}번 추천<NewTab /></a> · <a href={genrankQuestion(s.q.slug)} target="_blank" rel="noopener" title={s.q.text} aria-label={`GenRank.com에서 “${s.q.text}” 질문 보기`}>질문</a> · <time dateTime={week}>{+week.slice(5, 7)}/{+week.slice(8, 10)}</time> 측정
+  <p className="wk-src dots">
+    <Dots of={[<a href={genrankEntity(s.slug)} target="_blank" rel="noopener">GenRank.com: AI {s.ai}곳 {s.m4}번 추천<NewTab /></a>, <a href={genrankQuestion(s.q.slug)} target="_blank" rel="noopener" title={s.q.text} aria-label={`GenRank.com에서 “${s.q.text}” 질문 보기(새 창)`}>질문<NewTab /></a>, <><time dateTime={week}>{+week.slice(5, 7)}/{+week.slice(8, 10)}</time> 측정</>]} />
   </p>
 );
 // 딱지 한 줄. say가 있으면 AI가 그 가게를 추천하며 한 말을 함께 적는다
@@ -48,7 +48,7 @@ export default function Home() {
   return (<>
     <style href="phone" precedence="first">{css()}</style>
     <main className="page page-home">
-      <div className="top"><Logo /><p className="what">맛집 앞 과태료를 AI에게</p><MineLink /></div>
+      <div className="top"><Logo /><p className="what"><span>맛집 앞 과태료를 AI에게</span></p><MineLink /></div>
 
       <HomeTicket data={fromPage(one, d.models, d.shopsAsOf)} first={{ day: addDays(t.day, 1), hour: t.hour }} builtDay={t.day} weekend={t.weekend} scene={'slug' in drawn ? drawn : null} reply={reply} />
 

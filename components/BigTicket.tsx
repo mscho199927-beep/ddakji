@@ -127,13 +127,12 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
           </div></div>
         </section>
         {(turned || back) && <section className="tk-face tk-back" aria-hidden={!back} aria-label="넘긴 딱지">
-          {paper}{line}
-          <p className="tk-stub">{fee !== null ? <><small>2시간에</small><b className={fee >= 10000 ? 'tk-fee long' : 'tk-fee'}>{fee.toLocaleString()}<i>원</i></b></> : <><b className="tk-p">P</b>{walk && <small>{walk}</small>}</>}</p>
-          <div className="tk-body">
+          <div className="tk-l">{paper}<p className="tk-stub">{fee !== null ? <><small>2시간에</small><b className={fee >= 10000 ? 'tk-fee long' : 'tk-fee'}>{fee.toLocaleString()}<i>원</i></b></> : <><b className="tk-p">P</b>{walk && <small>{walk}</small>}</>}</p></div>
+          <div className="tk-r">{paper}{line}<div className="tk-body">
             <h2><span className="one">{alt ? lotShort(alt.lot.n) : '가까운 주차장 자료가 없어요'}</span></h2>
             <p>{first}{first && hours && <br />}{hours}</p>
             <div className="tk-foot">{turn('앞면 보기', back)}{tell && <small>{tell}</small>}</div>
-          </div>
+          </div></div>
         </section>}
       </div>
     </div>

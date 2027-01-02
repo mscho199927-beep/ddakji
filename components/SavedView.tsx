@@ -31,20 +31,18 @@ export default function SavedView({ week }: { week: string }) {
         {won.map(t => (
           <li key={t.key}>
             <div className="tk-face">
-              <Paper /><Tear />
-              <span className="tk-stub">{t.fee === null ? <b>{t.won}만<i> 원</i></b> : <><s>{t.won}만 원</s><b>{t.fee ? <>{t.fee.toLocaleString()}<i>원</i></> : '무료'}</b></>}</span>
-              <span className="tk-body">
-                <Link className="row-go" href={t.path}><b>{t.name}</b></Link><small className="dots"><Dots of={t.lot ? [lotShort(t.lot), `걸어서 ${t.min}분`] : [t.fee ? '2시간 요금' : '가까운 주차장 자료 없음']} /></small>
+              <span className="tk-l"><Paper /><span className="tk-stub">{t.fee === null ? <b>{t.won}만<i> 원</i></b> : <><s>{t.won}만 원</s><b>{t.fee ? <>{t.fee.toLocaleString()}<i>원</i></> : '무료'}</b></>}</span></span>
+              <span className="tk-r"><Paper /><Tear /><span className="tk-body">
+                <span className="won-top"><Link className="row-go" href={t.path}><b>{t.name}</b></Link><small className="day">{dateText(t.day).replace(/\(.\)$/, '')}에 넘김</small></span><small className="dots"><Dots of={t.lot ? [lotShort(t.lot), `걸어서 ${t.min}분`] : [t.fee ? '2시간 요금' : '가까운 주차장 자료 없음']} /></small>
                 {t.slug && <small className="from"><a href={genrankEntity(t.slug)} target="_blank" rel="noopener" title={`GenRank.com에서 ${t.name} 보기`}>AI {t.ai}곳 추천</a>{t.week !== week && <> · <time dateTime={t.week}>{t.week} 측정</time></>}</small>}
-              </span>
-              <small className="day">{dateText(t.day).replace(/\(.\)$/, '')}에 넘김</small>
+              </span></span>
             </div>
           </li>
         ))}
-        {ready && !won.length && <li><Link className="tk-face none" href="/"><Paper /><Tear /><span className="tk-stub"><LogoMark size={44} /></span><span className="tk-body"><b>첫 딱지를 넘겨 보세요</b><small>첫 화면의 딱지를 넘기면 여기에 쌓여요</small></span></Link></li>}
+        {ready && !won.length && <li><Link className="tk-face none" href="/"><span className="tk-l"><span className="tk-stub"><LogoMark size={44} /></span></span><span className="tk-r"><span className="tk-body"><b>첫 딱지를 넘겨 보세요</b><small>첫 화면의 딱지를 넘기면 여기에 쌓여요</small></span></span></Link></li>}
       </ul>
       {won.length > 0 && <ListSource week={week} label="AI 추천 가게" />}
-      {won.length > 0 && <Link className="more" href="/"><span>날마다 새 딱지가 붙어요. 오늘의 딱지 보기</span><Icon name="right" size={18} /></Link>}
+      {won.length > 0 && <Link className="more" href="/"><span>날마다 새 딱지가 붙어요. <span className="keep">오늘의 딱지 보기</span></span><Icon name="right" size={18} /></Link>}
       {bills.length > 0 && (<>
         <h2 className="h-sec">AI에게 끊은 딱지 <span className="dim">{bills.length}장</span></h2>
         <ul className="rows">

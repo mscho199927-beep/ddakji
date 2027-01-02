@@ -29,7 +29,7 @@ for (const [, file, ref, body] of md.matchAll(/\[`([\w/[\].-]+\.(?:ts|tsx|css|mj
 same(code >= 10, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
 
 // 화면 대목: 정한 것마다 잰 값이 방금 잰 것(npm run check:phone, check:style)과 같은가
-type Told = { odd: number; sizes: number[]; fits: string[]; over: number; low: number; common: Record<string, number>; lines: Record<string, number>; screens: number; motion: { press: number; flip: number }; say: string[] };
+type Told = { big: { times: number[]; slim: number; bad: number }; odd: number; sizes: number[]; fits: string[]; over: number; low: number; common: Record<string, number>; lines: Record<string, number>; screens: number; motion: { press: number; flip: number }; say: string[] };
 type Spot = { name: string; top: number; left: number; w: number; h: number; font: string };
 const { layout, tried, told: m } = readJson<{ layout: Spot[]; tried: [what: string, ok: boolean][]; told: Told }>(join(RAW, 'phone.json')), gaps = readJson<{ gap: number }>(join(RAW, 'style.json')).gap;
 const spot = (name: string) => layout.find(x => x.name === name)!, box = (name: string) => `${spot(name).w}×${spot(name).h}`, font = (name: string) => `${parseInt(spot(name).font)}px`, top = (name: string) => spot(name).top;
@@ -42,6 +42,7 @@ for (const [k, want] of Object.entries(wants)) { const got = cells.get(k) ?? '';
 const edge = (name: string) => [spot(name).left, spot(name).left + spot(name).w];
 same(['제목 두 줄', '딱지 한 장', '가게를 넣는 칸'].every(k => edge(k).join() === '20,370') && edge('[친구에게 보내기]')[0] === 20 && edge('[AI에게 사과받기]')[1] === 370, '첫 화면의 덩어리가 왼쪽 20px, 오른쪽 370px 두 선에 맞지 않는다');
 same(m.screens === 9 && Object.keys(m.lines).length === 8 && Object.values(m.lines).every(v => v === 0) && md.includes('아홉 화면에서 잽니다'), `글줄: 화면 ${m.screens}개에서 잰 값은 ${JSON.stringify(m.lines)}`);
+same(m.big.bad === 0 && cells.get('글자를 크게 해 둔 휴대폰') === `${m.big.times.at(-1)}배로 키워도, ${m.big.slim}px까지 좁혀도 잘리거나 겹치지 않음`, `글자를 키운 휴대폰에서 어긋난 것 ${m.big.bad}곳`);
 same(!!cells.get('지도 위 말풍선') && tried.every(([what, ok]) => ok || !what.includes('말풍선')), '지도 위의 말풍선이 틀 밖으로 나가거나 가린다');
 const shapes = Object.entries(m.common), even = (x: string) => x.replace(/요소 [\d,]+개/, '요소 N개'), looked = /요소 [\d,]+개/.exec(m.say.join(' '))![0];      // 훑은 요소의 수는 그날 나오는 가게에 따라 조금씩 다르다
 same(shapes.every(([k, v]) => v === 0 && md.includes(`'${k}': `)) && even(md).includes(`// 출력: 훑은 요소 N개: ${shapes.map(([k, v]) => `${k} ${v}`).join(', ')}`), `흔한 모양: 잰 값은 "${shapes.map(([k, v]) => `${k} ${v}`).join(', ')}", ${looked}를 훑었다`);
@@ -85,7 +86,7 @@ same(titles.length >= 5, `적은 제목이 ${titles.length}개뿐이다`); seen.
 const bot = read('out', 'robots.txt'); same(/^Allow: \/$/m.test(bot) && read('app', 'robots.ts').includes("allow: '/'") && !/Disallow/i.test(bot) && !titles.some(([p]) => /noindex/.test(page(p!))), '검색을 막은 데가 있다');
 
 // 원본 링크가 든 HTML과 그 수
-const plain = (h: string) => flat(h).replace(/<(span|svg)[^>]*>.*?<\/\1>/gs, '').replace(/ (?:target|rel|title|aria-label|class)="[^"]*"/g, '').replace(/<!-- -->/g, '').replace(/<i>[^<]*<\/i>/g, '').replace(/\u00a0|&nbsp;/g, ' ').replace(/dateTime=/g, 'datetime=');
+const plain = (h: string) => flat(h).replace(/<svg[^>]*>.*?<\/svg>/gs, '').replace(/<i class="mid">([^<]*)<\/i>/g, '$1').replace(/<\/?span[^>]*>/g, '').replace(/ (?:target|rel|title|aria-label|class)="[^"]*"/g, '').replace(/<!-- -->/g, '').replace(/<i>[^<]*<\/i>/g, '').replace(/\u00a0|&nbsp;/g, ' ').replace(/dateTime=/g, 'datetime=');
 const row = /```html\n([\s\S]*?)\n```/.exec(md)?.[1] ?? '', first = page('/'), count = (first.match(/href="https:\/\/www\.genrank\.com\//g) ?? []).length;
 same(row.includes('www.genrank.com/ko-kr/e/') && plain(first).includes(row), 'README에 옮긴 HTML이 첫 화면에 없다');
 for (const m of md.matchAll(/첫 화면에(?:만)? (\d+)개/g)) same(+m[1]! === count, `첫 화면의 원본 링크는 ${count}개인데 README에는 ${m[1]}개`);

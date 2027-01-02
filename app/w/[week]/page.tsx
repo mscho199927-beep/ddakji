@@ -94,7 +94,7 @@ export default async function Page({ params }: Props) {
                 {Object.entries(f.byLeaf).map(([k, v]) => <tr key={k}><td><a href={genrankRegional(k)} target="_blank" rel="noopener" title={`GenRank.com에서 ${LEAF_NAME[k] ?? k} 질문 보기`}>{LEAF_NAME[k] ?? k}</a></td><td>{n(v.stores)}</td><td>{n(v.placed)}</td><td>{n(v.near)}곳 ({pc(v.near, v.placed)}%)</td></tr>)}
               </tbody>
             </table>
-            <p className="small">한 가게가 여러 업종의 질문에 나오면 업종마다 세요. 비율은 위치를 확인한 가게 가운데서 센 값이에요. 업종 이름을 누르면 GenRank.com의 그 업종({week} 측정)이 열려요.</p>
+            <p className="small">한 가게가 여러 업종의 질문에 나오면 업종마다 세요. 비율은 위치를 확인한 가게 가운데서 센 값이에요. 업종 이름을 누르면 GenRank.com의 그 업종({week} 측정){'\u2060'}이 열려요.</p>
           </div>
         </details>
         {f.parkSaid.list.length > 0 && (

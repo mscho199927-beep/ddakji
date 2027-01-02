@@ -18,6 +18,7 @@ import { siteJson } from '@/lib/pack';
 import { sendTicket, ticketText, TORN } from '@/lib/send';
 import type { Hoods } from '@/lib/site';
 import { loadAiStore, loadPath } from '@/lib/storeData';
+import { nb } from '@/lib/text';
 import { useAppoint } from '@/lib/useAppoint';
 import { heardSay, sentSay, useDue } from '@/lib/useDue';
 import { askLines, lotLines, remindText } from '@/lib/verdict';
@@ -122,7 +123,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene, repl
   const head = (back && lotLines(alt, v)) || askLines(own ? `${mine!.day ? `${dayText(mine!.day, today)} 가는` : '담아 둔'} ${cur.name}` : `AI가 추천한 ${cur.name}`, v, own && mine!.day ? '' : dayWord(when.day, today));      // 딱지를 넘기면 제목도 댈 곳의 값으로 바뀐다
   return (
     <section className="tdy" aria-label={own ? '내 약속의 딱지' : near ? '우리 동네의 오늘 딱지' : '오늘의 딱지'}>
-      <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
+      <h1 className="tdy-h">{nb(head[0])}<br />{nb(head[1])}</h1>
       <p className="tdy-sub">{near ? `${mine!.hood}의 오늘 딱지예요.` : due ? dueSay(due) : '어기기 전날 밤, 차 가져올 친구에게 먼저 보내는 과태료예요.'}{' '}{mine ? <button onClick={() => setOther(o => !o)}>{!other ? '다른 딱지 보기' : mine.hood ? '우리 동네 딱지 보기' : '내 약속 보기'}</button> : <Link href="/search/">갈 가게로 바꾸기</Link>}</p>
       {cur.ai ? <Origin of={cur.ai} /> : <p className="tdy-src">AI 추천 목록에는 없는 가게예요.</p>}
 
@@ -141,7 +142,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene, repl
       </div>
       {fail && <Say text={SAY.mapFail} more={SAY.mapFailMore} again={again} />}{/* 요청이 실패하면 [다시 불러오기] */}
       <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : carSay || <HitHint slap={slap} first rest="지도를 누르면 차가 그리로 가요" />}</p>
-      <Legend curbs={drawn && !a.mapLines.length ? drawn.curbs : curbsNear(center, a.mapLines)} back={back && !!alt} />
+      <Legend curbs={drawn && !a.mapLines.length ? drawn.curbs : curbsNear(center, a.mapLines)} back={back && !!alt && live} />
       {gone && <Say text={SAY.gone} />}{/* 찾는 가게가 자료에 없으면 */}
       {old && data.ai && <Say text={SAY.stale(data.ai.week)} />}{/* GenRank.com API가 응답하지 않으면 지난 답 */}
 
@@ -155,7 +156,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene, repl
       {(back || toAi) && <a className="row-main tdy-keep" href={cal.google} target="_blank" rel="noopener" onClick={e => { e.preventDefault(); setSheet(true); }}><Icon name="calendar" /><span className="row-text"><b>약속에 담기</b><small>전날 저녁 8시에 이 딱지를 다시 알려 드려요</small></span><Icon name="right" size={18} /></a>}
       {box && due && <AiSheet boxes={due.boxes} name={cur.name} v={v} text={to => noticeText(to, { name: cur.name, where: cur.sub.split(' · ').pop() ?? '', v, when: whenText(when, today), week: cur.ai!.week })} sent={billed} onSent={to => { put(to, false); setSaid(sentSay(to)); }} onHeard={(to, off) => { put(to, off); setSaid(heardSay(to, off)); setBox(false); setHit(h => h + 1); }} onClose={() => setBox(false)} />}
       {torn && <SendSheet name={cur.name} text={ticketText(card)} onSend={() => send()} onClose={() => setTorn(false)} />}
-      {sheet && <WhenSheet when={when} today={today} now={now} v={v} spot={[lotSay, hours].filter(Boolean).join(' · ')} cal={cal} name={cur.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
+      {sheet && <WhenSheet when={when} today={today} now={now} v={v} spot={[lotSay, hours]} cal={cal} name={cur.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
     </section>
   );
 }
