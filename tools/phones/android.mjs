@@ -36,10 +36,13 @@ await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
 ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { wait.get(d.id)?.(d); wait.delete(d.id); } };
 const cdp = (method, params = {}) => new Promise(ok => { const id = ++n; wait.set(id, ok); ws.send(JSON.stringify({ id, method, params })); });
 const run = async js => { const r = await cdp('Runtime.evaluate', { expression: `(() => { ${js} })()`, returnByValue: true, awaitPromise: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result?.result?.value; };
-const MEASURE = readFileSync(join(import.meta.dirname, 'iphone.py'), 'utf8').split("MEASURE = r'''")[1].split("'''")[0];
-const saw = { phone: sh('getprop', 'ro.product.model'), android: sh('getprop', 'ro.build.version.release'), chrome: sh('dumpsys', 'package', CHROME).match(/versionName=(\S+)/)?.[1], pages: {}, front: { open } };
+const py = readFileSync(join(import.meta.dirname, 'iphone.py'), 'utf8'), MEASURE = py.split("MEASURE = r'''")[1].split("'''")[0], [POKE, BUBBLE] = ['POKE', 'BUBBLE'].map(k => py.split(`${k} = '''`)[1].split("'''")[0]), UNFOLD = py.split('UNFOLD = "')[1].split('"')[0];
+const LINES = `const m = (${readFileSync(join(import.meta.dirname, '..', 'measure.mjs'), 'utf8').split('export const measure = ')[1].trim().replace(/;$/, '')})(); return { words: m.words, bad: Object.entries(m.lines).flatMap(([k, v]) => v.map(x => k + ': ' + x)) };`;      // 글줄을 보는 자는 폭마다 잴 때 쓰는 것 그대로다
+const saw = { phone: sh('getprop', 'ro.product.model'), android: sh('getprop', 'ro.build.version.release'), chrome: sh('dumpsys', 'package', CHROME).match(/versionName=(\S+)/)?.[1], pages: {}, lines: {}, bubbles: [], front: { open } };
 const look = async name => { const m = saw.pages[name] = await run(MEASURE); say(`  ${name}`, JSON.stringify({ ...m, text: undefined })); saw.front[name] = await shot(name); return m; };
 const go = async (path, name, more = 12000) => { await cdp('Page.navigate', { url: SITE + path }); await nap(3000); for (let i = 0; i < 60 && !(await run('return !document.querySelector(".map-wrap") || !!document.querySelector(".map-wrap.live, .map-wrap:not(.tdy-map) canvas")')); i++) await nap(1000); await nap(more); return look(name); };
+
+const lines = async name => { saw.lines[name] = await run(LINES); say(`  글줄 ${name}`, JSON.stringify(saw.lines[name])); }, page = async (path, name, more) => { await go(path, name, more); await run(UNFOLD); await nap(600); await lines(name); };      // 잘리거나 겹치거나 틀 밖으로 나가거나 세로로 선 글자
 
 // 센서: 에뮬레이터의 콘솔에 가속도를 100분의 1초마다 넣는다
 const tel = connect(5554, '127.0.0.1'); let heard = ''; tel.on('data', d => { heard += d; }); tel.on('error', e => say('! 센서 콘솔', e.message));
@@ -63,13 +66,21 @@ try {
     saw.slaps.push(one); if (now.back) await nap(7000); saw.front[name] = await shot(name); if (now.back) await look('turn'); break;          // 넘어갔으면 차가 주차장에 선 뒤에 찍는다
   }
   if (!saw.slaps.some(x => x.back)) { await run('document.querySelector(".tk-front .tk-turn").click()'); await nap(7000); await look('turn'); }
-  await go('/e/' + encodeURIComponent('오구반점-seoul-jung') + '/?sent=1', 'sent'); await go('/e/' + encodeURIComponent('오구반점-seoul-jung') + '/', 'store'); 
+  await lines('turn');
+  const STORE = '/e/' + encodeURIComponent('오구반점-seoul-jung') + '/'; await page(STORE + '?sent=1', 'sent'); await page(STORE, 'store'); await go(STORE, 'store');
   // [입체로 보기]를 누르고, 누워 있던 휴대폰을 천천히 세운다
   lean = 0.3; await hold(1500, () => 0); await run('[...document.querySelectorAll(".map-ui.r .chip")].at(-1)?.click()'); await nap(2500);
   for (; lean < 1.35; lean += 0.05) await hold(160, () => 0); await hold(6000, () => 0);
   saw.tilt = await run('return new Promise(ok => addEventListener("deviceorientation", e => ok([e.alpha, e.beta, e.gamma].map(v => v && Math.round(v))), { once: true }))'); say('  세웠을 때의 기울기', JSON.stringify(saw.tilt)); saw.front.tilt = await shot('tilt'); lean = 50 * Math.PI / 180;
-  await go('/search/?q=' + encodeURIComponent('을지로'), 'search', 4000); await go('/saved/', 'saved', 3000); await go('/q/places-dining--seoul-seocho/', 'question', 3000);
-  await go('/', 'ai0'); delete saw.pages.ai0; await run('document.querySelector(".tdy-do .soft").click()'); await nap(2000); saw.front.ai = await shot('ai');                    // [AI에게 사과받기]를 누르면 올라오는 창
+  await page('/search/?q=' + encodeURIComponent('을지로'), 'search', 4000); await page('/saved/', 'saved', 3000); await page('/q/places-dining--seoul-seocho/', 'question', 3000);
+  await go('/', 'ai0'); delete saw.pages.ai0; await run('document.querySelector(".tdy-do .soft").click()'); await nap(2000); saw.front.ai = await shot('ai'); await lines('ai');                    // [AI에게 사과받기]를 누르면 올라오는 창
+  // 지도를 눌러 차를 여기저기 옮기고, 차 위의 말풍선이 한 줄로 제 틀 안에 드는지 본다
+  await page('/', 'car0'); delete saw.pages.car0; saw.lines.home = saw.lines.car0; delete saw.lines.car0; let k = 0;
+  for (const y of [0.1, 0.5, 0.9]) for (const x of [0.05, 0.35, 0.65, 0.95]) {
+    const at = await run(POKE.replace('arguments[0]', x).replace('arguments[1]', y)); await nap(4500); const b = await run(BUBBLE); saw.bubbles.push({ at, ...(b ?? { text: null, bad: [] }) }); say('  말풍선', JSON.stringify(at), JSON.stringify(b));
+    if (k++ % 4 === 1) saw.front[`car${(k - 2) / 4}`] = await shot(`car-${(k - 2) / 4}`);
+  }
+  await lines('car');
   // 딱지를 손가락으로 옆으로 당겨 뜯는다. 다 당긴 채로 한 번 찍고, 놓은 뒤에 안드로이드의 보내기 창이 떴는지 맨 앞의 창 이름으로 본다
   await go('/', 'tear0'); delete saw.pages.tear0;
   const r = await run('const b = document.querySelector(".tk-front .tk-r").getBoundingClientRect(); return [b.left + 60, b.top + 60]'), touch = (type, x, y) => cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
