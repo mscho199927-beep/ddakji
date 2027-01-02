@@ -61,7 +61,14 @@ return { ua: navigator.userAgent, w: innerWidth, h: innerHeight, dpr: devicePixe
   at: { h1: r('h1'), map: r('.map-wrap'), ticket: r('.tk'), price: r('.tk-stub b'), turn: r('.tk-turn'), send: r('.btn'), search: r('.search') }, live: !!document.querySelector('.map-wrap.live'), canvas: !!document.querySelector('canvas'), slap: document.querySelector('.tk')?.dataset.slap, back: !!document.querySelector('.tk.back'),
   text: document.querySelector('main')?.innerText.slice(0, 500) };
 '''
-saw = {'phone': phone['name'], 'ios': ios, 'pages': {}}
+RULER = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'measure.mjs'), encoding='utf-8').read().split('export const measure = ', 1)[1].strip().rstrip(';')      # 글줄을 보는 자는 폭마다 잴 때 쓰는 것 그대로다
+UNFOLD = "document.querySelectorAll('details').forEach(d => { d.open = true; }); document.querySelectorAll('.fold-body[hidden]').forEach(d => { d.hidden = false; });"
+LINES = 'const m = (' + RULER + ')(); return { words: m.words, bad: Object.entries(m.lines).flatMap(([k, v]) => v.map(x => `${k}: ${x}`)) };'
+# 지도를 눌러 차를 옮기고, 차 위의 말풍선이 한 줄로 제 틀 안에 드는지 본다. 안드로이드에서도 이 두 줄을 쓴다
+POKE = '''const c = document.querySelector('.tdy-map canvas'), m = document.querySelector('.tdy-map').getBoundingClientRect(), t = document.querySelector('.tk').getBoundingClientRect(), x = m.left + 20 + (m.width - 60) * arguments[0], y = m.top + 66 + (Math.min(m.bottom, t.top) - m.top - 84) * arguments[1]; for (const k of ['mousedown', 'mouseup', 'click']) c.dispatchEvent(new MouseEvent(k, { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0, buttons: k === 'mousedown' ? 1 : 0 })); return [Math.round(x), Math.round(y)];'''
+BUBBLE = '''const e = document.querySelector('.tagbox .hold > *'); if (!e) return null; const c = e.getBoundingClientRect(), g = document.createRange(), bad = []; for (const b of e.querySelectorAll('b')) { g.selectNodeContents(b); const r = [...g.getClientRects()]; if (new Set(r.map(x => Math.round(x.top))).size > 1) bad.push('글자가 접혔다'); if (r.some(x => x.left < c.left - 1 || x.right > c.right + 1 || x.top < c.top - 1 || x.bottom > c.bottom + 1)) bad.push('글자가 틀 밖으로 나갔다'); } return { text: e.innerText.trim(), w: Math.round(c.width), h: Math.round(c.height), bad, next: document.querySelector('.tdy-next')?.textContent };'''
+SPOTS = [[x, y] for y in (0.1, 0.5, 0.9) for x in (0.05, 0.35, 0.65, 0.95)]
+saw = {'phone': phone['name'], 'ios': ios, 'pages': {}, 'lines': {}, 'bubbles': []}
 try:
     for i in range(5):                                     # 느린 시뮬레이터에서는 사파리를 여는 데 오래 걸려 몇 번 다시 해야 할 때가 있다
         try: s = wd('POST', '/session', {'capabilities': {'alwaysMatch': {'browserName': 'Safari', 'platformName': 'iOS', 'safari:useSimulator': True, 'safari:deviceUDID': udid}}}, 300); break
@@ -97,7 +104,19 @@ try:
     say('  묻는 창:', saw['prompt'])
     saw['pages']['turn'] = run(MEASURE); shot('turn')
     say('  넘김:', saw['pages']['turn']['back'], '| 센서:', saw['pages']['turn']['slap'], '|', saw['pages']['turn']['text'][:260].replace('\n', ' / '))
-    go('/e/' + quote('오구반점-seoul-jung') + '/?sent=1', 'sent'); go('/e/' + quote('오구반점-seoul-jung') + '/', 'store'); go('/search/?q=' + quote('을지로'), 'search', 4); go('/saved/', 'saved', 3); go('/q/places-dining--seoul-seocho/', 'question', 3)
+    def lines(name): saw['lines'][name] = run(LINES); say(f'  글줄 {name}', json.dumps(saw['lines'][name], ensure_ascii=False))      # 잘리거나 겹치거나 틀 밖으로 나가거나 세로로 선 글자
+    def page(path, name, wait=12): go(path, name, wait); run(UNFOLD); time.sleep(1); lines(name)
+    lines('turn')
+    STORE = '/e/' + quote('오구반점-seoul-jung') + '/'
+    page(STORE + '?sent=1', 'sent'); page(STORE, 'store'); page('/search/?q=' + quote('을지로'), 'search', 4); page('/saved/', 'saved', 3); page('/q/places-dining--seoul-seocho/', 'question', 3)
+    # [AI에게 사과받기]를 누르면 올라오는 창
+    go('/', 'ai0'); saw['pages'].pop('ai0'); run('document.querySelector(".tdy-do .soft").click()'); time.sleep(3); shot('ai'); lines('ai')
+    # 지도를 눌러 차를 여기저기 옮긴다
+    page('/', 'car0'); saw['pages'].pop('car0'); saw['lines']['home'] = saw['lines'].pop('car0')
+    for i, spot in enumerate(SPOTS):
+        at = run(POKE, *spot); time.sleep(5); b = run(BUBBLE); saw['bubbles'].append({'at': at, **(b or {'text': None, 'bad': []})}); say('  말풍선', at, json.dumps(b, ensure_ascii=False))
+        if i % 4 == 1: shot(f'car-{i // 4}')
+    lines('car')
     # 딱지를 손가락으로 옆으로 당겨 뜯는다. 다 당긴 채로 몇 초 멈춘 사이에 찍고, 놓은 뒤에 아이폰의 보내기 창이 떴는지 찍어 본다
     go('/', 'tear0'); saw['pages'].pop('tear0'); import threading
     x, y = run('const b = document.querySelector(".tk-front .tk-r").getBoundingClientRect(); return [Math.round(b.left + 60), Math.round(b.top + 60)]')

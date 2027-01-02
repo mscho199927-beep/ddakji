@@ -14,6 +14,7 @@ import { fullRegion } from '../lib/groups';
 import { shortSido } from '../lib/regions';
 import type { Facts, QPage, RegionPage, SiteData, StoreLine, StorePage } from '../lib/site';
 import { F_ADDR, F_BIG, F_CANDS, F_DASH, F_DOOR, F_PAGE, F_SCHOOL, F_SOLID, F_ZONE, KINDS, LEAF_NAME, type AiIndex, type AiRow, type Area, type Cover, type GridCell, type Places, type Regions, type WeekMeta, type WeekQ } from '../lib/types';
+import { withBan } from '../lib/ai';
 import { bigWon } from '../lib/text';
 import { kst, type Weekend } from '../lib/when';
 import { frontPool, pickFront, pickHoods, turnOf } from './front';
@@ -64,7 +65,7 @@ for (const q of qs) {
         door: { amount: null, kind: null }, cover: {}, zones: [], lots: [], asOf: {}, mates: [], page: false, rank: 99, score: 0,
       });
     }
-    st.qs.push({ slug: q.slug, text: q.text, leaf: q.leaf, by: s.by, park: s.park ?? [] });
+    st.qs.push({ slug: q.slug, text: q.text, leaf: q.leaf, by: withBan(q, s.by), park: s.park ?? [] });
     (leavesOf.get(s.slug) ?? leavesOf.set(s.slug, new Set()).get(s.slug)!).add(q.leaf);
     st.naver ??= s.naver;
     if (s.by.length > st.ai) { st.ai = s.by.length; st.leaf = q.leaf; }
@@ -132,6 +133,7 @@ const all = [...stores.values()];
 const seoul = all.filter(s => s.place && Math.floor(s.place.sgg / 1000) === 11);
 const saidPark = all.filter(s => s.qs.some(x => x.park.length > 0));
 const sure = (s: Store) => s.door.kind !== null && ONE_MINUTE.includes(s.door.kind as ZoneKind);
+const freed = all.filter(s => sure(s) && s.qs.every(q => q.by.every(b => b.ban))).length;      // 추천한 AI가 모두 과태료를 말한 가게. 그 딱지는 취소한다
 const many = all.filter(s => s.ai >= 4).sort((a, b) => b.ai - a.ai || (b.door.amount ?? -1) - (a.door.amount ?? -1));
 const fresh = all.filter(s => s.m4 > 0 && s.m4 === s.ai && s.place).sort((a, b) => b.ai - a.ai || (b.door.amount ?? 0) - (a.door.amount ?? 0));   // 최근 4주 가운데 이번 주에만 나온 가게
 const dates = qs.flatMap(q => q.answers.map(a => a.at)).filter(Boolean).sort();
@@ -140,6 +142,7 @@ const facts: Facts = {
   week, measured: [dates[0], dates[dates.length - 1]], questions: qs.length, answers, park, ban, models: meta.models.map(m => m.name),
   stores: all.length, placed, near, nearByKind,
   bill: { most: total(k => amount(k)), least: total(k => (k === 'hydrant' ? 4 : amount(k))) },
+  due: { tickets: near, freed },
   seoul: { placed: seoul.length, near: seoul.filter(sure).length },
   parkSaid: { stores: saidPark.length, placed: saidPark.filter(s => s.place).length, near: saidPark.filter(sure).length, list: saidPark.filter(sure).sort((a, b) => b.ai - a.ai).slice(0, 30).map(line) },
   many: many.slice(0, 40).map(line),

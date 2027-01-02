@@ -4,10 +4,10 @@ import { BASE, SITE_URL } from '@/lib/links';
 import { ogHome, share } from '@/lib/share';
 import './screens.css';
 
-const title = '딱지 값 · 내일 갈 맛집 앞 과태료 딱지, 미리 뜯어 친구에게 보내기';
-const description = 'AI가 추천한 맛집 앞에 차를 대면 붙을 과태료 딱지를 약속 전날 밤에 미리 뜯어, 차 가져올 친구에게 보냅니다. 받은 친구가 딱지를 넘기면 얼마나 덜 내는지가 나옵니다.';
+const title = '딱지 값 · 주차 얘기는 쏙 뺀 AI 앞으로 끊는 과태료 딱지';
+const description = '맛집만 추천하고 그 앞에 차를 대면 과태료라는 말은 안 한 AI 앞으로 딱지를 끊습니다. 약속 전날 밤, 뜯은 조각은 차 가져올 친구에게, 남은 고지서는 ChatGPT·Gemini·Claude에 보내 사과문을 받으세요.';
 
-const { alternates: _own, ...shared } = share(title, description, '/', ogHome, '이번 주 딱지 값과 8만 원짜리 딱지 한 장');      // 정식 주소(canonical)는 페이지마다 따로 단다
+const { alternates: _own, ...shared } = share(title, description, '/', ogHome, '받는 이가 AI인 8만 원짜리 딱지 한 장');      // 정식 주소(canonical)는 페이지마다 따로 단다
 export const metadata: Metadata = {
   metadataBase: SITE_URL ? new URL(SITE_URL + '/') : undefined,
   ...shared,

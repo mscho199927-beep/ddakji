@@ -5,11 +5,11 @@
    색: 흰 바탕에 검정 글자. 채운 색은 딱지 한 장뿐이고 넘기면 노랑이 초록이 된다. 빨강은 세우면 안 되는 길가, 파랑은 차.
    누르는 칸은 44 이상, 큰 단추는 56. 목록은 선으로 나눈 한 줄씩 둔다. 그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드나 숫자 상자의 격자는 쓰지 않는다. */
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; } /* 글씨, 딱지, 넘긴 딱지, 금지, 걷는 길, 차 */
-:root { --pad: 20px; --title: 27px; --tall: 236px; --rest: 506px; --stub: 112px; } /* 화면 옆, 제목, 지도, 지도 말고 검은 단추 아래의 한 줄까지, 떼는 조각 */
+:root { --pad: 20px; --title: 27px; --tall: 236px; --rest: 510px; --stub: 112px; } /* 화면 옆, 제목, 지도, 지도 말고 검은 단추 아래의 한 줄까지, 떼는 조각 */
 @media (max-width: 389px) { :root { --stub: 104px; } }
 @media (max-width: 374px) { :root { --pad: 16px; --stub: 100px; } } /* 360px 휴대폰 */
-@media (max-width: 359px) { :root { --title: 24px; --tall: 220px; --rest: 522px; --stub: 92px; } } /* 좁은 휴대폰 */
-@media (min-width: 430px) { :root { --title: 30px; --tall: 280px; --rest: 522px; --stub: 120px; } } /* 큰 휴대폰 */
+@media (max-width: 359px) { :root { --title: 24px; --tall: 220px; --rest: 526px; --stub: 92px; } } /* 좁은 휴대폰 */
+@media (min-width: 430px) { :root { --title: 30px; --tall: 280px; --rest: 526px; --stub: 120px; } } /* 큰 휴대폰 */
 :root { --map: var(--tall); --u: calc((var(--map) + 8px) / 236); } /* 딱지 위로 보이는 지도의 높이와, 밑그림을 그린 크기(236px)에 견준 1px */
 @supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 화면이 낮으면 지도만 줄인다 */
 :root { --in: var(--pad); } /* 지도 위의 단추가 딱지와 같은 선에 서게 */
@@ -24,13 +24,13 @@ body {
 }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
-button, .btn, .act, .tk { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; } /* 휴대폰을 쥔 손가락이 오래 닿아도 글자가 골라지지 않게 */
+button, .btn, .tk { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; } /* 휴대폰을 쥔 손가락이 오래 닿아도 글자가 골라지지 않게 */
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 b, strong { font-weight: 600; }
-p, li, small, b, h2, h3 { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않게 */
-time { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않게 */
+p, li, small, b, h2, h3 { text-wrap-style: pretty; } /* 마지막 줄에 한 낱말만 남지 않게. text-wrap으로 적으면 한 줄로 두라는 말(nowrap)까지 풀려, 지도 위 말풍선의 글자가 세로로 떨어진다 */
+time, .keep { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않게 */
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* 컴퓨터에서도 휴대폰 폭으로 본다 */
@@ -67,22 +67,24 @@ time { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않게 */
 /* 단추: 검은 주 단추는 한 화면에 하나, 보조는 회색 알약 */
 .btn { height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; } /* 보내기 */
 .btn { display: flex; align-items: center; justify-content: center; width: 100%; padding: 0 20px; text-align: center; }
+.btn.soft { background: var(--fill); color: var(--ink); } /* 검은 단추 옆의 할 일 */
 .pill { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--fill); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .pill[aria-pressed='true'], .pill[aria-current='true'], .pill.on { background: var(--ink); color: #fff; }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
 /* 누르면 손끝에서 살짝 눌렸다가 돌아온다 */
-.btn, .act, .pill, .chip, .tk-turn span, .ask .search { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.btn:active, .act:active, .pill:active, .chip:active, .tk-turn:active span, .ask .search:active { transform: scale(0.97); transition-duration: 0.07s; } /* 손끝에서 눌린다 */
+.btn, .pill, .chip, .tk-turn span, .ask .search { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.btn:active, .pill:active, .chip:active, .tk-turn:active span, .ask .search:active { transform: scale(0.97); transition-duration: 0.07s; } /* 손끝에서 눌린다 */
 
 /* ---- 첫 화면: 오늘의 딱지 ----
    위에서부터 제목 두 줄, 설명 한 줄, 원본 링크, 지도와 그 위에 얹은 딱지, 할 일. 390x844에서 여기까지 한 화면에 들어온다. */
 .page-home .top { height: 48px; }
+.top .what { margin-right: auto; padding: 0; white-space: nowrap; font-size: 12px; color: var(--sub); } /* 무엇을 하는 곳인지 한마디 */
 .tdy-h { font-size: var(--title); font-weight: 800; line-height: 1.3; } /* 제목. 얼마인지부터 읽힌다 */
-.tdy-h { letter-spacing: -0.035em; margin-top: 4px; text-wrap: balance; } /* 제목 두 줄의 길이를 고르게 */
+.tdy-h { letter-spacing: -0.035em; margin-top: 4px; text-wrap-style: balance; } /* 제목 두 줄의 길이를 고르게 */
 .old { margin-top: 8px; padding: 12px 16px; border-radius: 16px; background: var(--fill); color: var(--sub); font-size: 14px; }
 .old[hidden] { display: none; }
-.tdy-sub { color: var(--sub); font-size: 14px; margin-top: 4px; text-wrap: balance; }
-.tdy-sub button { min-height: 44px; margin: -12px 0 -12px 4px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.tdy-sub { color: var(--sub); font-size: 14px; margin-top: 4px; text-wrap-style: balance; }
+.tdy-sub :is(button, a) { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0 -12px 4px; white-space: nowrap; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .tdy-stage { position: relative; margin: 8px calc(var(--pad) * -1) 0; padding: var(--map) var(--pad) 16px; }
 .tdy-stage .tdy-map { position: absolute; inset: 0; height: auto; margin: 0; }
 .tdy-map .mm { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.35s; }
@@ -92,6 +94,7 @@ time { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않게 */
 .tdy-map .maplibregl-ctrl-bottom-right { right: auto; bottom: calc(var(--lift, 156px) + 8px); left: calc(var(--in) - 12px); } /* --lift: 딱지의 높이 */
 .tdy-map .map-zoom { top: 60px; }
 .tdy-map .net { bottom: calc(var(--lift, 156px) + 20px); }
+@media (max-height: 700px) { .tdy-stage[data-back] .map-ui { display: none; } } /* 낮은 화면에서 딱지를 넘기면 지도는 댈 곳과 걷는 길만 보인다 */
 /* 첫 화면의 밑그림: 진짜 길과 건물로 미리 그려 둔 지도. 차가 길을 따라 달려와 서고 까닭 표시가 붙으면, 실제 지도가 같은 자리에 겹쳐 뜬다.
    자리는 지도의 가운데에서 잰 값에 --u를 곱한 것이라, 지도가 낮아지면 실제 지도와 같은 비율로 작아진다. 글씨와 표시는 늘 같은 크기다 */
 .fm { position: absolute; left: 50%; top: calc(var(--map) / 2 + 4px); width: 0; height: 0; transition: opacity 0.35s; }
@@ -199,6 +202,7 @@ time { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않게 */
 .tk-none .tk-front, .tk-ask .tk-front, .tk-wait .tk-front { --paper: var(--fill); }
 .tk-body { display: flex; flex-direction: column; min-width: 0; padding: 16px; }
 .tk-body h2 { display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 800; line-height: 1.3; }
+.tk-body .tk-to { margin: -4px 0 8px; padding-bottom: 4px; border-bottom: 1.6px solid var(--ink); color: var(--ink); } /* 받는 이: 추천만 하고 과태료라는 말은 하지 않은 AI */
 .tk-why { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--zone); color: #fff; } /* 지도의 빨간 표시와 같은 그림 */
 .tk-body p { color: var(--sub); font-size: 14px; margin-top: 4px; }
 .tk-foot { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-top: auto; padding-top: 8px; }
@@ -206,9 +210,14 @@ time { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않게 */
 .tk-pull { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -4px 0; font-size: 12px; font-weight: 600; white-space: nowrap; } /* 뜯는 쪽을 가리킨다. 눌러도 뜯기고, 당기는 동안에는 '놓으면 친구에게'로 바뀐다 */
 .tk-pull svg { pointer-events: none; }
 .wide { font-style: normal; }
-.pair { display: flex; white-space: nowrap; } /* 주차장 이름과 걷는 시간. 이름이 길면 이름의 끝만 줄인다 */
-.one { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pair span + span { flex: none; white-space: pre; }
+.slim { display: none; font-style: normal; }
+.slim::before { content: attr(data-n); }
+/* 가운뎃점으로 잇는 짧은 말들. 말 하나는 중간에서 갈라지지 않고, 줄이 바뀌면 줄 머리에 온 점은 왼쪽 밖으로 나가 보이지 않는다 */
+.dots { display: flex; flex-wrap: wrap; margin-left: -12px; clip-path: inset(-4px -4px -4px 12px); }
+.dots > * { position: relative; padding-left: 12px; }
+.dots > .full { flex-basis: 100%; }
+.mid { position: absolute; left: 4px; font-style: normal; }
+.one { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* 긴 주차장 이름은 두 줄까지 적는다 */
 .tk-turn { display: inline-flex; align-items: center; min-height: 44px; margin: -4px 0; }
 .tk-turn span { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border: 1.6px solid var(--ink); border-radius: 99px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .tk-memo { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; } /* 받은 딱지에 적힌 약속 시간. 넘기기는 아래의 큰 단추로 한다 */
@@ -220,12 +229,13 @@ time { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않게 */
 .tdy-src.own a { display: inline-block; min-height: 24px; }
 .tdy-src i { font-style: normal; white-space: nowrap; } /* 질문은 중간에서 줄이 바뀌지 않게 */
 .tdy-src a, .wk-src a, .sum-src a, .how a { text-decoration: underline; text-underline-offset: 2px; }
-/* 딱지 아래의 할 일. 검은 단추는 [친구에게 딱지 보내기] 하나, 옆은 [약속에 담기]. 딱지를 넘기면 옆이 [여기로 길찾기]로 바뀐다 */
-.tdy-do, .got-do { display: grid; grid-template-columns: 1fr 104px; gap: 8px; margin-top: 12px; }
+/* 딱지 아래의 할 일 둘. 검은 단추는 [친구에게 보내기] 하나, 옆은 [AI에게 보내기]. 딱지를 넘기면 옆이 [여기로 길찾기]로 바뀐다 */
+.tdy-do, .got-do { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.tdy-do .btn, .got-do .btn { padding: 0 8px; white-space: nowrap; }
 .tdy-do [hidden] { display: none; }
 .got-do { margin-top: 0; }
 .tdy-again { margin-top: 8px; color: var(--dim); font-size: 12px; } /* 다시 여는 까닭 한 줄 */
-.act { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 56px; border-radius: 16px; background: var(--fill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.tdy-keep { margin-top: 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); } /* 약속에 담기 한 줄 */
 .tdy-next { margin-top: 12px; color: var(--sub); font-size: 14px; }
 .tdy-next a, .tdy-next button { font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .tk-ask { min-height: 44px; margin: -12px 0; }
@@ -247,6 +257,7 @@ time { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않게 */
 .ask .search { margin-top: 0; color: var(--sub); font-weight: 600; }
 .tries { margin-top: 8px; } /* 가게마다 다른 딱지 셋 */
 .tries + .sum-src { margin-top: 8px; }
+.lead + .sum-src { margin-top: 12px; }
 .tries b { font-weight: 800; }
 
 /* AI가 이번 주에 말하지 않은 딱지 값: 큰 숫자 하나와 그런 가게 */
@@ -279,7 +290,15 @@ time { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않게 */
 .tens { display: block; width: 100%; margin: 16px 0 12px; } /* 열 곳 가운데 몇 곳인지 딱지 열 장으로 */
 .tens path { fill: #fff; stroke: var(--edge); stroke-width: 3px; }
 .tens .on { fill: var(--ticket); stroke: var(--ink); }
-.wk .sum-src { margin: 4px 0 8px; }
+.wk .sum-src { margin-top: 4px; margin-bottom: 8px; }
+.reply { margin: 16px 0; padding: 12px 16px; border-radius: 16px; background: var(--fill); font-size: 14px; } /* 딱지를 받은 AI가 전에 한 말과 받고 나서 한 말 */
+.reply div { display: flex; gap: 12px; padding: 4px 0; }
+.reply dt { flex: none; width: 60px; color: var(--sub); }
+.reply dd { margin: 0; font-weight: 600; text-wrap-style: pretty; }
+.reply .by { display: block; margin-top: 4px; color: var(--sub); }
+.reply small { font-size: 12px; font-weight: 400; color: var(--sub); }
+.reply small:not(.dots) { display: block; }
+.reply a { text-decoration: underline; text-underline-offset: 2px; }
 .find .sum-src { margin-top: 12px; }
 .find .sum-src + .fold { margin-top: 12px; border-top: 1px solid var(--line); }
 .said-q { padding: 0 0 4px 64px; color: var(--sub); font-size: 14px; }
@@ -307,16 +326,23 @@ time { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않게 */
 .low-torn b { font-size: 16px; font-weight: 800; }
 .low-torn p { margin-top: 4px; font-size: 14px; }
 .low-torn + .btn { width: 100%; }
+.low-bill { --paper: var(--ticket); position: relative; margin: 4px 4px 16px 0; padding: 12px 20px 12px 16px; border: 2px solid var(--ink); border-right: 0; border-radius: 16px 0 0 16px; background: var(--paper); font-size: 14px; } /* 뜯고 남은 고지서. 오른쪽에 톱니가 남아 있다 */
+.low-bill > .tk-teeth { top: 0; right: -3px; height: 100%; }
+.low-bill div { display: flex; gap: 12px; padding: 4px 0; }
+.low-bill dt { flex: none; width: 68px; }
+.low-bill dd { margin: 0; font-weight: 600; }
+.low-tip { margin-top: 12px; color: var(--dim); font-size: 12px; text-align: center; }
 .low-cal { display: grid; gap: 8px; margin-top: 8px; }
 .low-cal .pill { justify-content: center; min-height: 52px; border-radius: 16px; }
 
 /* ---- 폭마다 바뀌는 배치 ----
    375~429px이 기본이다. 화면 옆, 제목, 지도, 떼는 조각의 크기는 맨 위의 값(--pad, --title, --map, --stub)이 바뀌고, 여기서는 나머지를 맞춘다. 768px부터는 가운데에 휴대폰 폭으로 둔다. */
 @media (max-width: 359px) {
-  .tdy-do, .got-do { grid-template-columns: 1fr 88px; }
+  .top .what { display: none; }
   .tk-turn span { padding: 0 8px; }
   .tk-stub b i { font-size: 14px; }
   .wk-src, .said-q { padding-left: 0; }
+  .slim { display: inline; }
   .wide, .tk-pull svg { display: none; } /* 한 줄에 들어오게 덜 중요한 말은 뺀다 */
 }
 @media (min-width: 430px) {

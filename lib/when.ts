@@ -79,5 +79,5 @@ export function hoursText(o: { open: boolean | null; text: string }, w: When): s
   if (o.open === null) return '';
   if (o.text === '하루 종일') return '하루 종일 열어요';
   if (o.text === '운영하지 않는 날') return `${day}에는 운영하지 않아요`;
-  return o.open ? `${day} ${o.text}에 열어요` : `${hourText(w.hour)}에는 닫혀 있어요 (${day} ${o.text})`;
+  return o.open ? `${day} ${o.text}에 열어요` : `${hourText(w.hour)}에는 닫혀 있어요 (${day}\u00a0${o.text})`;      // 괄호 안에서 줄이 갈라지지 않게 붙인다
 }

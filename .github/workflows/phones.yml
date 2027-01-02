@@ -21,7 +21,7 @@ jobs:
   iphone:
     needs: box
     if: contains(github.event.head_commit.message, 'iphone')
-    runs-on: ${{ contains(github.event.head_commit.message, 'intel') && 'macos-15-intel' || contains(github.event.head_commit.message, 'macos-15') && 'macos-15' || contains(github.event.head_commit.message, 'macos-26') && 'macos-26' || contains(github.event.head_commit.message, 'macos-latest') && 'macos-latest' || 'macos-latest' }}
+    runs-on: ${{ contains(github.event.head_commit.message, 'macos-15') && 'macos-15' || contains(github.event.head_commit.message, 'macos-26') && 'macos-26' || contains(github.event.head_commit.message, 'macos-latest') && 'macos-latest' || 'macos-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7

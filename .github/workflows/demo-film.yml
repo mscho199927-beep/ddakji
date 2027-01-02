@@ -42,7 +42,6 @@ jobs:
           unzip -q -o raw/dl/site.zip -d "public/data/$DATA_TAG"
           unzip -q -o raw/dl/build.zip -d "raw/build/$DATA_TAG"
           npm run -s fonts && npm run -s genrank:match && npm run -s genrank:bake
-          npx tsx tools/demo/front-days.ts 12 | tee front-days.log
           npm run -s scene | tee -a "$GITHUB_STEP_SUMMARY"
           npm run -s build
           nohup node tools/serve-out.mjs 4173 > serve.log 2>&1 &
@@ -59,8 +58,7 @@ jobs:
           SCENES: ${{ steps.ask.outputs.scenes }}
           STORES: ${{ steps.ask.outputs.stores }}
         run: |
-          mkdir -p film; [ -f front-days.log ] && cp front-days.log film/front-days.txt
-          [ "$STORES" = auto ] && export STORES=$(cat raw/front-days.txt)
+          mkdir -p film
           [ -z "$SCENES" ] || gh release download demo -p marks.json -D film      # 몇 장면만 찍을 때는 나머지 장면의 때를 이어 쓴다
           python tools/demo/shoot.py film $SCENES | tee -a "$GITHUB_STEP_SUMMARY"
       - run: |

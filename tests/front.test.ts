@@ -29,7 +29,8 @@ describe('딱지에 적는 말', () => {
   });
   it('보내는 글은 때와 가게, 값을 말하고 얼마로 바뀌는지는 넘겨야 안다고 한다', () => {
     const v = verdict({ ...facts, hit: hit('hydrant') });
-    expect(ticketText({ name: '오구반점', v, when: '내일 저녁 7시' })).toBe('내일 저녁 7시 오구반점, 앞에 차 대면 딱지 8만 원이래. 탁 쳐서 넘기면 값이 바뀐대.');
+    expect(ticketText({ name: '오구반점', v, when: '내일 저녁 7시' })).toBe('내일 저녁 7시 오구반점, 앞에 차 대면 딱지 8만 원이래. 넘기면 값이 바뀐대.');
+    expect(ticketText({ name: '오구반점', v, when: '내일 저녁 7시', ai: true })).toBe('내일 저녁 7시 오구반점, 앞에 차 대면 딱지 8만 원이래. 추천한 AI는 그 말은 쏙 뺐더라. 넘기면 값이 바뀐대.');
     expect(ticketText({ name: '오구반점', v: verdict(facts), when: '내일 저녁 7시' })).not.toContain('만 원');
     expect(replyText('청계2(북2) 주차장')).toBe('딱지 넘겼어. 청계2(북2) 주차장에 댈게.');
   });
@@ -60,7 +61,7 @@ describe('첫 화면에 먼저 나오는 가게', () => {
   });
   const page = (i: number, over: Partial<StorePage> = {}): StorePage => ({
     slug: `s${i}`, name: `가게${i}`, region: { slug: `r${i % 9}`, name: '구' }, leaf: 'places-dining', where: '서울', place: { how: 'name', lng: 127, lat: 37.5, sgg: 11140, dong: '', shop: '' } as StorePage['place'],
-    ai: 4, total: 6, m4: 30 - i, t4: 24, from4: '', week: '2026-12-27', qs: [{ slug: 'q', text: '맛집', leaf: 'places-dining', by: [], park: i % 5 ? [] : ['주차도 가능하고 자리가 넓은 곳이에요.'] }],
+    ai: 4, total: 6, m4: 30 - i, t4: 24, from4: '', week: '2026-12-27', qs: [{ slug: 'q', text: '맛집', leaf: 'places-dining', by: [{ model: 'openai/gpt-6-luna', rank: 1, say: '' }, { model: 'google/gemini-3.5-flash-lite', rank: 2, say: '' }], park: i % 5 ? [] : ['주차도 가능하고 자리가 넓은 곳이에요.'] }],
     door: { amount: 8, kind: 'hydrant', gap: 5 }, cover: {}, zones: [], lots: [{ p: [127, 37.5], n: '공영', pub: 1, fee: 0, hours: '00:00~23:59', d: 100 }], asOf: {}, mates: [], page: true, ...over,
   });
   const all = Array.from({ length: 20 }, (_, i) => page(i));
@@ -80,6 +81,10 @@ describe('첫 화면에 먼저 나오는 가게', () => {
     const good = frontPool(all, '2027-01-05', {}).filter((_, i) => i % 3 !== 1), days = ['2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08'].map(d => pickFront(all, d, {}, good).slug);
     expect(new Set(days).size).toBe(4);
     expect(days.every(s => good.some(g => g.slug === s))).toBe(true);
+  });
+  it('고지서를 받을 대화창이 없는 AI만 추천한 가게는 세우지 않고, ChatGPT가 받을 딱지를 먼저 돌린다', () => {
+    const by = (...models: string[]) => ({ qs: [{ slug: 'q', text: '맛집', leaf: 'places-dining', by: models.map((model, i) => ({ model, rank: i + 1, say: '' })), park: [] }] });
+    expect(frontPool([page(1, by('serpapi/naver-ai-mode', 'serpapi/google-ai-overview')), page(2, by('anthropic/claude-haiku-5.5', 'google/gemini-3.5-flash-lite')), page(3, by('openai/gpt-6-luna', 'serpapi/naver-ai-mode'))], '2027-01-05', {}).map(s => s.slug)).toEqual(['s3', 's2']);
   });
   it('제목 첫 줄에 이름이 안 들어가는 가게는 첫 화면에 세우지 않는다', () => { expect(pickFront([page(1, { name: '이름이 아주 긴 가게 본점' }), page(2)], '2027-01-05', {}).slug).toBe('s2'); });
   it('구역이 건물에서 먼 가게는 앞이라고 하지 않는다', () => { expect(pickFront([page(1, { door: { amount: 8, kind: 'hydrant', gap: 25 } }), page(2)], '2027-01-05', {}).slug).toBe('s2'); });

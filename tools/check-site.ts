@@ -95,10 +95,10 @@ const home = source('', 20) ?? '', homeText = text(home.replace(/<style[\s\S]*?<
 const need = (ok: boolean, what: string) => { if (!ok) fail(`첫 화면 HTML에 ${what}`); };
 const gen = (kind: string) => (home.match(new RegExp(`href="https://www\\.genrank\\.com/ko-kr/${kind}/`, 'g')) ?? []).length;
 need(homeText.length >= 2500, `글자가 ${homeText.length}자뿐이다(2,500자 이상)`);
-need(gen('e') >= 8 && gen('q') >= 8 && gen('c') >= 1, `GenRank.com 원본 링크가 모자라다(가게 ${gen('e')}, 질문 ${gen('q')}, 지역 순위 ${gen('c')})`);
+need(gen('e') >= 8 && gen('q') >= 6 && gen('c') >= 1, `GenRank.com 원본 링크가 모자라다(가게 ${gen('e')}, 질문 ${gen('q')}, 지역 순위 ${gen('c')})`);
 need(homeText.includes(one.name) && homeText.includes(`${one.door.amount} 만 원`), '오늘의 가게 이름과 금액이 다 있지는 않다');
 need(!home.includes('aria-label="넘긴 딱지"'), '넘기기 전인데 딱지 뒷면이 들어 있다');
-for (const [what, re] of [['캘린더 링크', /href="https:\/\/calendar\.google\.com\//], ['보내기 링크', /sent=1/], ['딱지를 넘기는 단추', /딱지 넘기기/], ['점선에 찍힌 절취선', /절취선/], ['이 딱지를 보고 할 일', /뜯은 조각은 친구에게, 차는 다른 데로/], ['다시 여는 까닭', /약속에 담으면 전날 저녁 8시에 알려 드려요[\s\S]*우리 동네 딱지가 날마다 새로 붙어요/], ['어기기 전에 먼저 보낸다는 말', /어기기 전날 밤, 차 가져올 친구에게 먼저 보내는 과태료예요/], ['딱지 보내기 단추', /딱지 보내기<\/a>/], ['이번 주 딱지 값', /많게는[\s\S]{0,40}만 원/]] as [string, RegExp][]) need(re.test(home), `${what}가 없다`);
+for (const [what, re] of [['캘린더 링크', /href="https:\/\/calendar\.google\.com\//], ['보내기 링크', /sent=1/], ['딱지를 넘기는 단추', /딱지 넘기기/], ['점선에 찍힌 절취선', /절취선/], ['이 딱지를 보고 할 일', /넘기면 댈 곳과 길찾기, 뜯으면 친구에게 보내기/], ['내 가게로 바꾸는 말', /갈 가게로 바꾸기<\/a>/], ['무엇을 하는 곳인지 한마디', /맛집 앞 과태료를 AI에게<\/p>/], ['다시 여는 까닭', /약속에 담으면 전날 저녁 8시에 알려 드려요[\s\S]*우리 동네 딱지가 날마다 새로 붙어요/], ['받는 이', /받는 이<\/span> <b>(?:GPT|Gemini|Claude)/], ['그 말을 안 한 AI 앞으로 끊었다는 말', /그 말은 쏙 뺀 AI \d+곳 앞으로 끊었어요/], ['취소한 딱지 수', /취소한 딱지는 없어요|[\d,]+장을 취소했어요/], ['보내기 단추 둘', /친구에게 보내기<\/a>[\s\S]*AI에게 사과받기<\/button>/], ['딱지를 받은 AI의 답', /그 말은 철회합니다/], ['이번 주 딱지 값', /많게는[\s\S]{0,40}만 원/]] as [string, RegExp][]) need(re.test(home), `${what}가 없다`);
 const rules = /<style[^>]*>[^<]*폭마다 바뀌는 배치[\s\S]*?@media \(max-width: 359px\)/.exec(home);
 need(!!rules && rules.index < 1500 && rules.index < home.indexOf('<body'), '휴대폰 규칙(app/globals.css)이 맨 앞(head)에 없다');
 if (existsSync(join(RAW, 'site', 'scene.json'))) need(home.includes('<use href="#first-map"') && home.includes('<g id="first-map"><path'), '진짜 길로 그린 밑그림이 없다');

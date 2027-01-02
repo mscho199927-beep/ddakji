@@ -8,7 +8,7 @@ import { Icon, Notice, SourceLine, StoreRow, SumSource } from '@/components/ui';
 import { site } from '@/lib/data';
 import { genrankRegional } from '@/lib/links';
 import { ogWeek, share } from '@/lib/share';
-import { bigWon, md } from '@/lib/text';
+import { bigWon, md, nb } from '@/lib/text';
 import { LEAF_NAME } from '@/lib/types';
 
 export const dynamicParams = false;
@@ -52,13 +52,14 @@ export default async function Page({ params }: Props) {
 
       <h1 className="h-big">AI가 추천한 가게<br />{one}곳 중 1곳 앞에<br />과태료 자리가 있어요</h1>
       <Tally of={one} hit={1} />
-      <p className="lead">위치를 확인한 {n(f.placed)}곳 가운데 {n(f.near)}곳({pc(f.near, f.placed)}%)은 건물 30m 안에 1분만 세워도 신고되는 길가가 있어요.{f.bill && ` 그 앞에 한 번씩 세우면 과태료가 많게는 ${bigWon(f.bill.most)}이에요.`}</p>
+      <p className="lead">위치를 확인한 {n(f.placed)}곳 가운데 {n(f.near)}곳({pc(f.near, f.placed)}%){'\u2060'}은 건물 30m 안에 1분만 세워도 신고되는 길가가 있어요.{f.bill && ` 그 앞에 한 번씩 세우면 과태료가 많게는 ${nb(bigWon(f.bill.most))}이에요.`}</p>
       <SumSource week={week} />
 
       <section className="report-sec">
         <h2>{f.ban === 0 ? '그런데 AI는 알려 주지 않아요' : '그런데 AI는 거의 알려 주지 않아요'}</h2>
         <p className="big">{n(f.ban)}번</p>
-        <p>AI {total}곳에 맛집·카페를 묻는 질문 {n(f.questions)}개를 해서 추천을 {n(f.answers)}번 받았어요. 그 가운데 주차 금지 구역이나 과태료를 알려 준 횟수예요. 주차 이야기를 한 것은 {n(f.park)}번({pc(f.park, f.answers)}%)이었어요.</p>
+        <p>AI {total}곳에 맛집·카페를 묻는 질문 {n(f.questions)}개를 해서 추천을 {n(f.answers)}번 받았어요. 그 가운데 주차 금지 구역이나 과태료를 알려 준 횟수예요. 주차 이야기를 한 것은 {n(f.park)}번({pc(f.park, f.answers)}%){'\u2060'}이었어요.</p>
+        {f.due && <p>그래서 이 가게 {n(f.due.tickets)}곳의 딱지를 추천한 AI 앞으로 끊었어요. 과태료라는 말을 하기 시작하면 취소하는데, {f.due.freed ? `${n(f.due.freed)}장을 취소했어요` : '아직 취소한 딱지는 없어요'}.</p>}
         <SumSource week={week} />
       </section>
 

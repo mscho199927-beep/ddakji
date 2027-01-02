@@ -92,11 +92,6 @@ for h in T['slaps']:                                                            
     x, k = h['at'] - 0.03, 1.0 if h['big'] else 0.5; t = np.arange(int(0.2 * SR)) / SR; put(fx, band(rng.standard_normal(len(t)), 420, 2600) * (t / 0.2) ** 2.2, x - 0.2, 0.11 * k, 0.3)
     put(fx, noise(0.1, 0.011, 1000, 8500, 1), x - 0.002, 0.46 * k, 0.15); put(fx, thump(240, 66, 0.085, 1), x, 0.44 * k, 0.1); put(fx, noise(0.26, 0.05, 260, 1800, 1), x, 0.13 * k, 0.1)
     if h['big']: t = np.arange(int(0.5 * SR)) / SR; put(fx, band(rng.standard_normal(len(t)), 1800, 8200) * np.sin(np.pi * t / 0.5) ** 2 * (1 + 0.6 * np.sin(2 * np.pi * 17 * t)), x + 0.07, 0.045, 0.2); put(fx, thump(220, 96, 0.035, 1), x + 0.6, 0.17); put(fx, noise(0.05, 0.009, 800, 5200, 1), x + 0.6, 0.1)
-for a, b, r in T.get('pulls', []):                                                           # 딱지를 당겨 뜯는다: 점선이 한 마디씩 끊기다 '북'
-    for i in range(9): put(fx, noise(0.03, 0.005, 2200, 9000, 1), a + (b - a) * ((i + 1) / 9) ** 0.8, 0.05 + 0.008 * i, 0.1)
-    u = np.arange(int(0.36 * SR)) / SR; put(fx, band(rng.standard_normal(len(u)), 1300, 9000) * (u / 0.36) ** 0.35 * (1 - u / 0.36) ** 0.9 * (0.3 + 0.7 * (np.sin(2 * np.pi * 44 * u) > -0.2)), r, 0.26, 0.12); put(fx, band(rng.standard_normal(len(u)), 900, 5200) * np.sin(np.pi * u / 0.36) ** 2, r + 0.3, 0.05, 0.4)
-for x in T.get('flips', []):                                                                # 딱지가 넘어간다: 종이가 스치다 '탁' 하고 눕는다
-    u = np.arange(int(0.5 * SR)) / SR; put(fx, band(rng.standard_normal(len(u)), 1800, 8200) * np.sin(np.pi * u / 0.5) ** 2 * (1 + 0.6 * np.sin(2 * np.pi * 17 * u)), x + 0.02, 0.05, 0.2); put(fx, thump(230, 72, 0.07, 1), x + 0.5, 0.3, 0.1); put(fx, noise(0.1, 0.012, 1000, 8000, 1), x + 0.5, 0.2, 0.1)
 t = np.arange(int(0.6 * SR)) / SR; put(fx, band(rng.standard_normal(len(t)), 350, 2200) * np.sin(np.pi * t / 0.6) ** 2, T['swap'] - 0.22, 0.05, 0.3)                                                       # 보낸 휴대폰이 나가고 받은 휴대폰이 들어온다
 n = len(T['bill_ticks'])
 for i, x in enumerate(T['bill_ticks']): put(fx, noise(0.022, 0.0035, 1700, 6500, 1), x, 0.05 + 0.03 * i / n, -0.5 + (i * 0.37) % 1.0); put(fx, thump(210, 105, 0.02, 1), x, 0.045)                      # 딱지가 잇달아 붙는다

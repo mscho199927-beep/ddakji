@@ -35,7 +35,7 @@ export default function PickView() {
     <main className="page page-store">
       <div className="top"><Back to="/search/" /><span /></div>
       <h1 className="h-ask">가게가 어디에 있나요?</h1>
-      <p className="lead">{name ? `“${name}”의 자리를 ` : '가게 자리를 '}지도 가운데 십자에 맞추고 ‘여기로 보기’를 눌러 주세요.</p>
+      <p className="lead">{name ? `“${name}”\u2060의 자리를 ` : '가게 자리를 '}지도 가운데 십자에 맞추고 ‘여기로 보기’&#8288;를 눌러 주세요.</p>
       <div className="pills gap">
         <select className="pill" value={sido} onChange={e => { setSido(e.target.value); setSgg(0); }} aria-label="시도"><option value="">시도</option>{regions?.sido.map(s => <option key={s.name}>{s.name}</option>)}</select>
         <select className="pill" value={sgg} onChange={e => { const g = sggs.find(x => x.code === +e.target.value); setSgg(+e.target.value); if (g) go([g.lng, g.lat]); }} aria-label="시군구"><option value={0}>시군구</option>{sggs.map(g => <option key={g.code} value={g.code}>{g.name}</option>)}</select>

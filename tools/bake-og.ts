@@ -88,13 +88,13 @@ const ticketOf = (s: StorePage): Ticket => {
   return { small: '가까운 금지 구역', big: '없음', look: 'none' };
 };
 
-await save(ogHome, { eyebrow: 'AI가 추천한 맛집 앞', title: '내일 붙을 딱지를\n오늘 먼저', sub: '차 가져올 친구에게 한 장 뜯어 보내요', ticket: { small: '세우면 최대', big: '8만 원', look: 'has' } });
+await save(ogHome, { eyebrow: '맛집만 추천하고 주차 얘기는 쏙 뺀', title: 'AI 앞으로 끊는\n과태료 딱지', sub: '뜯은 조각은 친구에게, 고지서는 AI에게', ticket: { small: '받는 이 AI', big: '8만 원', look: 'has' } });
 for (const r of d.regions) await save(ogRegion(r.slug), { eyebrow: fullRegion(r), title: `AI가 추천한 가게 ${fmt(r.stores)}곳`, sub: '가게 앞에 차 대도 되는지 미리 보기', ticket: { small: '앞에 과태료 자리', big: `${fmt(r.near)}곳`, look: r.near ? 'has' : 'none' } });
 for (const q of Object.values(d.qs)) { const n = fined(q.stores), r = d.regions.find(x => x.slug === q.region.slug); await save(ogQuestion(q.slug), { eyebrow: r ? fullRegion(r) : q.region.name, title: `AI가 추천한 ${LEAF_NAME[q.leaf] ?? '가게'} ${q.stores.length}곳`, sub: '가게 앞에 차 대도 되는지 미리 보기', ticket: { small: '앞에 과태료 자리', big: `${n}곳`, look: n ? 'has' : 'none' } }); }
 for (const l of d.leaves) { const b = f.byLeaf[l.key]; if (b) await save(ogLeaf(l.key), { eyebrow: '전국', title: `AI가 추천한 ${l.name} ${fmt(b.stores)}곳`, sub: '어느 지역으로 가세요?', ticket: { small: '앞에 과태료 자리', big: `${fmt(b.near)}곳`, look: 'has' } }); }
 for (const [week, w] of Object.entries(d.weekFacts)) await save(ogWeek(week), { eyebrow: `${md(week)} 주의 딱지 값`, title: `${Math.max(2, Math.round(w.placed / Math.max(1, w.near)))}곳 중 1곳 앞에 과태료 자리`, sub: `AI가 알려 준 주차 금지 구역은 ${w.ban}번`, ticket: { small: '과태료 자리', big: `${fmt(w.near)}곳`, look: 'has' }, foot: `출처 GenRank.com · ${week} 측정` });
 for (const s of Object.values(d.stores)) {
   const named = s.ai >= OG_NAMED, tk = ticketOf(s), hot = tk.look === 'has';                // hot: 앞이 딱지 자리인 가게. 친구에게 보내면 대화창에 이 그림이 먼저 뜬다
-  await save(ogStore(s), { eyebrow: named ? [LEAF_NAME[s.leaf], s.where.split(' ').slice(0, 2).join(' ') || s.region.name].filter(Boolean).join(' · ') : undefined, title: named ? (hot ? `${s.name} 앞` : s.name) : hot ? 'AI가 추천한 가게 앞\n차 대면 붙을 딱지' : 'AI가 추천한 가게, 앞에 차 대도 될까요?', sub: named ? `${hot ? '차 대면 붙을 딱지예요' : '앞에 차 대도 될까요?'} · AI ${s.total}곳 중 ${s.ai}곳 추천` : `AI ${s.total}곳 중 ${s.ai}곳이 추천`, ticket: tk });
+  await save(ogStore(s), { eyebrow: named ? [LEAF_NAME[s.leaf], s.where.split(' ').slice(0, 2).join(' ') || s.region.name].filter(Boolean).join(' · ') : undefined, title: named ? (hot ? `${s.name} 앞` : s.name) : hot ? 'AI가 추천한 가게 앞\n차 대면 붙을 딱지' : 'AI가 추천한 가게, 앞에 차 대도 될까요?', sub: hot ? `추천한 AI ${s.ai}곳은 쏙 뺀 말이에요` : named ? `앞에 차 대도 될까요? · AI ${s.total}곳 중 ${s.ai}곳 추천` : `AI ${s.total}곳 중 ${s.ai}곳이 추천`, ticket: tk });
 }
 console.log(`- 공유 그림 ${fmt(made.size)}장, ${mb(bytes)} (${one}곳 중 1곳)`);

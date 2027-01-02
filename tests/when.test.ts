@@ -53,7 +53,7 @@ describe('그 시간에 여는 주차장', () => {
     expect(lotFor([near, far], w, null)?.lot.n).toBe('먼 곳');
     const shut = lotFor([near], w, null)!;
     expect(shut.open).toBe(false);
-    expect(hoursText(shut, w)).toBe('저녁 7시에는 닫혀 있어요 (평일 09:00~18:00)');
+    expect(hoursText(shut, w)).toBe('저녁 7시에는 닫혀 있어요 (평일\u00a009:00~18:00)');
     expect(lotFor([], w, null)).toBeNull();
   });
 });

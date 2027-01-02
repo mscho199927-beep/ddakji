@@ -1,7 +1,8 @@
 // 여섯 폭(320, 360, 390, 430, 768, 1280px)에서 아홉 화면을 실제로 열어 재고, 하나라도 어긋나면 실패한다.
 //   가로 넘침 0px · 단추와 누르는 줄 44px 이상 · 입력 글자 16px 이상 · 그려진 글자가 정해 둔 여섯 크기뿐 · 글자와 바탕의 대비 4.5:1 이상 · 화면 오류 0개
 //   그려진 색이 app/globals.css 맨 위에 이름 붙인 색뿐인지, 흔한 모양(그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드 격자)이 하나도 없는지도 화면의 요소를 모두 훑어 센다.
-//   글줄도 본다: 상자 끝에서 잘린 글자, 서로 겹친 글자, 한두 글자만 남은 마지막 줄, 줄 끝에서 갈라진 금액과 날짜가 하나라도 있으면 실패한다.
+//   글줄도 본다: 상자 끝에서 잘린 글자, 서로 겹친 글자, 한두 글자만 남은 마지막 줄, 줄 끝에서 갈라진 금액과 날짜, 괄호 뒤에서 떨어진 조사가 하나라도 있으면 실패한다. 접어 둔 글도 모두 펴서 본다.
+//   지도도 본다: 길만 그린 시험용 지도(?demo=roads)에서 차를 여기저기 옮겨, 말풍선의 글자가 한 줄로 제 틀 안에 들고 지도 끝이나 단추, 딱지에 가리지 않는지 본다.
 //   열자마자 답부터 보이는지도 본다: 화면을 덮는 창이나 위치·알림을 묻는 일이 하나라도 있으면 실패한다.
 //   첫 화면에서는 위에서 몇 px에 무엇이 오는지도 재고, 딱지 넘기기, 내 딱지로 모으기, 시간 바꾸기, 지도 실패 안내가 되는지 눌러 본다.
 //   손가락으로 딱지를 옆으로 당겨, 조금 당기면 도로 붙고 다 당기면 뜯겨 보내기 창이 뜨는지 본다.
@@ -13,6 +14,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { measure } from './measure.mjs';
 
 const ROOT = join(import.meta.dirname, '..'), BASE = process.env.BASE_PATH || '', PORT = 4177, SITE = `http://localhost:${PORT}${BASE}`;
 const site = JSON.parse(readFileSync(join(ROOT, 'raw', 'site', 'pages.json'), 'utf8')), one = site.stores[site.front.slug];
@@ -23,75 +25,7 @@ const bad = [], rows = [], css = readFileSync(join(ROOT, 'app', 'globals.css'), 
 const server = spawn(process.execPath, [join(ROOT, 'tools', 'serve-out.mjs'), String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
 process.on('exit', () => server.kill());
 await new Promise(ok => server.stdout.once('data', ok));
-const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--font-render-hinting=none'] });
-
-// 화면 안에서 도는 자: 넘침, 누르는 칸, 글자 크기, 대비
-const measure = () => {
-  for (const a of document.getAnimations()) try { a.finish(); } catch { /* 끝이 없는 움직임은 그대로 둔다 */ }      // 딱지가 붙는 중에 재면 기운 글줄끼리 겹쳐 보인다. 움직임을 끝까지 보내고 잰다
-  const seen = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0 && !el.closest('[hidden],[aria-hidden="true"],.maplibregl-ctrl,.maplibregl-canvas-container,.sr'); };
-  const name = el => (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 24);
-  const taps = [...document.querySelectorAll('a[href],button,summary,input,[role="button"]')].filter(el => seen(el) && !(el.matches('a') && el.closest('p,small')) && !el.closest('.tdy-sub'));
-  const area = el => (el.matches('.row-go') ? el.closest('.row,.won') : el).getBoundingClientRect();          // 목록의 가게 이름은 줄 전체가 누르는 칸이다
-  const small = taps.map(el => ({ el, r: area(el) })).filter(o => o.r.height < 43.5 || o.r.width < 43.5).map(o => `${name(o.el)} ${Math.round(o.r.width)}x${Math.round(o.r.height)}`);
-  const inputs = [...document.querySelectorAll('input')].filter(seen).map(el => parseFloat(getComputedStyle(el).fontSize));
-  const rgb = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return { r: m[0], g: m[1], b: m[2], a: m[3] ?? 1 }; };
-  const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
-  let low = 99, lowAt = ''; const sizes = {}, inks = {};
-  const hex = c => '#' + [c.r, c.g, c.b].map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let t = walk.nextNode(); t; t = walk.nextNode()) {
-    const el = t.parentElement; if (!t.textContent.trim() || !el || el.closest('script,style,svg') || !seen(el)) continue;
-    const s = getComputedStyle(el), size = parseFloat(s.fontSize);
-    sizes[size] ??= t.textContent.trim().slice(0, 20);
-    let box = el, bg = null; while (box && !bg) { const c = rgb(getComputedStyle(box).backgroundColor); if (c.a > 0.75) bg = c; box = box.parentElement; }
-    const a = lum(rgb(s.color)), b = lum(bg ?? { r: 255, g: 255, b: 255 }), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    if (ratio < low) { low = ratio; lowAt = t.textContent.trim().slice(0, 20); }
-  }
-  // 흔한 모양 세기: 그러데이션 배경, 그림 글자(이모지), 유리 효과, 한쪽에만 두른 색 띠, 카드나 숫자 상자가 셋 이상 늘어선 격자. 요소마다 그 자신과 ::before, ::after의 꾸밈을 본다
-  const gray = c => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 24;
-  // 한쪽에만 두른 3px 이상의 색
-  const strip = s => { const side = ['Left', 'Right', 'Top', 'Bottom'].map(k => [parseFloat(s[`border${k}Width`]) || 0, rgb(s[`border${k}Color`])]); return side.some(([w, c], i) => w >= 3 && !gray(c) && side.every(([o], j) => i === j || o === 0)); };
-  const emoji = el => [...el.childNodes].some(t => t.nodeType === 3 && /\p{Extended_Pictographic}/u.test(t.textContent.replace(/[©®™]/g, '')));
-  const boxes = el => [...el.children].filter(c => { const r = c.getBoundingClientRect(), s = getComputedStyle(c), edge = parseFloat(s.borderTopWidth) > 0 && parseFloat(s.borderLeftWidth) > 0; return r.width >= 100 && r.height >= 60 && parseFloat(s.borderTopLeftRadius) >= 6 && (rgb(s.backgroundColor).a > 0.1 || edge || s.boxShadow !== 'none'); }).length;
-  const COMMON = {
-    '그러데이션': s => /gradient/.test(s.backgroundImage),
-    '유리 효과': s => s.backdropFilter !== 'none',
-    '한쪽 색 띠': s => strip(s),
-    '이모지': (s, el) => emoji(el),
-    '카드 격자': (s, el) => boxes(el) >= 3,
-  };
-  const common = Object.fromEntries(Object.keys(COMMON).map(k => [k, 0])); let looked = 0;
-  for (const el of document.body.querySelectorAll('*')) {
-    if (el.closest('script,style,.maplibregl-map')) continue;
-    looked++;
-    const styles = [getComputedStyle(el), getComputedStyle(el, '::before'), getComputedStyle(el, '::after')];
-    for (const [k, has] of Object.entries(COMMON)) if (styles.some(s => has(s, el))) common[k]++;
-    if (!el.closest('svg,[hidden]') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden') {                                                                      // 그려진 색: 글자, 바탕, 테두리
-      const s = getComputedStyle(el), put = c => { if (c.a > 0) inks[hex(c)] ??= name(el); }; put(rgb(s.backgroundColor));
-      for (const k of ['::before', '::after']) { const q = getComputedStyle(el, k); if (q.content !== 'none' && q.content !== 'normal') put(rgb(q.backgroundColor)); }      // 딱지의 종이는 ::before 에 그린다
-      if ([...el.childNodes].some(t => t.nodeType === 3 && t.textContent.trim())) put(rgb(s.color));
-      for (const k of ['Left', 'Right', 'Top', 'Bottom']) if (parseFloat(s[`border${k}Width`]) > 0 && s[`border${k}Style`] !== 'none') put(rgb(s[`border${k}Color`]));
-    }
-  }
-  // 글줄 세기: 화면에 그려진 글의 조각마다 네모를 얻어 잘림, 겹침, 마지막 줄, 갈라짐을 본다. 화면에 붙어 다니는 단추 뒤로 지나가는 글은 겹친 것으로 치지 않는다
-  const range = document.createRange(), lines = { '잘린 글자': [], '겹친 글자': [], '한두 글자만 남은 줄': [], '갈라진 금액과 날짜': [] }, drawn = [], say = s => s.trim().replace(/\s+/g, ' ').slice(0, 24);
-  const rowsOf = rects => { const out = []; for (const r of [...rects].filter(r => r.width >= 1 && r.height >= 1).sort((a, b) => b.height - a.height)) { const l = out.find(o => Math.min(o.b, r.bottom) - Math.max(o.t, r.top) > r.height / 2); if (l) { l.l = Math.min(l.l, r.left); l.r = Math.max(l.r, r.right); } else out.push({ t: r.top, b: r.bottom, l: r.left, r: r.right }); } return out.sort((a, b) => a.t - b.t); };
-  const stuck = el => { for (let e = el; e; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return true; return false; };
-  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let t = texts.nextNode(); t; t = texts.nextNode()) {
-    const el = t.parentElement, s = t.textContent; if (!s.trim() || !el || el.closest('script,style,svg') || !seen(el)) continue;
-    range.selectNodeContents(t); const rects = [...range.getClientRects()].filter(r => r.width > 2), held = stuck(el);
-    for (const r of rects) drawn.push({ t0: t, held, s, l: r.left, r: r.right, t: r.top, b: r.bottom });
-    for (let e = el, n = 0; e && n < 4; e = e.parentElement, n++) { const edge = e.getBoundingClientRect(); if (/hidden|clip/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1 && rects.some(r => r.right > edge.right + 1 && r.left < edge.right)) { lines['잘린 글자'].push(say(s)); break; } }
-    for (const m of s.matchAll(/\d[\d,.]*(?:만 [\d,]*원|만 원|원|분|m)|\d+월 \d+일|\d{4}-\d\d-\d\d/g)) { range.setStart(t, m.index); range.setEnd(t, m.index + m[0].length); if (rowsOf(range.getClientRects()).length > 1) lines['갈라진 금액과 날짜'].push(say(s.slice(Math.max(0, m.index - 8)))); }
-  }
-  for (const el of document.body.querySelectorAll('*')) {
-    if (el.closest('script,style,svg') || getComputedStyle(el).display === 'inline' || ![...el.childNodes].some(t => t.nodeType === 3 && t.textContent.trim()) || !seen(el)) continue;
-    range.selectNodeContents(el); const ls = rowsOf(range.getClientRects()), last = ls.at(-1); if (ls.length > 1 && last.r - last.l < parseFloat(getComputedStyle(el).fontSize) * 1.7) lines['한두 글자만 남은 줄'].push(say(el.textContent.slice(-24)));
-  }
-  drawn.forEach((a, i) => { for (let j = i + 1; j < drawn.length; j++) { const b = drawn[j]; if (a.held === b.held && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 4 && a.t0 !== b.t0) lines['겹친 글자'].push(`${say(a.s)} × ${say(b.s)}`); } });
-  return { lines, words: drawn.length, asks: [...(window.asked ?? []), ...[...document.querySelectorAll('dialog[open],[role="dialog"],[role="alertdialog"]')].map(name)], common, looked, over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight, taps: taps.length, small, short: Math.round(Math.min(...taps.map(el => area(el).height))), inputs, sizes, inks, low: +low.toFixed(1), lowAt };
-};
+const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), args: ['--no-proxy-server', '--host-resolver-rules=MAP chatgpt.com ~NOTFOUND, MAP claude.ai ~NOTFOUND, MAP gemini.google.com ~NOTFOUND', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--font-render-hinting=none'] });
 
 for (const w of WIDTHS) for (const [title, path] of PAGES) {
   const phone = w < 700, ctx = await browser.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2, isMobile: phone, hasTouch: phone, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage(), errs = [];
@@ -102,7 +36,7 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
   });
   page.on('pageerror', e => errs.push(String(e).slice(0, 160)));
   await page.goto(SITE + path, { waitUntil: 'load' }); await page.waitForTimeout(1500);
-  await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));                // 접어 둔 글까지 펴서 잰다
+  await page.evaluate(() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); document.querySelectorAll('.fold-body[hidden]').forEach(d => { d.hidden = false; }); });                // 접어 둔 글까지 펴서 잰다
   await page.waitForTimeout(150);
   const m = await page.evaluate(measure), at = `${title} ${w}px`;
   if (m.over > 0) bad.push(`${at}: 가로로 ${m.over}px 넘친다`);
@@ -119,34 +53,34 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
   await ctx.close();
 }
 
-const sight = await (async () => {                                                          // 자가 눈이 멀지 않았는지: 일부러 망친 쪽에서는 글줄의 네 가지를 모두 찾아내야 한다
+const sight = await (async () => {                                                          // 자가 눈이 멀지 않았는지: 일부러 망친 쪽에서는 글줄의 여덟 가지를 모두 찾아내야 한다. 글꼴의 폭에 기대지 않게 틀을 아주 좁힌다
   const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await p.setContent('<body style="font:16px/1.5 sans-serif"><p style="width:60px;overflow:hidden;white-space:nowrap">끝이 잘려 나간 긴 이름</p><p style="height:24px">밑에 깔린 글<span style="position:absolute;left:8px;top:58px">위에 얹힌 글</span></p><p>앞줄<br>끝</p><p style="width:44px">딱지 4만 원</p>');
-  const m = await p.evaluate(measure); await p.close(); return Object.values(m.lines).every(v => v.length > 0);
+  await p.setContent('<body style="font:16px/1.5 sans-serif"><p style="width:60px;overflow:hidden;white-space:nowrap">끝이 잘려 나간 긴 이름</p><p style="height:24px">밑에 깔린 글<span style="position:absolute;left:8px;top:58px">위에 얹힌 글</span></p><p>앞줄<br>끝</p><p style="width:2px;word-break:keep-all">딱지 4만 원</p><p style="width:2px;word-break:keep-all">네 곳(28%)<wbr>은</p><p style="width:2px;word-break:keep-all">중구 · 소방시설</p><p style="width:14px;word-break:break-all">세로로</p><p><b style="display:inline-block;width:40px;background:#eee;white-space:nowrap">틀보다 긴 이름표</b></p>');
+  const m = await p.evaluate(measure); await p.close(); const blind = Object.keys(m.lines).filter(k => !m.lines[k].length); if (blind.length) console.log(`- 자가 못 찾은 것: ${blind.join(', ')}`); return !blind.length;
 })();
 
 // 첫 화면 390x844: 위에서부터 무엇이 몇 px에 오는가
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage();
 await page.goto(SITE + '/', { waitUntil: 'load' }); await page.addStyleTag({ content: '.net-fail { display: none !important; }' }); await page.waitForTimeout(1200);      // 지도를 못 받는 컴퓨터에서 재도 그 알림에 자리가 밀리지 않게 한다
-const layout = await page.evaluate(() => { const hex = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? []; return m[3] === 0 ? '' : '#' + m.slice(0, 3).map(x => Math.round(x).toString(16).padStart(2, '0')).join(''); }, face = el => el.querySelector('.tk-front') ?? (el.matches('.tk-turn') ? el.firstElementChild : el); return [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크', '.tdy-sub + .tdy-src a'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['지도의 색 풀이', '.tdy .legend'], ['뜯으면, 넘기면 어떻게 되는지', '.tdy-next'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['다시 여는 까닭', '.tdy-again'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
+const layout = await page.evaluate(() => { const hex = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? []; return m[3] === 0 ? '' : '#' + m.slice(0, 3).map(x => Math.round(x).toString(16).padStart(2, '0')).join(''); }, face = el => el.querySelector('.tk-front') ?? (el.matches('.tk-turn') ? el.firstElementChild : el); return [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크', '.tdy-sub + .tdy-src a'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['받는 이', '.tk-front .tk-to'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['지도의 색 풀이', '.tdy .legend'], ['뜯으면, 넘기면 어떻게 되는지', '.tdy-next'], ['[친구에게 보내기]', '.tdy-do .btn:not(.soft)'], ['[AI에게 사과받기]', '.tdy-do .soft'], ['먼저 받은 AI의 답', '.tdy-again'], ['[약속에 담기]', '.tdy-keep'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
   .map(([name, q]) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), s = getComputedStyle(face(el)); return { name, top: Math.round(r.top + scrollY), left: Math.round(r.left), h: Math.round(r.height), w: Math.round(r.width), font: `${parseFloat(s.fontSize)}px ${s.fontWeight}`, color: hex(s.color), back: hex(s.backgroundColor) || (name === '딱지 한 장' ? s.getPropertyValue('--paper').trim() : '') }; }); });
-const foot = layout.find(o => o.name === '[딱지 보내기]');
+const foot = layout.find(o => o.name === '[친구에게 보내기]');
 if (foot.top + foot.h > 844) bad.push(`첫 화면 390px: 할 일 단추가 첫 화면 밖에 있다 (${foot.top + foot.h}px)`);
 
 // 움직임의 빠르기: 검은 단추를 누른 채 잰 눌리는 시간과, 딱지가 넘어가는 시간. 누른 손가락은 단추 밖에서 떼어 화면이 넘어가지 않게 한다
 const pace = q => page.evaluate(s => parseFloat(getComputedStyle(document.querySelector(s)).transitionDuration), q), motion = { flip: await pace('.tdy .tk-in') };
-await page.mouse.move(foot.left + foot.w / 2, foot.top + foot.h / 2); await page.mouse.down(); motion.press = await pace('.tdy-do .btn'); await page.mouse.move(4, 4); await page.mouse.up();
+await page.mouse.move(foot.left + foot.w / 2, foot.top + foot.h / 2); await page.mouse.down(); motion.press = await pace('.tdy-do .btn:not(.soft)'); await page.mouse.move(4, 4); await page.mouse.up();
 if (!(motion.press <= 0.1 && motion.flip > 0.2 && motion.flip < 0.8)) bad.push(`움직임의 빠르기가 다르다: 눌림 ${motion.press}초, 넘김 ${motion.flip}초`);
 
 // 눌러 보기
 const tried = [], fits = [], check = (what, ok) => { tried.push([what, ok]); if (!ok) bad.push(`안 된다: ${what}`); };
-check('일부러 망친 쪽에서 잘린 글자, 겹친 글자, 한두 글자만 남은 줄, 갈라진 금액을 모두 찾아내기', sight);
+check('일부러 망친 쪽에서 글줄의 여덟 가지를 모두 찾아내기', sight);
 const text = q => page.locator(q).first().innerText();
 const go = () => page.locator('.tdy-do').innerText(), hides = await page.locator('.tk-back').count() === 0 && !/길찾기/.test(await go());
 await page.locator('.tk-front .tk-turn').click(); await page.waitForTimeout(900);
 check('[딱지 넘기기]를 눌러 넘기기', await page.locator('.tk.back').count() === 1 && await page.locator('.tk-back[aria-hidden="false"]').count() === 1);
 const turned = await text('.tk-back'), fee = one.lots.map(l => l.fee).filter(f => f !== null && turned.includes(`${f.toLocaleString()}원`));
-check('넘기기 전에는 얼마로 바뀌는지 안 보이고, 넘기면 2시간 요금과 걷는 시간, [여기로 길찾기]가 나오기', hides && fee.length > 0 && /걸어서 \d+분/.test(turned) && /딱지 보내기[\s\S]*여기로 길찾기/.test(await go()));
+check('넘기기 전에는 얼마로 바뀌는지 안 보이고, 넘기면 2시간 요금과 걷는 시간, [여기로 길찾기]가 나오기', hides && fee.length > 0 && /걸어서 \d+분/.test(turned) && /친구에게 보내기[\s\S]*여기로 길찾기/.test(await go()));
 check('넘기면 제목도 댈 곳과 덜 내는 돈으로 바뀌기', /에 대면\n.*원 덜 내요$/.test((await text('.tdy-h')).trim()));
 check('넘기면 내 딱지가 되고 오른쪽 위에 모은 장수가 나오기', (await text('.tdy-next')).trim() === '내 딱지가 됐어요 · 모두 1장' && (await text('.top .mine')).trim() === '내 딱지 1장');
 await page.locator('.tdy-map .chip').first().click(); await page.waitForTimeout(400);
@@ -173,10 +107,10 @@ check('못 찾았을 때 안내', (await text('.results')).includes('‘없는�
 await page.goto(SITE + '/q/places-dining--seoul-seocho/', { waitUntil: 'load' }); await page.getByRole('button', { name: '주차장 싼 순' }).click(); await page.waitForTimeout(200);
 const fees = (await page.locator('.rows .row-end b').allInnerTexts()).map(t => t.replace(/[^\d]/g, '')).filter(Boolean).map(Number);
 check('목록을 주차장 싼 순으로 늘어놓기', fees.length > 5 && fees.every((f, i) => !i || f >= fees[i - 1]));
-// 주소창 때문에 화면이 낮은 휴대폰: 첫 화면은 [친구에게 딱지 보내기]까지(700px가 넘으면 그 아래 다시 여는 까닭 한 줄까지), 가게 화면은 딱지까지 아래의 단추 줄에 가리지 않고 한 화면에 들어온다
+// 주소창 때문에 화면이 낮은 휴대폰: 첫 화면은 [친구에게 보내기]와 [AI에게 사과받기]까지(700px가 넘으면 그 아래 먼저 받은 AI의 답 한 줄까지), 가게 화면은 딱지까지 아래의 단추 줄에 가리지 않고 한 화면에 들어온다
 for (const [w, h] of [[360, 640], [375, 667], [390, 664], [402, 714], [412, 783], [390, 844]]) {
   const c = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), p = await c.newPage(), edge = q => p.evaluate(q => document.querySelector(q)?.getBoundingClientRect().bottom ?? 1e4, q);
-  await p.goto(SITE + '/', { waitUntil: 'load' }); await p.addStyleTag({ content: '.net-fail { display: none !important; }' }); await p.waitForTimeout(500); const send = await edge('.tdy-do .btn'), again = await edge('.tdy-again');
+  await p.goto(SITE + '/', { waitUntil: 'load' }); await p.addStyleTag({ content: '.net-fail { display: none !important; }' }); await p.waitForTimeout(500); const send = await edge('.tdy-do .btn:not(.soft)'), again = await edge('.tdy-again');
   await p.goto(SITE + `/e/${encodeURIComponent(site.front.slug)}/`, { waitUntil: 'load' }); await p.addStyleTag({ content: '.net-fail { display: none !important; }' }); await p.waitForTimeout(500); const tk = await edge('.tk'), bar = await p.evaluate(() => document.querySelector('.fixed > div').getBoundingClientRect().top), next = await edge('.tdy-next');
   fits.push(`${w}x${h}`); check(`${w}x${h}에서 첫 화면은 보내기 단추까지, 가게 화면은 딱지까지 한 화면에 들어오기`, send <= h && (h < 700 || again <= h) && tk <= bar && (h < 760 || next <= bar));
   await c.close();
@@ -193,13 +127,56 @@ const TUG = { short: 40, far: 120 };
   const sent = () => p.evaluate(() => window.sent), still = async () => await p.locator('.tk.back').count() === 0 && +(await p.evaluate(() => document.querySelector('.tk-front .tk-r').style.getPropertyValue('--pull'))) === 0;
   const half = await drag(TUG.short, 2); check(`딱지를 옆으로 ${TUG.short}px 당기면 점선이 벌어졌다가, 놓으면 도로 붙기`, half > 0.2 && half < 1 && await still() && (await sent()).length === 0);
   const full = await drag(TUG.far, 4), one1 = (await sent())[0]; check(`${TUG.far}px 당겼다 놓으면 딱지가 뜯기고, 친구에게 보내는 창이 받은 딱지의 주소로 뜨기`, full === 1 && await still() && (await sent()).length === 1 && one1.can && /[?&]sent=1&d=\d{4}-\d{2}-\d{2}T\d{2}/.test(one1.url) && one1.text.includes('딱지') && (await p.locator('.tdy-next').innerText()).includes('보냈어요'));
-  await p.locator('.tdy-do .btn').click(); await p.waitForTimeout(1700); check('[친구에게 딱지 보내기]를 눌러도 똑같이 뜯겨 보내지기', (await sent()).length === 2 && (await sent())[1].url === one1.url);
+  await p.locator('.tdy-do .btn:not(.soft)').click(); await p.waitForTimeout(1700); check('[친구에게 보내기]를 눌러도 똑같이 뜯겨 보내지기', (await sent()).length === 2 && (await sent())[1].url === one1.url);
   await p.locator('.tk-front .tk-pull').tap(); await p.waitForTimeout(1700); check('딱지 위의 작은 [당겨서 뜯기]를 눌러도 넘어가지 않고 뜯겨 보내지기', (await sent()).length === 3 && (await sent())[2].url === one1.url && await still());
   await p.evaluate(() => { window.refuse = true; }); await drag(TUG.far, 4); const piece = p.locator('.low'), asks = await piece.count() === 1 && (await piece.innerText()).includes('누구에게 보낼까요?') && (await piece.locator('.low-torn').innerText()).includes('딱지');     // 아이폰 사파리는 당긴 손짓만으로는 보내기 창을 띄워 주지 않는다
   if (asks) await piece.locator('.btn').click(); await p.waitForTimeout(600); check('당긴 손짓으로는 보내기 창을 못 띄우는 브라우저에서는 뜯은 조각을 든 창이 올라오고, 한 번 누르면 보내지기', asks && await piece.count() === 0 && (await sent()).length === 4 && (await sent())[3].url === one1.url);
   const top = await p.evaluate(() => scrollY); await drag(3, -160); check('딱지에 손을 대고 위로 밀면 뜯기지 않고 화면이 넘어가기', await p.evaluate(() => scrollY) > top + 40 && (await sent()).length === 4 && await still());
   await c.close();
 }
+
+// AI에게 사과받기: 고른 AI의 대화창이 고지서 글을 담은 주소로 새 창에 열리고, 같은 글이 복사되고, 취소해 주면 받는 이에서 빠지는가. 바깥 사이트는 열지 않고 주소만 본다
+//   그날의 가게를 추천한 AI가 누구든 되는지 보려고, ChatGPT가 받을 가게와 Gemini만 받을 가게를 자료에서 하나씩 골라 첫 화면에 연다
+const inbox = s => { const ids = [...s.qs].sort((a, b) => b.by.length - a.by.length)[0]?.by.filter(b => !b.ban).map(b => b.model) ?? []; return [['openai/', 'ChatGPT'], ['google/', 'Gemini'], ['anthropic/', 'Claude']].filter(([maker]) => ids.some(id => id.startsWith(maker))).map(x => x[1]).join(); };
+const billed = Object.values(site.stores).filter(s => s.page && s.place && s.door.amount === 8), withGpt = billed.find(s => inbox(s).startsWith('ChatGPT')), withGemini = billed.find(s => inbox(s) === 'Gemini');
+const asking = async (store, act) => {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), p = await c.newPage(), went = [], tap = q => p.locator(q).first().click(), toNow = async () => (await p.locator('.tk-front .tk-to b').innerText()).trim(), open = async () => { await p.goto(SITE + `/?demo=nomap&e=${encodeURIComponent(store.slug)}`, { waitUntil: 'load' }); await p.waitForFunction(n => document.querySelector('.tdy-h')?.textContent.includes(n), store.name, { timeout: 15000 }); await p.waitForTimeout(500); };
+  await c.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://localhost:${PORT}` }); await c.route(/^https:\/\/(chatgpt\.com|claude\.ai|gemini\.google\.com)\//, r => { went.push(r.request().url()); return r.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }); });
+  await open(); const to = await toNow(); await tap('.tdy-do .soft'); await p.waitForTimeout(300); const tip = await p.locator('.low-tip').innerText(), box = (await p.locator('.low-cal a').first().innerText()).trim(); await tap('.low-cal a'); await p.waitForTimeout(1200); await p.bringToFront();
+  const held = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, ''), ask = (await p.locator('.low-head h2').innerText()).trim();
+  await act({ p, to, tip, box, held, ask, went, tap, toNow, open, said: ['만 원', '사과문', '진짜 고지서는 아니에요', store.name].every(x => held.includes(x)) }); await c.close();
+};
+await asking(withGpt, async ({ p, to, box, held, ask, went, tap, toNow, open, said }) => {
+  const q = went[0] ? new URL(went[0]).searchParams.get('q') : null;
+  check('[AI에게 사과받기]에서 고르면 추천한 AI의 대화창이 고지서 글을 담아 새 창에 열리고, 같은 글이 복사되기', /^GPT-/.test(to) && box === 'ChatGPT에 보내기' && q === held && said && held.includes('받는 이: ChatGPT') && (await p.locator('.low-tip').innerText()).includes('복사해 뒀어요'));
+  await tap('.low-cal .btn'); await p.waitForTimeout(700); const left = await toNow(); await open(); const kept = await toNow();
+  await p.goto(SITE + '/saved/', { waitUntil: 'load' }); await p.waitForTimeout(500); const list = await p.locator('main').innerText();
+  check('돌아오면 사과했는지 묻고, 취소해 주면 그 AI가 받는 이에서 빠지고, 다시 열어도 그대로이고, [내 딱지]에 남기', ask === 'ChatGPT가 사과했나요?' && !left.includes('GPT') && left === kept && list.includes('AI에게 끊은 딱지') && list.includes('사과해서 취소'));
+});
+if (withGemini) await asking(withGemini, async ({ p, tip, box, held, ask, went, said }) => check('입력칸을 채워 열 수 없는 Gemini는 고지서 글을 복사하고 열며, 붙여 넣으라고 알리기', box === 'Gemini에 보내기' && tip.includes('복사돼요') && went[0] === 'https://gemini.google.com/app' && said && held.includes('받는 이: Gemini') && ask === 'Gemini가 사과했나요?' && (await p.locator('.low-tip').innerText()).includes('붙여 넣으세요')));
+
+// 지도 위의 말풍선: 타일 없이 길만 그린 시험용 지도에서 차를 여기저기 옮긴다. 그래픽을 못 그리는 컴퓨터에서는 지도가 안 떠서 못 봤다고만 적는다
+const over = [], kinds = new Set(); let moved = 0;
+for (const [w, h] of [[360, 640], [390, 844]]) {
+  const c = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: 'reduce', locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), p = await c.newPage();
+  const look = () => p.evaluate(() => {
+    const el = document.querySelector('.tagbox .hold > *'); if (!el) return null;
+    const B = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }, hit = (a, b, s = 0) => a.l < b.r - s && a.r > b.l + s && a.t < b.b - s && a.b > b.t + s, c = B(el), map = B(document.querySelector('.tdy-map')), tk = B(document.querySelector('.tk')), shop = document.querySelector('.mk-store'), rg = document.createRange(), out = [];
+    for (const e of el.querySelectorAll('b')) { rg.selectNodeContents(e); const r = [...rg.getClientRects()]; if (new Set(r.map(x => Math.round(x.top))).size > 1) out.push('글자가 접혔다'); if (r.some(x => x.left < c.l - 1 || x.right > c.r + 1 || x.top < c.t - 1 || x.bottom > c.b + 1)) out.push('글자가 틀 밖으로 나갔다'); }
+    if (c.l < map.l || c.r > map.r || c.t < map.t) out.push('지도 밖으로 나갔다'); if (c.b > tk.t && c.l < tk.r && c.r > tk.l) out.push('딱지에 가렸다'); if (shop && hit(c, B(shop), 2)) out.push('가게 이름과 겹쳤다');
+    for (const u of document.querySelectorAll('.tdy-map .map-ui:not([hidden]), .tdy-map .map-zoom')) if (u.getClientRects().length && +getComputedStyle(u).opacity > 0 && hit(c, B(u), 1)) out.push('단추에 가렸다');
+    return { text: el.innerText.trim(), out };
+  });
+  await p.goto(SITE + `/e/${encodeURIComponent(site.front.slug)}/?demo=roads&zone=1`, { waitUntil: 'load' });
+  if (!await p.waitForSelector('.tagbox .hold > *', { timeout: 30000, state: 'attached' }).then(() => true).catch(() => false)) { await c.close(); continue; }
+  await p.waitForTimeout(600); const m = await p.locator('.tdy-map').boundingBox(), tk = await p.locator('.tk').boundingBox();
+  for (let y = m.y + 66; y < tk.y - 12; y += 30) for (let x = 16; x < w - 72; x += 44) { await p.mouse.click(x, y); await p.waitForTimeout(150); const t = await look(); if (!t) continue; moved++; kinds.add(t.text); for (const o of t.out) over.push(`${w}px ${t.text}: ${o}`); }
+  await p.locator('.tk-front .tk-turn').click(); if (await p.waitForSelector('.tagbox .is-lot', { timeout: 20000, state: 'attached' }).then(() => true).catch(() => false)) { await p.waitForTimeout(900); const t = await look(); moved++; for (const o of t?.out ?? []) over.push(`${w}px 넘긴 뒤 ${t.text}: ${o}`); }
+  await c.close();
+}
+const torn = over.filter(o => /글자가/.test(o));                                            // 글자가 깨지면 하나라도 실패한다. 가리는 것은 그날의 가게와 길 모양에 따라 드물게 생길 수 있어 백에 셋까지 봐주고 적어 둔다
+if (moved) check(`지도에서 차를 ${moved}번 옮겨 나온 말풍선 ${kinds.size}가지가 모두 한 줄로 제 틀 안에 들고, 지도 끝이나 단추, 딱지에 가리지 않기${over.length ? ` (${[...new Set(over)].slice(0, 3).join(', ')})` : ''}`, !torn.length && over.length <= moved * 0.03 && kinds.size >= 2);
+else console.log('- 지도를 그리지 못하는 컴퓨터라 말풍선은 보지 못했다');
 
 // 몸짓: 움직임 센서 값을 흉내 내어 넣는다. 아래로 far(m)를 take초에 내려와 stop초에 멈추는 손을, 휴대폰이 재는 두 값(가속도, 중력을 더한 가속도)으로 바꾼다
 const G = 9.81, TILT = 0.7, up = [0, Math.sin(TILT) * G, Math.cos(TILT) * G], xyz = a => ({ xyz: { x: a[0], y: a[1], z: a[2] } });
