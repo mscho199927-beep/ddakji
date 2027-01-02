@@ -17,7 +17,7 @@ import { sendTicket } from '@/lib/send';
 import type { Hoods } from '@/lib/site';
 import { loadAiStore, loadPath } from '@/lib/storeData';
 import { useAppoint } from '@/lib/useAppoint';
-import { askLines, lotLines } from '@/lib/verdict';
+import { askLines, lotLines, remindText } from '@/lib/verdict';
 import { useAround } from '@/lib/useAround';
 import { condAt, dayText, dayWord, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
 import BigTicket, { HitHint, type Slap } from './BigTicket';
@@ -99,7 +99,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
     setTilt(true); setSensor(await leanOk());
   };
   const lotSay = alt ? `${lotName(alt.lot.n)}, 걸어서 ${walkMin(alt.lot.d)}분` : '', hours = alt ? hoursText(alt, when) : '';
-  const cal = calendar(`${cur.name} 가는 날: ${alt ? `${lotName(alt.lot.n)}에 대기` : '주차할 곳 확인'}`, `${whenText(when, today)}. ${v.short}.${lotSay ? ` 대신 댈 곳: ${lotSay}.` : ''}`, absolute(cur.path), remind(when, now).at, now);
+  const cal = calendar(...remindText(cur.name, v, whenText(when, today), alt && { name: lotName(alt.lot.n), min: walkMin(alt.lot.d), fee: alt.lot.fee }), absolute(cur.path), remind(when, now).at, now);
   const keep = () => { keepStore({ key: cur.key, name: cur.name, path: cur.path, where: cur.sub, door: v.won, at: Date.now(), day: when.day, hour: when.hour }); setSaid('이 휴대폰에 담아 뒀어요. 다음에 열면 맨 위에 나와요'); };
   const sent = absolute(sentPath(cur.path, formatWhen(when))), send = async () => setSaid(await sendTicket({ name: cur.name, v, when: whenText(when, today), url: sent }));
   const flip = (power?: number) => {                                                       // 딱지치기처럼, 넘긴 딱지는 내 것이 된다

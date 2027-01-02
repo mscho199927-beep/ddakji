@@ -37,7 +37,7 @@ export const LotWalk = ({ name, walk }: { name: string; walk: string }) => <span
 // 딱지 아래의 한 줄. 휴대폰이 움직임을 읽으면 쳐서도 넘어간다고 적는다. 아이폰은 허락이 있어야 읽으므로, 이 말을 눌렀을 때만 묻는다(딱지를 넘길 때 물으면 묻는 창이 뒷면을 가린다)
 export function HitHint({ slap, rest }: { slap: Slap | null; rest: string }) {
   const say = '휴대폰을 탁 내려쳐도 돼요';
-  return <>넘기면 댈 곳이 나와요.{' '}{slap?.state === 'on' ? say : slap?.state === 'ask' ? <button className="tk-ask" onClick={slap.ask}>{say}</button> : rest}</>;
+  return <>넘기면 값이 바뀌어요.{' '}{slap?.state === 'on' ? say : slap?.state === 'ask' ? <button className="tk-ask" onClick={slap.ask}>{say}</button> : rest}</>;
 }
 
 export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, press, memo, onSlap }: Props) {

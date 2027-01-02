@@ -37,6 +37,10 @@ const cells = new Map([...md.matchAll(/^\| ([^|]+) \| [^|]+ \| ([^|]+) \|$/gm)].
 for (const [k, want] of Object.entries(wants)) { const got = cells.get(k) ?? ''; same(got === want || (k === '순서' && near(got, want)), `화면의 표에서 ${k}: 잰 값은 "${want}"인데 README에는 "${got}"`); }
 const none = Object.entries(m.common).map(([k, n]) => `${k} ${n}`).join(' · '); same(md.includes(`// 마지막 결과: ${none}\n`) && Object.values(m.common).every(n => n === 0), `흔한 모양의 수가 다르다: ${none}`);
 same(md.includes(`여섯 폭(${m.widths[0]}~${m.widths.at(-1)}px)`) && m.widths.length === 6, `잰 폭이 다르다: ${m.widths.join(', ')}`); seen.push(`잰 값 ${Object.keys(wants).length}줄`);
+// 실제 사파리와 크롬, Lighthouse에서 잰 값은 docs/phones.md 의 기록과 같아야 한다
+const log = readFileSync('docs/phones.md', 'utf8'), tap = /누르는 칸 가운데 44px보다 작은 것 \| (\d+)개 가운데 (\d+)개 \| (\d+)개 가운데 (\d+)개/.exec(log)!.slice(1).map(Number), score = [...log.matchAll(/^\| [^|]+ \| (\d+) \| (\d+) \| (\d+) \| \d+ \(/gm)];
+same(md.includes(`누르는 칸 ${tap[0]! + tap[2]!}개 가운데 44px보다 작은 것 ${tap[1]! + tap[3]!}입니다`) && /가로 넘침 \| 0px \| 0px/.test(log), `휴대폰 기록의 누르는 칸은 ${tap.join(', ')}이다`);
+same(score.length === 5 && score.every(r => r.slice(1).every(n => n === '100')), `Lighthouse 기록이 모두 100은 아니다: ${score.map(r => r.slice(1).join(' ')).join(', ')}`);
 
 // 고른 가게마다의 딱지
 const picks = [...md.matchAll(/^\| [^|]*\[([^\]]+)\]\[(\w+)\][^|]*\| ([^|]+) \| ([^|]+) \|$/gm)];
