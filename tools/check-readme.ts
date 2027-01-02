@@ -1,7 +1,7 @@
 // README와 docs/details.md에 옮겨 적은 코드와 값이 실제와 같은지 본다. 하나라도 다르면 실패해서 올라가지 않는다.
 //   코드(적은 파일에 글자 그대로 있는가) · 화면을 잰 값 · 고른 가게마다의 딱지 · 쪽마다의 제목 · 원본 링크가 든 HTML과 그 수 · 그 주의 숫자 · 파일로 가는 링크
 // 쓰는 법: npm run check:readme       (npm run build 와 npm run check:phone 뒤에 돌린다)
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ZONE_WHY, type ZoneKind } from '../lib/fines';
 import { walkMin } from '../lib/geo';
@@ -47,7 +47,9 @@ const gapAt = /화면 옆 (\d+), 딱지 안 (\d+), 단추 사이 (\d+), 대목 �
 same(!!gapAt && [`--pad: ${gapAt[1]}px`, `min-width: 0; padding: ${gapAt[2]}px`, `1fr 104px; gap: ${gapAt[3]}px`, `.h-sec { font-size: 20px; font-weight: 800; line-height: 1.3; margin: ${gapAt[4]}px 0`].every(x => css.includes(x)), `여백 ${gapAt?.[0] ?? '적은 것 없음'}이 app/globals.css와 다르다`);
 const feel = /손가락을 따라 0~(\d+)도로 벌어지고, 한 칸마다 떨리고, 다 뜯기면 ([\d.]+)초 종이 소리\. 단추는 ([\d.]+)초에 눌리고 딱지는 ([\d.]+)초에 넘어감/.exec(cells.get('뜯고 넘기는 손맛') ?? ''), knock = read('lib', 'knock.ts');
 same(!!feel && css.includes(`var(--pull, 0) * ${feel[1]}deg`) && knock.includes(`ctx.sampleRate * ${feel[2]})`) && /tick = .*vibrate\?\.\(5\)/.test(knock) && +feel[3]! === m.motion.press && +feel[4]! === m.motion.flip, `손맛이 lib/knock.ts, app/globals.css, 잰 빠르기와 다르다: ${cells.get('뜯고 넘기는 손맛')}`);
-seen.push(`잰 값 ${Object.keys(wants).length + 6}줄`);
+const form = /검은 테두리 (\d+)px, 위아래 반달 홈 (\d+)px, 세로로 찍힌 '절취선' (\d+)px/.exec(cells.get('딱지의 모양') ?? '');
+same(!!form && css.includes(`.tk-paper { inset: ${form[1]}px;`) && css.includes(`--r: ${+form[2]! / 2}px; --x: var(--stub)`) && new RegExp(`\\.tk-cut,.*font-size: ${form[3]}px;.*writing-mode: vertical-rl`).test(css), `딱지의 모양이 app/globals.css와 다르다: ${cells.get('딱지의 모양')}`);
+seen.push(`잰 값 ${Object.keys(wants).length + 7}줄`);
 // 실제 사파리와 크롬, Lighthouse에서 잰 값은 docs/phones.md 의 기록과 같아야 한다
 const log = readFileSync('docs/phones.md', 'utf8'), tap = /누르는 칸 가운데 44px보다 작은 것 \| (\d+)개 가운데 (\d+)개 \| (\d+)개 가운데 (\d+)개/.exec(log)!.slice(1).map(Number), score = [...log.matchAll(/^\| [^|]+ \| (\d+) \| (\d+) \| (\d+) \| \d+ \(/gm)];
 same(!!cells.get('누르는 칸')?.includes(`${tap[0]! + tap[2]!}개 가운데 작은 것 ${tap[1]! + tap[3]!}`) && /가로 넘침 \| 0px \| 0px/.test(log), `휴대폰 기록의 누르는 칸은 ${tap.join(', ')}이다`);
@@ -92,8 +94,11 @@ seen.push(`원본 링크 ${count}개와 ${fmt(all.links)}개`);
 
 // 그 주의 숫자. 새 측정이 들어와 주가 바뀌었으면 글이 그 주의 값이라고 밝힌 날짜만 본다
 const ten = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][Math.round((f.seoul.near / f.seoul.placed) * 10) - 1];
-if (md.includes(`${site.week} 측정`)) for (const [what, v] of Object.entries({ '이번 주 딱지 값': bigWon(f.bill!.most), '받은 답': `${fmt(f.answers)}편`, '주차를 말한 답': `${fmt(f.park)}편`, '금지를 말한 답': `${fmt(f.ban)}편`, '서울에서 위치를 정한 가게': `${fmt(f.seoul.placed)}곳`, '서울에서 앞에 구역이 있는 가게': `${fmt(f.seoul.near)}곳`, '앞에 구역이 있는 가게': `${fmt(f.near)}곳`, '질문': `질문 ${fmt(f.questions)}개`, '열 곳 중': `열 곳 중 ${ten} 곳` })) same(md.includes(v), `${what}: 사이트는 ${v}`);
+if (md.includes(`${site.week} 측정`)) for (const [what, v] of Object.entries({ '이번 주 딱지 값': bigWon(f.bill!.most), '받은 답': `${fmt(f.answers)}편`, '주차를 말한 답': `${fmt(f.park)}편`, '금지를 말한 답': `${fmt(f.ban)}편`, '서울에서 위치를 정한 가게': `${fmt(f.seoul.placed)}곳`, '서울에서 앞에 구역이 있는 가게': `${fmt(f.seoul.near)}곳`, '앞에 구역이 있는 가게': `${fmt(f.near)}곳`, '열 곳 중': `열 곳 중 ${ten} 곳` })) same(md.includes(v), `${what}: 사이트는 ${v}`);
 else console.log(`- README의 숫자는 지난 주의 것이다. 사이트는 ${site.week} 측정`);
+
+// 쪽의 수. 지은 결과에서 센다
+if (md.includes(`${site.week} 측정`)) for (const [what, p] of [['가게', 'e'], ['질문', 'q'], ['지역', 'r']] as const) { const n = readdirSync(join(ROOT, 'out', p), { withFileTypes: true }).filter(d => d.isDirectory()).length; same(md.includes(`${what} ${fmt(n)}쪽(\`/${p}/…\`)`), `${what} 쪽은 ${fmt(n)}쪽이다`); }
 
 // 아이폰과 안드로이드에서 열어 본 기록, 파일로 가는 링크
 const phones = read('docs', 'phones.md'), named = /(아이폰 \d+) 사파리와 (안드로이드 \d+) 크롬/.exec(md);

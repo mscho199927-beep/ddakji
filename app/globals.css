@@ -11,7 +11,7 @@
 @media (max-width: 359px) { :root { --title: 24px; --tall: 220px; --rest: 522px; --stub: 92px; } } /* 좁은 휴대폰 */
 @media (min-width: 430px) { :root { --title: 30px; --tall: 280px; --rest: 522px; --stub: 120px; } } /* 큰 휴대폰 */
 :root { --map: var(--tall); --u: calc((var(--map) + 8px) / 236); } /* 딱지 위로 보이는 지도의 높이와, 밑그림을 그린 크기(236px)에 견준 1px */
-@supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 화면이 낮으면 지도만 줄여 검은 단추까지 보인다 */
+@supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 화면이 낮으면 지도만 줄인다 */
 :root { --in: var(--pad); } /* 지도 위의 단추가 딱지와 같은 선에 서게 */
 :root { --sub: #4a4e57; --dim: #6b7078; --edge: #b3b7be; --line: #eceef1; --fill: #f3f4f6; --maybe: #fff3ac; --curb: #e5a900; }
 * { box-sizing: border-box; }
@@ -122,7 +122,7 @@ time { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않게 */
 
 /* ---- 딱지 한 장 ----
    종이 딱지처럼 통째로 노랗고, 넘기면 통째로 초록이 된다. 왼쪽은 떼어 내는 조각(값), 오른쪽은 이유. [딱지 넘기기]를 누르거나 휴대폰을 탁 내려치면 넘어간다. */
-.tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; } /* 노란 종이. 왼쪽은 떼는 조각 */
+.tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; } /* 노란 종이 한 장 */
 .tk-back { --paper: var(--turned); transform: rotateX(180deg); } /* 넘기면 초록 종이 */
 /* 종이: 검은 종이 위에 2px 작은 노란 종이를 얹어 테두리를 만들고, 둘 다 떼는 줄의 위아래를 반달로 뚫는다. 뚫린 자리로 지도가 비친다 */
 .tk-edge, .tk-paper { position: absolute; inset: 0; border-radius: 16px; background: var(--ink); --hole: transparent var(--r), var(--ink) calc(var(--r) + 0.6px); --r: 8px; --x: var(--stub); --y: 0px;
@@ -130,7 +130,7 @@ time { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않게 */
   mask: radial-gradient(circle at var(--x) var(--y), var(--hole)) top / 100% 51% no-repeat, radial-gradient(circle at var(--x) calc(100% - var(--y)), var(--hole)) bottom / 100% 51% no-repeat; }
 .tk-paper { inset: 2px; border-radius: 14px; background: var(--paper); --r: 10px; --x: calc(var(--stub) - 2px); --y: -2px; }
 .tk-tear line { stroke: var(--ink); stroke-width: 1.6px; stroke-dasharray: 4 3; } /* 떼는 줄 */
-.tk-r { transform-origin: 0 100%; transform: rotate(calc(var(--pull, 0) * 9deg)); } /* 옆으로 당긴 만큼 점선이 위에서부터 벌어진다 */
+.tk-r { transform-origin: 0 100%; transform: rotate(calc(var(--pull, 0) * 9deg)); } /* 당긴 만큼 점선이 벌어진다 */
 .tk-stub b { font-size: 42px; font-weight: 800; line-height: 1; } /* 딱지 값 */
 .tk { position: relative; z-index: 8; perspective: 1100px; cursor: pointer; }
 /* 앞면은 점선에서 두 조각으로 나뉜다. 조각마다 제 종이를 깔고, 맞닿은 쪽의 위아래를 반달로 뚫는다. 톱니(.tk-teeth)는 서로의 밑에 깔려 있다가 벌어지면 보인다 */

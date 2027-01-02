@@ -98,8 +98,8 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
   const drop = (e: PointerEvent<HTMLDivElement>) => {
     const g = grip.current; if (!g || g.id !== e.pointerId || !g.on) return;
     e.currentTarget.toggleAttribute('data-held', false); setTell('');
-    if (e.type === 'pointerup' && g.at === 1) { off(1); onTear?.(); } // 다 당기고 놓으면 뜯겨 친구에게 간다
-    else pull(0); // 덜 당기고 놓으면 도로 붙는다
+    if (e.type === 'pointerup' && g.at === 1) { off(1); onTear?.(); } // 뜯겨 친구에게 간다
+    else pull(0); // 도로 붙는다
     setTimeout(() => { if (grip.current === g) grip.current = null; });                     // 손을 뗀 뒤에 따라오는 click 은 넘기지 않는다
   };
 
