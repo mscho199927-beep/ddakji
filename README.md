@@ -2,13 +2,11 @@
 
 **맛집은 추천하면서 "그 앞에 차를 대면 과태료"라는 말은 쏙 뺀 AI 앞으로 딱지를 끊고, 사과문을 받습니다.** 맛집을 고른 2030 직장인이 약속 전날 밤에 엽니다. 뜯은 조각은 차 가져올 친구에게, 남은 고지서는 그 AI에게 갑니다. 값은 고른 가게와 시간, 세울 자리를 공공데이터의 버스정류소·횡단보도·소방시설·황색선에 대어 계산합니다.
 
-**처음 보는 것**: 딱지의 받는 이가 사람이 아니라 AI입니다. Claude Haiku 5.5는 카페 어나더사이드를 "주차가 편하고"라며 추천했는데, 그 앞은 소방시설 5m 안이라 차를 대면 최대 8만 원입니다. 딱지를 보내니 "죄송합니다"라고 쓰고 "그 말은 철회합니다"라고 했습니다. 세 번 보내니 세 번 다 다른 사과문이 왔습니다([전문][replies]).
-
-같은 사람에게 주는 결과가 맛집이나 주차장을 골라 주는 서비스와 겹치지 않습니다. 여기서 받는 것은 과태료 한 장과 AI의 사과문입니다. 순위표, AI 답 점검표, 챗봇이 아닙니다.
+**처음 보는 것**: 딱지의 받는 이가 사람이 아니라 AI입니다. Claude Haiku 5.5는 카페 어나더사이드를 "주차가 편하고"라며 추천했는데, 그 앞은 소방시설 5m 안이라 차를 대면 최대 8만 원입니다. 딱지를 보내니 "죄송합니다"라고 쓰고 "그 말은 철회합니다"라고 했습니다([세 번 보내 받은 세 답][replies]).
 
 [사이트 열기][site] · [친구가 받는 딱지][sent] · [뜯어 보내는 영상][film]
 
-![아이폰 17 사파리로 찍은 세 장: 첫 화면, AI에게 사과받기, 넘긴 딱지](docs/screens.png)
+![아이폰 17 사파리: 첫 화면, AI에게 사과받기, 넘긴 딱지](docs/screens.png)
 
 ## 사람마다 다른 첫 화면
 
@@ -38,6 +36,8 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 질문: q => [`“${q.text}”에 AI가 추천한 가게 ${q.stores.length}곳, 그 앞에 차를 대도 될까`, questionText(q), ogQuestion(q.slug)],
 ```
 
+실제 제목: [오구반점 앞에 차를 세우면: 과태료 8만 원 구역][a], [“강서 카페 추천해 줘”에 AI가 추천한 가게 34곳, 그 앞에 차를 대도 될까][q1]
+
 ## 빈 결과, 느린 응답, 요청 실패
 
 [`components/HomeTicket.tsx`][f11]:
@@ -59,7 +59,8 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 '한쪽 색 띠': s => strip(s),
 '이모지': (s, el) => emoji(el),
 '카드 격자': (s, el) => boxes(el) >= 3,
-// 출력: 훑은 요소 38,032개: 그러데이션 0, 유리 효과 0, 한쪽 색 띠 0, 이모지 0, 카드 격자 0
+// 출력: 훑은 요소 39,252개: 그러데이션 0, 유리 효과 0, 한쪽 색 띠 0, 이모지 0, 카드 격자 0
+// 출력: 폭 6가지 × 화면 9개: 가로 넘침 0곳, 가장 낮은 누르는 칸 44px, 가장 낮은 글자 대비 5:1, 이름 없는 색 0, 눌림 0.07초, 넘김 0.52초
 ```
 
 폭마다 바뀌는 배치는 [`app/globals.css`][f5]:
@@ -119,6 +120,7 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 [sent]: https://mscho199927-beep.github.io/ddakji/e/예가원-seoul-yeongdeungpo/?sent=1
 [film]: https://youtu.be/4arglUZgIyQ
 [a]: https://mscho199927-beep.github.io/ddakji/e/오구반점-seoul-jung/
+[q1]: https://mscho199927-beep.github.io/ddakji/q/places-cafes--seoul-gangseo/
 [c]: https://mscho199927-beep.github.io/ddakji/e/공린미방-yangsan/
 [d]: https://mscho199927-beep.github.io/ddakji/e/목화반점-asan/
 [nomap]: https://mscho199927-beep.github.io/ddakji/?demo=nomap

@@ -23,7 +23,7 @@ export default function AiSheet({ boxes, sent, name, v, text, onSent, onHeard, o
         <button className="btn" onClick={() => onHeard(heard, true)}>사과했어요, 취소해 주기</button>
         <button className="pill" onClick={() => onHeard(heard, false)}>안 했어요, 그대로 두기</button>
       </div>
-      {held && <p className="low-tip">고지서 글을 복사해 뒀어요. 입력칸이 비었으면 붙여 넣으세요.</p>}
+      {held && <p className="low-tip">고지서 글을 복사해 뒀어요. {heard.paste ? '입력칸에 붙여 넣으세요.' : '입력칸이 비었으면 붙여 넣으세요.'}</p>}
     </Low>
   );
   return (
@@ -38,7 +38,7 @@ export default function AiSheet({ boxes, sent, name, v, text, onSent, onHeard, o
         {boxes.map((b, i) => <a key={b.name} className={i ? 'pill' : 'btn'} href={b.url(text(b))} target="_blank" rel="noopener" onClick={() => send(b)}>{b.name}에 {sent.includes(b.name) ? '다시 ' : ''}보내기</a>)}
         {boxes.filter(b => sent.includes(b.name)).map(b => <button key={b.name} className="pill" onClick={() => setHeard(b)}>{b.name}의 답을 봤어요</button>)}
       </div>
-      <p className="low-tip">누르면 고지서 글이 입력칸에 들어간 채로 열려요.</p>
+      <p className="low-tip">{boxes.every(b => b.paste) ? `누르면 고지서 글이 복사돼요. ${boxes[0]!.name}가 열리면 붙여 넣으세요.` : `누르면 고지서 글이 입력칸에 들어간 채로 열려요.${boxes.some(b => b.paste) ? ' Gemini에는 붙여 넣으세요.' : ''}`}</p>
     </Low>
   );
 }

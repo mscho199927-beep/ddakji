@@ -245,7 +245,7 @@ export default function StoreView({ data }: { data: StoreData }) {
         )}
 
         {center && (<>
-          <Fold title={`주변 금지 구역 ${list.length}곳`} sub={list.length ? [...new Set(list.map(h => ZONE_NAME[h.k]))].join(' · ') : '150m 안에 자료에 있는 곳이 없어요'} open={open === 'zones'} toggle={flip('zones')}>
+          <Fold title={`주변 금지 구역 ${list.length}곳`} sub={list.length ? [...new Set(list.map(h => ZONE_NAME[h.k]))] : '150m 안에 자료에 있는 곳이 없어요'} open={open === 'zones'} toggle={flip('zones')}>
             <ul className="items">
               {kinds.map((h, i) => (
                 <li key={i}>
@@ -277,7 +277,7 @@ export default function StoreView({ data }: { data: StoreData }) {
             {asOf.lot && <p className="dim gap">주차장 자료 {asOf.lot} 기준. 요금과 운영 시간은 바뀔&nbsp;수 있어요.</p>}
           </Fold>
 
-          <Fold title="조건 바꾸기" sub={condText(cond)} open={open === 'cond'} toggle={flip('cond')}>
+          <Fold title="조건 바꾸기" sub={condText(cond).split(' · ')} open={open === 'cond'} toggle={flip('cond')}>
             <div className="cond-set">
               <Seg label="차종" value={cond.vehicle} set={v => changeCond({ ...cond, vehicle: v })} options={[['car', '승용차'], ['van', '승합차']]} />
               <Seg label="머무는 시간" value={cond.stay} set={v => changeCond({ ...cond, stay: v })} options={[['short', '2시간 안'], ['long', '2시간 넘게']]} />
@@ -313,10 +313,10 @@ export default function StoreView({ data }: { data: StoreData }) {
   );
 }
 
-function Fold({ title, sub, open, toggle, children }: { title: string; sub?: string; open: boolean; toggle: () => void; children: React.ReactNode }) {
+function Fold({ title, sub, open, toggle, children }: { title: string; sub?: string | string[]; open: boolean; toggle: () => void; children: React.ReactNode }) {
   return (
     <section className="fold">
-      <button className="fold-head" aria-expanded={open} onClick={toggle}><span><b>{title}</b>{sub && <small>{sub}</small>}</span><Icon name="down" size={20} /></button>
+      <button className="fold-head" aria-expanded={open} onClick={toggle}><span><b>{title}</b>{sub && (typeof sub === 'string' ? <small>{sub}</small> : <small className="dots"><Dots of={sub} /></small>)}</span><Icon name="down" size={20} /></button>
       <div className="fold-body" hidden={!open}>{children}</div>
     </section>
   );

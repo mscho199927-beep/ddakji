@@ -79,6 +79,7 @@ const meta = (h: string, k: string) => flat(new RegExp(`<meta (?:name|property)=
 const titles = [...doc.matchAll(/^\| \[`(\/[^`]*)`\]\([^)]*\) \| (.+?) \| \[그림\]/gm)].map(m => [m[1]!, m[2]!.replace(/ · 딱지 값$/, '')]), own = titles.filter(([p]) => /^\/[eqr]\//.test(p!));
 for (const [path] of own) { const h = page(path!); same(meta(h, 'description').length > 40, `${path}의 설명이 짧다: ${meta(h, 'description')}`); same(meta(h, 'og:image').includes(path!.split('/')[2]!), `${path}의 공유 그림이 다르다: ${meta(h, 'og:image')}`); }
 same(['e', 'q', 'r'].every(k => own.some(([p]) => p!.startsWith(`/${k}/`))), `docs/details.md에 가게, 질문, 지역 쪽의 제목이 모두 있지 않다`);
+for (const [, title, ref] of (/^실제 제목: (.+)$/m.exec(md)?.[1] ?? '').matchAll(/\[([^\]]+)\]\[(\w+)\]/g)) titles.push([refs.get(ref!) ?? '', title!]);      // README에 옮긴 실제 제목
 for (const [path, title] of titles) { const got = /<title>([^<]*)/.exec(page(path!))?.[1]?.replace(/&amp;/g, '&').replace(/ · 딱지 값$/, '') ?? '없음'; same(got === title, `제목이 다르다: ${path} 는 "${got}"`); }
 same(titles.length >= 5, `적은 제목이 ${titles.length}개뿐이다`); seen.push(`제목 ${titles.length}개`);
 const bot = read('out', 'robots.txt'); same(/^Allow: \/$/m.test(bot) && read('app', 'robots.ts').includes("allow: '/'") && !/Disallow/i.test(bot) && !titles.some(([p]) => /noindex/.test(page(p!))), '검색을 막은 데가 있다');

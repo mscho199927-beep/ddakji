@@ -12,7 +12,7 @@ export const withBan = (q: Pick<WeekQ, 'answers'>, by: WeekStore['by']): StorePa
 
 type Ai = { qs: StorePage['qs']; models: { id: string; name: string }[] };
 // 고지서를 받을 수 있는 대화창. ChatGPT와 Claude는 주소에 글을 담아 열면 입력칸에 들어간다. Gemini는 그런 주소가 없어 복사한 글을 붙여 넣는다
-export type Inbox = { name: 'ChatGPT' | 'Gemini' | 'Claude'; model: string; say: string; url: (text: string) => string };      // model: GenRank.com이 잰 모델의 이름, say: 그 모델이 이 가게를 추천하며 한 말
+export type Inbox = { name: 'ChatGPT' | 'Gemini' | 'Claude'; model: string; say: string; url: (text: string) => string; paste: boolean };      // model: GenRank.com이 잰 모델의 이름, say: 그 모델이 이 가게를 추천하며 한 말, paste: 입력칸을 채워 열 수 없어 붙여 넣어야 하는 곳
 const BOXES: [maker: string, name: Inbox['name'], url: Inbox['url']][] = [
   ['openai/', 'ChatGPT', t => `https://chatgpt.com/?q=${encodeURIComponent(t)}`],
   ['google/', 'Gemini', () => 'https://gemini.google.com/app'],
@@ -32,7 +32,7 @@ export function dueOf(ai: Ai | null | undefined, v: Pick<Verdict, 'tone'>, off: 
   if (!who.length) return { many: 0, to: '차 주인', boxes: [] };
   const full = (id: string) => ai.models.find(m => m.id === id)?.name ?? id.split('/').pop()!, names = [...new Set(who.map(id => short(full(id))))];
   const to = names.length > 3 || names.length < who.length ? `${names.slice(0, 2).join(' · ')}${who.length > 2 ? ` 외 ${who.length - 2}곳` : ''}` : names.join(' · ');
-  return { many: who.length, to, boxes: BOXES.flatMap(([maker, name, url]) => who.filter(id => id.startsWith(maker)).slice(0, 1).map(id => ({ name, model: full(id), say: q!.by.find(b => b.model === id)?.say ?? '', url }))) };
+  return { many: who.length, to, boxes: BOXES.flatMap(([maker, name, url]) => who.filter(id => id.startsWith(maker)).slice(0, 1).map(id => ({ name, model: full(id), say: q!.by.find(b => b.model === id)?.say ?? '', url, paste: !url('.').includes('q=') }))) };
 }
 
 // 제목 아래의 한 줄: 딱지를 누구 앞으로 끊었는가

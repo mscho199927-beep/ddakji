@@ -25,7 +25,7 @@ const bad = [], rows = [], css = readFileSync(join(ROOT, 'app', 'globals.css'), 
 const server = spawn(process.execPath, [join(ROOT, 'tools', 'serve-out.mjs'), String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
 process.on('exit', () => server.kill());
 await new Promise(ok => server.stdout.once('data', ok));
-const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), args: ['--host-resolver-rules=MAP chatgpt.com ~NOTFOUND, MAP claude.ai ~NOTFOUND, MAP gemini.google.com ~NOTFOUND', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--font-render-hinting=none'] });
+const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), args: ['--no-proxy-server', '--host-resolver-rules=MAP chatgpt.com ~NOTFOUND, MAP claude.ai ~NOTFOUND, MAP gemini.google.com ~NOTFOUND', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--font-render-hinting=none'] });
 
 for (const w of WIDTHS) for (const [title, path] of PAGES) {
   const phone = w < 700, ctx = await browser.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2, isMobile: phone, hasTouch: phone, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage(), errs = [];
@@ -136,18 +136,24 @@ const TUG = { short: 40, far: 120 };
 }
 
 // AI에게 사과받기: 고른 AI의 대화창이 고지서 글을 담은 주소로 새 창에 열리고, 같은 글이 복사되고, 취소해 주면 받는 이에서 빠지는가. 바깥 사이트는 열지 않고 주소만 본다
-{
-  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), p = await c.newPage(), went = [], tap = q => p.locator(q).first().click(), toNow = async () => (await p.locator('.tk-front .tk-to b').innerText()).trim();
+//   그날의 가게를 추천한 AI가 누구든 되는지 보려고, ChatGPT가 받을 가게와 Gemini만 받을 가게를 자료에서 하나씩 골라 첫 화면에 연다
+const inbox = s => { const ids = [...s.qs].sort((a, b) => b.by.length - a.by.length)[0]?.by.filter(b => !b.ban).map(b => b.model) ?? []; return [['openai/', 'ChatGPT'], ['google/', 'Gemini'], ['anthropic/', 'Claude']].filter(([maker]) => ids.some(id => id.startsWith(maker))).map(x => x[1]).join(); };
+const billed = Object.values(site.stores).filter(s => s.page && s.place && s.door.amount === 8), withGpt = billed.find(s => inbox(s).startsWith('ChatGPT')), withGemini = billed.find(s => inbox(s) === 'Gemini');
+const asking = async (store, act) => {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), p = await c.newPage(), went = [], tap = q => p.locator(q).first().click(), toNow = async () => (await p.locator('.tk-front .tk-to b').innerText()).trim(), open = async () => { await p.goto(SITE + `/?demo=nomap&e=${encodeURIComponent(store.slug)}`, { waitUntil: 'load' }); await p.waitForFunction(n => document.querySelector('.tdy-h')?.textContent.includes(n), store.name, { timeout: 15000 }); await p.waitForTimeout(500); };
   await c.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://localhost:${PORT}` }); await c.route(/^https:\/\/(chatgpt\.com|claude\.ai|gemini\.google\.com)\//, r => { went.push(r.request().url()); return r.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }); });
-  await p.goto(SITE + '/?demo=nomap', { waitUntil: 'load' }); await p.waitForTimeout(900); const to = await toNow();
-  await tap('.tdy-do .soft'); await p.waitForTimeout(300); const box = (await p.locator('.low-cal a').first().innerText()).trim(); await tap('.low-cal a'); await p.waitForTimeout(1200); await p.bringToFront();
-  const held = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, ''), q = went[0] ? new URL(went[0]).searchParams.get('q') : null, ask = (await p.locator('.low-head h2').innerText()).trim();
-  check('[AI에게 사과받기]에서 고르면 추천한 AI의 대화창이 고지서 글을 담아 새 창에 열리고, 같은 글이 복사되기', /^GPT-6/.test(to) && box === 'ChatGPT에 보내기' && q === held && ['받는 이: ChatGPT', one.name, '만 원', '사과문', '진짜 고지서는 아니에요'].every(x => held.includes(x)) && (await p.locator('.low-tip').innerText()).includes('복사해 뒀어요'));
-  await tap('.low-cal .btn'); await p.waitForTimeout(700); const left = await toNow(); await p.goto(SITE + '/?demo=nomap', { waitUntil: 'load' }); await p.waitForTimeout(900); const kept = await toNow();
+  await open(); const to = await toNow(); await tap('.tdy-do .soft'); await p.waitForTimeout(300); const tip = await p.locator('.low-tip').innerText(), box = (await p.locator('.low-cal a').first().innerText()).trim(); await tap('.low-cal a'); await p.waitForTimeout(1200); await p.bringToFront();
+  const held = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, ''), ask = (await p.locator('.low-head h2').innerText()).trim();
+  await act({ p, to, tip, box, held, ask, went, tap, toNow, open, said: ['만 원', '사과문', '진짜 고지서는 아니에요', store.name].every(x => held.includes(x)) }); await c.close();
+};
+await asking(withGpt, async ({ p, to, box, held, ask, went, tap, toNow, open, said }) => {
+  const q = went[0] ? new URL(went[0]).searchParams.get('q') : null;
+  check('[AI에게 사과받기]에서 고르면 추천한 AI의 대화창이 고지서 글을 담아 새 창에 열리고, 같은 글이 복사되기', /^GPT-/.test(to) && box === 'ChatGPT에 보내기' && q === held && said && held.includes('받는 이: ChatGPT') && (await p.locator('.low-tip').innerText()).includes('복사해 뒀어요'));
+  await tap('.low-cal .btn'); await p.waitForTimeout(700); const left = await toNow(); await open(); const kept = await toNow();
   await p.goto(SITE + '/saved/', { waitUntil: 'load' }); await p.waitForTimeout(500); const list = await p.locator('main').innerText();
   check('돌아오면 사과했는지 묻고, 취소해 주면 그 AI가 받는 이에서 빠지고, 다시 열어도 그대로이고, [내 딱지]에 남기', ask === 'ChatGPT가 사과했나요?' && !left.includes('GPT') && left === kept && list.includes('AI에게 끊은 딱지') && list.includes('사과해서 취소'));
-  await c.close();
-}
+});
+if (withGemini) await asking(withGemini, async ({ p, tip, box, held, ask, went, said }) => check('입력칸을 채워 열 수 없는 Gemini는 고지서 글을 복사하고 열며, 붙여 넣으라고 알리기', box === 'Gemini에 보내기' && tip.includes('복사돼요') && went[0] === 'https://gemini.google.com/app' && said && held.includes('받는 이: Gemini') && ask === 'Gemini가 사과했나요?' && (await p.locator('.low-tip').innerText()).includes('붙여 넣으세요')));
 
 // 지도 위의 말풍선: 타일 없이 길만 그린 시험용 지도에서 차를 여기저기 옮긴다. 그래픽을 못 그리는 컴퓨터에서는 지도가 안 떠서 못 봤다고만 적는다
 const over = [], kinds = new Set(); let moved = 0;

@@ -156,7 +156,7 @@
 .fold, .folds > .fold-head { border-bottom: 1px solid var(--line); }
 .fold-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; padding: 12px 0; cursor: pointer; list-style: none; }
 .fold-head::-webkit-details-marker { display: none; }
-.fold-head span { min-width: 0; display: flex; flex-direction: column; }
+.fold-head > span { min-width: 0; display: flex; flex-direction: column; }
 .fold-head b { font-size: 16px; }
 .fold-head small { font-size: 14px; color: var(--dim); }
 .fold-head > svg { flex: none; color: var(--edge); transition: transform 0.18s; }
