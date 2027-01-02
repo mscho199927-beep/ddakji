@@ -2,7 +2,7 @@
 
 **"거기 앞에 대지 마" 대신, 내일 붙을 과태료 딱지를 오늘 밤 미리 뜯어 친구에게 보냅니다.** 맛집을 고른 2030 직장인이 약속 전날 밤에 엽니다. AI가 추천한 맛집마다 딱지가 한 장씩 있고, 값은 고른 가게와 시간, 세울 자리를 공공데이터의 버스정류소·횡단보도·소방시설·황색선에 대어 계산합니다.
 
-**처음 보는 것**: 단속원이 딱지를 떼어 주듯, 노란 딱지를 손가락으로 쭉 당기면 절취선이 뜯어지고 친구에게 보내는 창이 열립니다. 주차 앱은 댈 곳을 찾아 주고, 이 딱지는 친구가 거기 대지 않게 합니다. 받은 친구가 넘기면 초록으로 바뀌며 "7만 6,160원 덜 내요"가 나옵니다(영등포 예가원). 과태료는 늘 어기고 나서야 알지만 여기서는 어기기 전날 밤에 옵니다.
+**처음 보는 것**: 단속원이 딱지를 떼어 주듯, 노란 딱지를 손가락으로 쭉 당기면 절취선이 뜯어지고 친구에게 보내는 창이 열립니다. 주차 앱은 댈 곳을 찾아 주고, 이 딱지는 친구가 거기 대지 않게 합니다. 받은 친구가 넘기면 초록으로 바뀌며 "7만 6,160원 덜 내요"가 나옵니다(영등포 예가원).
 
 **내놓는 것은 순위도 장소도 아닌 과태료 한 장입니다.** 순위표, AI 답 점검표, 챗봇이 아닙니다.
 
@@ -14,7 +14,7 @@
 
 ## 당겨 뜯어 보내기
 
-손가락을 따라 절취선이 위에서부터 벌어집니다. 40px이면 도로 붙고, 120px이면 뜯기고 친구에게 보내는 창이 뜹니다. [`components/BigTicket.tsx`](components/BigTicket.tsx):
+40px이면 도로 붙고, 120px이면 뜯기고 친구에게 보내는 창이 뜹니다. [`components/BigTicket.tsx`](components/BigTicket.tsx):
 
 ```tsx
 if (e.type === 'pointerup' && g.at === 1) { off(1); onTear?.(); } // 다 당기고 놓으면 뜯겨 친구에게 간다
@@ -34,7 +34,7 @@ else pull(0); // 덜 당기고 놓으면 도로 붙는다
 
 ## 화면
 
-진짜 과태료 딱지를 휴대폰에 옮겼습니다. 흰 화면과 옅은 회색 지도 위에서 넓게 색이 찬 것은 노란 종이 한 장뿐이라, 전날 밤 한 손에 쥐어도 8만 원부터 읽힙니다. 할 일은 검은 단추 하나입니다.
+진짜 과태료 딱지를 휴대폰에 옮겼습니다. 흰 화면과 옅은 회색 지도 위에서 넓게 색이 찬 것은 노란 종이 한 장뿐이라, 전날 밤 한 손에 쥐어도 8만 원부터 읽힙니다.
 
 배포할 때마다 일곱 화면을 열어 재고, 어긋나면 멈춥니다([폭마다](docs/phone.md), [아이폰과 안드로이드](docs/phones.md)).
 
@@ -49,24 +49,32 @@ else pull(0); // 덜 당기고 놓으면 도로 붙는다
 | 320~1280px에서 넘치지 않고, 글자 대비 4.5:1 이상 | 넘침 0, 가장 낮은 글자 5:1 |
 | 열자마자 답부터 | 뜨는 창과 묻는 허락 0 |
 | 구글 Lighthouse의 휴대폰 검사 | 다섯 화면의 접근성, 권장 사항, 검색 모두 100점 |
-| 그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드 격자 없음(목록은 선으로 나눈 줄) | 요소 29,026개를 훑어 모두 0([검사](tools/phone-check.mjs)) |
 
 [`app/globals.css`](app/globals.css):
 
 ```css
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; } /* 글씨, 딱지, 넘긴 딱지, 금지 구역, 걷는 길, 차 */
 .tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; } /* 노란 종이. 왼쪽은 떼는 조각 */
-[data-cut] .tk-l::after { content: '절취선'; right: -8px; clip-path: inset(0 9px 0 0); } /* 글자의 반은 남는 조각에, 반은 떼는 조각에 */
 .tk-r { transform-origin: 0 100%; transform: rotate(calc(var(--pull, 0) * 9deg)); } /* 옆으로 당긴 만큼 점선이 위에서부터 벌어진다 */
 .tk-back { --paper: var(--turned); transform: rotateX(180deg); } /* 넘기면 초록 종이 */
 .btn { height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; } /* 보내기. 검은 단추는 화면에 하나 */
 @supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 주소창으로 화면이 낮아지면 지도만 줄여 검은 단추까지 보인다 */
-@media (max-width: 374px) { :root { --pad: 16px; --stub: 100px; } } /* 360px 휴대폰 */
+```
+
+흔한 모양을 세는 [`tools/phone-check.mjs`](tools/phone-check.mjs):
+
+```js
+'그러데이션': s => /gradient/.test(s.backgroundImage),
+'유리 효과': s => s.backdropFilter !== 'none',
+'한쪽 색 띠': s => strip(s), // 한쪽에만 두른 3px 이상의 색
+'이모지': (s, el) => emoji(el),
+'카드 격자': (s, el) => boxes(el) >= 3,
+// 마지막 결과: 화면의 요소 29,026개에서 모두 0
 ```
 
 ## 쓴 GenRank.com API와 실행
 
-[`tools/fetch-genrank.ts`](tools/fetch-genrank.ts)가 새벽마다 `GET /api/v2/runs`로 새 측정 주를 확인하고, 새 주면 `GET /api/v2/regions`와 `GET /api/v2/questions/results`로 질문 339개의 답을 받아 `data/genrank/{주}/`에 저장합니다. 첫 화면의 답인 “AI가 추천한 ○○”과 추천 횟수, AI가 한 말, 이번 주 딱지 값에 넣은 가게 1,908곳이 모두 이 응답이고, 응답이 없으면 딱지를 끊을 가게도 없습니다. 키는 환경변수 `GENRANK_API_KEY`에서만 읽습니다.
+[`tools/fetch-genrank.ts`](tools/fetch-genrank.ts)가 새벽마다 `GET /api/v2/runs`로 새 측정 주를 확인하고, 새 주면 `GET /api/v2/regions`와 `GET /api/v2/questions/results`로 질문 339개의 답을 받아 `data/genrank/{주}/`에 저장합니다. 첫 화면의 “AI가 추천한 ○○”, 추천 횟수, AI가 한 말이 모두 이 응답이고, 응답이 없으면 끊을 딱지도 없습니다. 키는 환경변수 `GENRANK_API_KEY`에서만 읽습니다.
 
 ```bash
 npm install && npm run data   # 공공 자료 묶음 받기
@@ -83,13 +91,13 @@ npm run weekly && npm start   # 저장된 답으로 열기(키 없이) http://lo
 
 ## 쪽마다 다른 제목, 설명, 공유 그림
 
-가게 4,000쪽, 질문 339쪽, 지역 75쪽이 저마다 주소를 가진 HTML이고, 제목, 설명, 공유 그림을 그 쪽의 자료로 짓습니다. noindex가 없고 [`app/robots.ts`](app/robots.ts)는 `allow: '/'`입니다. [`lib/heads.ts`](lib/heads.ts):
+가게 4,000쪽(`/e/…`), 질문 339쪽(`/q/…`), 지역 75쪽(`/r/…`)이 저마다 주소를 가진 HTML입니다. noindex가 없고 [`app/robots.ts`](app/robots.ts)는 `allow: '/'`입니다. 제목, 설명, 공유 그림은 [`lib/heads.ts`](lib/heads.ts):
 
 ```ts
-export const storeHead = (s: StorePage) => share(`${s.name} 앞에 차를 세우면: ${headOf(s)}`, storeText(s), `/e/${enc(s.slug)}/`, ogStore(s));
+가게: s => [`${s.name} 앞에 차를 세우면: ${headOf(s)}`, storeText(s), ogStore(s)],
+질문: q => [`“${q.text}”에 AI가 추천한 가게 ${q.stores.length}곳, 그 앞에 차를 대도 될까`, questionText(q), ogQuestion(q.slug)],
+지역: r => [`${fullRegion(r)}에서 AI가 추천한 가게 ${r.stores}곳, 그 앞에 차를 대도 될까`, regionText(r), ogRegion(r.slug)],
 ```
-
-나온 제목: [오구반점 앞에 차를 세우면: 과태료 8만 원 구역][a]
 
 ## 안 될 때
 

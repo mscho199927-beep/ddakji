@@ -36,7 +36,7 @@ const two = [...md.matchAll(/^\| ([^|]+) \| ([^|]+) \|$/gm)], cells = { get: (k:
 }, near = (a: string, b: string) => a.replace(/\d+/g, '#') === b.replace(/\d+/g, '#') && [...a.matchAll(/\d+/g)].every((x, i) => Math.abs(+x[0] - +[...b.matchAll(/\d+/g)][i]![0]) <= 1);      // 글자를 그리는 컴퓨터마다 자리가 1px까지 다르다
 for (const [k, want] of Object.entries(wants)) { const got = cells.get(k) ?? ''; same(got === want || (k.startsWith('순서') && near(got, want)), `화면의 표에서 ${k}: 잰 값은 "${want}"인데 README에는 "${got}"`); }
 const shapes = Object.entries(m.common), even = (s: string) => s.replace(/요소 [\d,]+개/, '요소 N개'), looked = /요소 [\d,]+개/.exec(m.say.join(' '))![0];      // 훑은 요소의 수는 그날 나오는 가게에 따라 조금씩 다르다
-same(shapes.every(([k, v]) => v === 0 && md.includes(k)) && even(cells.get('그러데이션, 이모지') ?? '').startsWith(even(`${looked}를 훑어 모두 0`)), `화면의 표에서 흔한 모양: 잰 값은 "${shapes.map(([k, v]) => `${k} ${v}`).join(', ')}"`);
+same(shapes.every(([k, v]) => v === 0 && md.includes(`'${k}': `)) && even(md).includes('// 마지막 결과: 화면의 요소 N개에서 모두 0'), `흔한 모양: 잰 값은 "${shapes.map(([k, v]) => `${k} ${v}`).join(', ')}", ${looked}를 훑었다`);
 same(md.includes(pull.replace(/뜸$/, '뜹니다.')), `당겨 뜯기: 잰 값은 "${pull}"이다`);
 const gapAt = /화면 옆 (\d+), 딱지 안 (\d+), 단추 사이 (\d+), 대목 사이 (\d+)px/.exec(md), css = read('app', 'globals.css');
 same(!!gapAt && [`--pad: ${gapAt[1]}px`, `min-width: 0; padding: ${gapAt[2]}px`, `1fr 104px; gap: ${gapAt[3]}px`, `.h-sec { font-size: 20px; font-weight: 800; line-height: 1.3; margin: ${gapAt[4]}px 0`].every(x => css.includes(x)), `여백 ${gapAt?.[0] ?? '적은 것 없음'}이 app/globals.css와 다르다`);
@@ -64,12 +64,11 @@ same(!!said && said.say!.includes(told![1]!) && said.why === told![3] && said.wo
 
 // 쪽마다의 제목. README에는 사이트 이름을 뺀 것을 적는다
 const meta = (h: string, k: string) => flat(new RegExp(`<meta (?:name|property)="${k}" content="([^"]*)"`).exec(h)?.[1] ?? '').replace(/&amp;/g, '&');
-const heads = [...(/^나온 제목: (.+)$/m.exec(md)?.[1] ?? '').matchAll(/\[(.+?)\]\[(\w+)\](?: · |$)/g)].map(x => [refs.get(x[2]!) ?? '', x[1]!]);
-for (const [path] of heads) { const h = page(path!); same(meta(h, 'description').length > 40, `${path}의 설명이 짧다: ${meta(h, 'description')}`); same(meta(h, 'og:image').includes(path!.split('/')[2]!), `${path}의 공유 그림이 다르다: ${meta(h, 'og:image')}`); }
-same(heads.length >= 1, `README에 옮긴 제목이 ${heads.length}쪽뿐이다`);
-const titles = heads.concat([...doc.matchAll(/^\| \[`(\/[^`]*)`\]\([^)]*\) \| (.+?) \| \[그림\]/gm)].map(m => [m[1]!, m[2]!.replace(/ · 딱지 값$/, '')]));
+const titles = [...doc.matchAll(/^\| \[`(\/[^`]*)`\]\([^)]*\) \| (.+?) \| \[그림\]/gm)].map(m => [m[1]!, m[2]!.replace(/ · 딱지 값$/, '')]), own = titles.filter(([p]) => /^\/[eqr]\//.test(p!));
+for (const [path] of own) { const h = page(path!); same(meta(h, 'description').length > 40, `${path}의 설명이 짧다: ${meta(h, 'description')}`); same(meta(h, 'og:image').includes(path!.split('/')[2]!), `${path}의 공유 그림이 다르다: ${meta(h, 'og:image')}`); }
+same(['e', 'q', 'r'].every(k => own.some(([p]) => p!.startsWith(`/${k}/`))), `docs/details.md에 가게, 질문, 지역 쪽의 제목이 모두 있지 않다`);
 for (const [path, title] of titles) { const got = /<title>([^<]*)/.exec(page(path!))?.[1]?.replace(/&amp;/g, '&').replace(/ · 딱지 값$/, '') ?? '없음'; same(got === title, `제목이 다르다: ${path} 는 "${got}"`); }
-same(titles.length >= 6, `적은 제목이 ${titles.length}개뿐이다`); seen.push(`제목 ${titles.length}개`);
+same(titles.length >= 5, `적은 제목이 ${titles.length}개뿐이다`); seen.push(`제목 ${titles.length}개`);
 const bot = read('out', 'robots.txt'); same(/^Allow: \/$/m.test(bot) && read('app', 'robots.ts').includes("allow: '/'") && !/Disallow/i.test(bot) && !titles.some(([p]) => /noindex/.test(page(p!))), '검색을 막은 데가 있다');
 
 // 원본 링크가 든 HTML과 그 수

@@ -45,26 +45,30 @@ const measure = () => {
     const a = lum(rgb(s.color)), b = lum(bg ?? { r: 255, g: 255, b: 255 }), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     if (ratio < low) { low = ratio; lowAt = t.textContent.trim().slice(0, 20); }
   }
-  // 흔한 모양 세기: 그러데이션 배경, 그림 글자(이모지), 유리 효과, 한쪽에만 두른 색 띠, 카드나 숫자 상자가 셋 이상 늘어선 격자
-  const common = { '그러데이션': 0, '이모지': 0, '유리 효과': 0, '한쪽 색 띠': 0, '카드 격자': 0 }, gray = c => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 24; let looked = 0;
+  // 흔한 모양 세기: 그러데이션 배경, 그림 글자(이모지), 유리 효과, 한쪽에만 두른 색 띠, 카드나 숫자 상자가 셋 이상 늘어선 격자. 요소마다 그 자신과 ::before, ::after의 꾸밈을 본다
+  const gray = c => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 24;
+  const strip = s => { const side = ['Left', 'Right', 'Top', 'Bottom'].map(k => [parseFloat(s[`border${k}Width`]) || 0, rgb(s[`border${k}Color`])]); return side.some(([w, c], i) => w >= 3 && !gray(c) && side.every(([o], j) => i === j || o === 0)); };
+  const emoji = el => [...el.childNodes].some(t => t.nodeType === 3 && /\p{Extended_Pictographic}/u.test(t.textContent.replace(/[©®™]/g, '')));
+  const boxes = el => [...el.children].filter(c => { const r = c.getBoundingClientRect(), s = getComputedStyle(c), edge = parseFloat(s.borderTopWidth) > 0 && parseFloat(s.borderLeftWidth) > 0; return r.width >= 100 && r.height >= 60 && parseFloat(s.borderTopLeftRadius) >= 6 && (rgb(s.backgroundColor).a > 0.1 || edge || s.boxShadow !== 'none'); }).length;
+  const COMMON = {
+    '그러데이션': s => /gradient/.test(s.backgroundImage),
+    '유리 효과': s => s.backdropFilter !== 'none',
+    '한쪽 색 띠': s => strip(s), // 한쪽에만 두른 3px 이상의 색
+    '이모지': (s, el) => emoji(el),
+    '카드 격자': (s, el) => boxes(el) >= 3,
+  };
+  const common = Object.fromEntries(Object.keys(COMMON).map(k => [k, 0])); let looked = 0;
   for (const el of document.body.querySelectorAll('*')) {
     if (el.closest('script,style,.maplibregl-map')) continue;
     looked++;
-    for (const s of [getComputedStyle(el), getComputedStyle(el, '::before'), getComputedStyle(el, '::after')]) {
-      if (/gradient/.test(s.backgroundImage)) common['그러데이션']++;
-      if (s.backdropFilter && s.backdropFilter !== 'none') common['유리 효과']++;
-      const side = ['Left', 'Right', 'Top', 'Bottom'].map(k => [parseFloat(s[`border${k}Width`]) || 0, rgb(s[`border${k}Color`])]);
-      if (side.some(([w, c], i) => w >= 3 && !gray(c) && side.every(([o], j) => i === j || o === 0))) common['한쪽 색 띠']++;
-    }
+    const styles = [getComputedStyle(el), getComputedStyle(el, '::before'), getComputedStyle(el, '::after')];
+    for (const [k, has] of Object.entries(COMMON)) if (styles.some(s => has(s, el))) common[k]++;
     if (!el.closest('svg,[hidden]') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden') {                                                                      // 그려진 색: 글자, 바탕, 테두리
       const s = getComputedStyle(el), put = c => { if (c.a > 0) inks[hex(c)] ??= name(el); }; put(rgb(s.backgroundColor));
       for (const k of ['::before', '::after']) { const q = getComputedStyle(el, k); if (q.content !== 'none' && q.content !== 'normal') put(rgb(q.backgroundColor)); }      // 딱지의 종이는 ::before 에 그린다
       if ([...el.childNodes].some(t => t.nodeType === 3 && t.textContent.trim())) put(rgb(s.color));
       for (const k of ['Left', 'Right', 'Top', 'Bottom']) if (parseFloat(s[`border${k}Width`]) > 0 && s[`border${k}Style`] !== 'none') put(rgb(s[`border${k}Color`]));
     }
-    const boxed = [...el.children].filter(c => { const r = c.getBoundingClientRect(), s = getComputedStyle(c), edge = parseFloat(s.borderTopWidth) > 0 && parseFloat(s.borderLeftWidth) > 0; return r.width >= 100 && r.height >= 60 && parseFloat(s.borderTopLeftRadius) >= 6 && (rgb(s.backgroundColor).a > 0.1 || edge || s.boxShadow !== 'none'); });
-    if (boxed.length >= 3) common['카드 격자']++;
-    if ([...el.childNodes].some(t => t.nodeType === 3 && /\p{Extended_Pictographic}/u.test(t.textContent.replace(/[©®™]/g, '')))) common['이모지']++;
   }
   return { asks: [...(window.asked ?? []), ...[...document.querySelectorAll('dialog[open],[role="dialog"],[role="alertdialog"]')].map(name)], common, looked, over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight, taps: taps.length, small, short: Math.round(Math.min(...taps.map(el => area(el).height))), inputs, sizes, inks, low: +low.toFixed(1), lowAt };
 };

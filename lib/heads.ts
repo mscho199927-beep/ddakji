@@ -8,9 +8,17 @@ import type { QPage, RegionPage, StorePage } from './site';
 import { LEAF_NAME } from './types';
 
 const enc = encodeURIComponent;
-export const storeHead = (s: StorePage) => share(`${s.name} 앞에 차를 세우면: ${headOf(s)}`, storeText(s), `/e/${enc(s.slug)}/`, ogStore(s));
-export const questionHead = (q: QPage) => share(`“${q.text}”에 AI가 추천한 가게 ${q.stores.length}곳, 그 앞에 차를 대도 될까`, questionText(q), `/q/${enc(q.slug)}/`, ogQuestion(q.slug));
-export const regionHead = (r: RegionPage) => share(`${fullRegion(r)}에서 AI가 추천한 가게 ${r.stores}곳, 그 앞에 차를 대도 될까`, regionText(r), `/r/${r.slug}/`, ogRegion(r.slug));
+type Head = [title: string, text: string, image: string];
+// 쪽의 종류마다 제목, 설명, 공유 그림. 제목은 그 쪽에서 바로 아는 것부터 적는다
+const HEADS: { 가게: (s: StorePage) => Head; 질문: (q: QPage) => Head; 지역: (r: RegionPage) => Head } = {
+  가게: s => [`${s.name} 앞에 차를 세우면: ${headOf(s)}`, storeText(s), ogStore(s)],
+  질문: q => [`“${q.text}”에 AI가 추천한 가게 ${q.stores.length}곳, 그 앞에 차를 대도 될까`, questionText(q), ogQuestion(q.slug)],
+  지역: r => [`${fullRegion(r)}에서 AI가 추천한 가게 ${r.stores}곳, 그 앞에 차를 대도 될까`, regionText(r), ogRegion(r.slug)],
+};
+const at = (path: string, [title, text, image]: Head) => share(title, text, path, image);
+export const storeHead = (s: StorePage) => at(`/e/${enc(s.slug)}/`, HEADS.가게(s));
+export const questionHead = (q: QPage) => at(`/q/${enc(q.slug)}/`, HEADS.질문(q));
+export const regionHead = (r: RegionPage) => at(`/r/${r.slug}/`, HEADS.지역(r));
 
 // 제목 뒤에 붙는 말과 설명에 들어가는 판정. 1분 단속 구역이 없을 때만 가게 옆 길가의 황색선을 말한다
 const curbOf = (s: StorePage) => (s.door.amount === 0 ? s.door.curb : undefined);
