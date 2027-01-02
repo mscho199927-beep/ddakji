@@ -44,11 +44,12 @@ function names(to: string) {
   return m ? <>{m[1]}<i className="wide">{m[2]}</i> 외 <i className="wide">{m[3]}</i><i className="slim" data-n={+m[3]! + 1} aria-hidden="true" />곳</> : to;
 }
 
-// 딱지 아래의 한 줄. 처음에는 이 딱지를 본 사람이 할 일만 적는다(뜯는 법은 딱지가 스스로 말한다: 점선의 '절취선', 오른쪽 아래의 '당겨서 뜯기', 처음 한 번 슬쩍 벌어지는 모습). 한 번 넘겨 본 뒤에는, 휴대폰이 움직임을 읽으면 쳐서도 넘어간다고 적는다.
+// 딱지 아래의 한 줄. 처음에는 댈 곳이 얼마나 가까운지만 적는다(near). 무엇을 누르고 어떻게 뜯는지는 딱지와 단추가 스스로 말한다(점선의 '절취선', 오른쪽 아래의 '당겨서 뜯기', 처음 한 번 슬쩍 벌어지는 모습). 한 번 넘겨 본 뒤에는, 휴대폰이 움직임을 읽으면 쳐서도 넘어간다고 적는다.
 //   아이폰은 허락이 있어야 움직임을 읽으므로, 이 말을 눌렀을 때만 묻는다(딱지를 넘길 때 물으면 묻는 창이 뒷면을 가린다)
-export function HitHint({ slap, rest, first }: { slap: Slap | null; rest: string; first?: boolean }) {
+export const nearSay = (alt: Alt, none: string) => (!alt ? none : alt.open === false ? `걸어서 ${walkMin(alt.lot.d)}분 거리 주차장은 그 시간에 닫아요.` : `걸어서 ${walkMin(alt.lot.d)}분 거리에 댈 곳이 있어요.`);
+export function HitHint({ slap, rest, near }: { slap: Slap | null; rest: string; near?: string }) {
   const say = '휴대폰을 탁 내려쳐도 돼요';
-  if (first && !slap?.turned) return <>넘기면 댈 곳과 길찾기, 뜯으면 친구에게 보내기.</>;
+  if (near && !slap?.turned) return <>{near}</>;
   return <>넘기면 댈 곳이 나와요.{slap && ' '}{slap?.state === 'on' ? say : slap?.state === 'ask' ? <button className="tk-ask" onClick={slap.ask}>{say}</button> : slap && rest}</>;
 }
 

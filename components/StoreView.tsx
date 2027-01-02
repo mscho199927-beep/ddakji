@@ -28,7 +28,7 @@ import { KIND_ORDER, useAround } from '@/lib/useAround';
 import { condAt, dayWord, firstWhen, formatWhen, hoursText, lotFor, remind, whenText } from '@/lib/when';
 import AiSheet from './AiSheet';
 import { Back } from './Back';
-import BigTicket, { HitHint, feeText, type Slap } from './BigTicket';
+import BigTicket, { HitHint, feeText, nearSay, type Slap } from './BigTicket';
 import type { CarInfo, MapApi } from './DoorMap';
 import SendSheet from './SendSheet';
 import WhenSheet from './WhenSheet';
@@ -184,7 +184,7 @@ export default function StoreView({ data }: { data: StoreData }) {
           <div ref={tk}><BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} to={due?.to} press={push} memo={sent ? `${whenText(at, today)} 약속` : undefined} onSlap={setSlap} onTear={sent ? undefined : () => share(true)} tear={tear} /></div>
         </div>
         {mapFail && <Say text={SAY.mapFail} more={SAY.mapFailMore} again={() => { setMapFail(false); setMapOn(false); setMapKey(k => k + 1); }} />}
-        <p className="tdy-next" role="status">{said || carSay || (sent && back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : <HitHint slap={slap} first={!sent} rest={sent ? '내 딱지도 돼요' : mapFail ? '' : '지도를 누르면 차가 그리로 가요'} />)}</p>
+        <p className="tdy-next" role="status">{said || carSay || (sent && back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : <HitHint slap={slap} near={sent ? '' : nearSay(alt, loading ? '' : cover && !cover.lot ? SAY.noLotData : SAY.noLot)} rest={sent ? '내 딱지도 돼요' : mapFail ? '' : '지도를 누르면 차가 그리로 가요'} />)}</p>
         <Legend curbs={curbsNear(center, mapLines)} lot={mapLots.some(l => meters(center, l.p) < NEARBY)} back={back && !!alt && mapOn && !mapFail} school={zones.some(z => z.k === 'school')} />
         {!sent && answered && <Reply r={answered} here />}
       </>)}

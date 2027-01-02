@@ -25,7 +25,7 @@ import { askLines, lotLines, remindText } from '@/lib/verdict';
 import { useAround } from '@/lib/useAround';
 import { condAt, dayText, dayWord, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
 import AiSheet from './AiSheet';
-import BigTicket, { HitHint, type Slap } from './BigTicket';
+import BigTicket, { HitHint, nearSay, type Slap } from './BigTicket';
 import FirstMap, { type Drawn } from './FirstMap';
 import type { MapApi } from './DoorMap';
 import MiniMap from './MiniMap';
@@ -141,7 +141,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene, repl
       <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} to={due?.to} onSlap={setSlap} onTear={() => send(true)} tear={tear} /></div>
       </div>
       {fail && <Say text={SAY.mapFail} more={SAY.mapFailMore} again={again} />}{/* 요청이 실패하면 [다시 불러오기] */}
-      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : carSay || <HitHint slap={slap} first rest="지도를 누르면 차가 그리로 가요" />}</p>
+      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : carSay || <HitHint slap={slap} near={nearSay(alt, a.loading ? '' : a.cover && !a.cover.lot ? SAY.noLotData : SAY.noLot)} rest="지도를 누르면 차가 그리로 가요" />}</p>
       <Legend curbs={drawn && !a.mapLines.length ? drawn.curbs : curbsNear(center, a.mapLines)} back={back && !!alt && live} />
       {gone && <Say text={SAY.gone} />}{/* 찾는 가게가 자료에 없으면 */}
       {old && data.ai && <Say text={SAY.stale(data.ai.week)} />}{/* GenRank.com API가 응답하지 않으면 지난 답 */}

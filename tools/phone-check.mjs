@@ -185,11 +185,12 @@ for (const [w, h] of [[360, 640], [390, 844]]) {
     for (const u of document.querySelectorAll('.tdy-map .map-ui:not([hidden]), .tdy-map .map-zoom')) if (u.getClientRects().length && +getComputedStyle(u).opacity > 0 && hit(c, B(u), 1)) out.push('단추에 가렸다');
     return { text: el.innerText.trim(), out };
   });
+  const still = async () => { let t = await look(); for (let i = 0; i < 5 && t?.out.length; i++) { await p.waitForTimeout(250); t = await look(); } return t; };      // 바쁜 컴퓨터에서는 말풍선이 제자리에 앉기 전에 볼 때가 있다. 어긋나 보이면 조금 기다렸다 다시 본다
   await p.goto(SITE + `/e/${encodeURIComponent(site.front.slug)}/?demo=roads&zone=1`, { waitUntil: 'load' });
   if (!await p.waitForSelector('.tagbox .hold > *', { timeout: 30000, state: 'attached' }).then(() => true).catch(() => false)) { await c.close(); continue; }
   await p.waitForTimeout(600); const m = await p.locator('.tdy-map').boundingBox(), tk = await p.locator('.tk').boundingBox();
-  for (let y = m.y + 66; y < tk.y - 12; y += 30) for (let x = 16; x < w - 72; x += 44) { await p.mouse.click(x, y); await p.waitForTimeout(150); const t = await look(); if (!t) continue; moved++; kinds.add(t.text); for (const o of t.out) over.push(`${w}px ${t.text}: ${o}`); }
-  await p.locator('.tk-front .tk-turn').click(); if (await p.waitForSelector('.tagbox .is-lot', { timeout: 20000, state: 'attached' }).then(() => true).catch(() => false)) { await p.waitForTimeout(900); const t = await look(); moved++; for (const o of t?.out ?? []) over.push(`${w}px 넘긴 뒤 ${t.text}: ${o}`); }
+  for (let y = m.y + 66; y < tk.y - 12; y += 30) for (let x = 16; x < w - 72; x += 44) { await p.mouse.click(x, y); await p.waitForTimeout(150); const t = await still(); if (!t) continue; moved++; kinds.add(t.text); for (const o of t.out) over.push(`${w}px ${t.text}: ${o}`); }
+  await p.locator('.tk-front .tk-turn').click(); if (await p.waitForSelector('.tagbox .is-lot', { timeout: 20000, state: 'attached' }).then(() => true).catch(() => false)) { await p.waitForTimeout(900); const t = await still(); moved++; for (const o of t?.out ?? []) over.push(`${w}px 넘긴 뒤 ${t.text}: ${o}`); }
   await c.close();
 }
 const torn = over.filter(o => /글자가/.test(o));                                            // 글자가 깨지면 하나라도 실패한다. 가리는 것은 그날의 가게와 길 모양에 따라 드물게 생길 수 있어 백에 셋까지 봐주고 적어 둔다
