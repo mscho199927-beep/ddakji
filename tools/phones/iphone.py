@@ -103,8 +103,14 @@ try:
     x, y = run('const b = document.querySelector(".tk-front .tk-r").getBoundingClientRect(); return [Math.round(b.left + 60), Math.round(b.top + 60)]')
     run('window.__s = []; const o = navigator.share.bind(navigator); navigator.share = d => { const p = o(d); window.__s.push([navigator.userActivation?.isActive ?? null, d.url]); p.then(() => window.__s.push("보냄"), e => window.__s.push(String(e))); return p; }')
     move = lambda px, ms: {'type': 'pointerMove', 'duration': ms, 'x': x + px, 'y': y + px // 20}
-    pull = threading.Thread(target=lambda: wd('POST', sid + '/actions', {'actions': [{'type': 'pointer', 'id': 'finger', 'parameters': {'pointerType': 'touch'}, 'actions': [move(0, 0), {'type': 'pointerDown', 'button': 0}] + [move(i * 10, 60) for i in range(1, 13)] + [{'type': 'pause', 'duration': 9000}, {'type': 'pointerUp', 'button': 0}]}]}))
-    pull.start(); time.sleep(6); shot('tear'); pull.join(); time.sleep(4); shot('tear-sheet')
+    pull = threading.Thread(target=lambda: wd('POST', sid + '/actions', {'actions': [{'type': 'pointer', 'id': 'finger', 'parameters': {'pointerType': 'touch'}, 'actions': [move(0, 0), {'type': 'pointerDown', 'button': 0}] + [move(i * 10, 60) for i in range(1, 13)] + [{'type': 'pause', 'duration': 9000}, {'type': 'pointerUp', 'button': 0}]}]}) and None or wd('DELETE', sid + '/actions'))
+    pull.start(); time.sleep(6); shot('tear'); pull.join()
+    for _ in range(20):                                    # 시뮬레이터에서는 손가락이 떨어진 것이 몇 초 뒤에 들어온다
+        time.sleep(2)
+        try:
+            if run('return window.__s.length'): break
+        except RuntimeError: break
+    time.sleep(4); shot('tear-sheet')
     try: saw['tear'] = run('return { shared: window.__s, said: document.querySelector(".tdy-next").textContent, pull: document.querySelector(".tk-front .tk-r").style.getPropertyValue("--pull") }')
     except RuntimeError as e: saw['tear'] = str(e)[:300]
     say('  당겨 뜯기:', json.dumps(saw['tear'], ensure_ascii=False))

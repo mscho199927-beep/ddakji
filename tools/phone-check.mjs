@@ -1,6 +1,7 @@
 // 여섯 폭(320, 360, 390, 430, 768, 1280px)에서 일곱 화면을 실제로 열어 재고, 하나라도 어긋나면 실패한다.
 //   가로 넘침 0px · 단추와 누르는 줄 44px 이상 · 입력 글자 16px 이상 · 그려진 글자가 정해 둔 여섯 크기뿐 · 글자와 바탕의 대비 4.5:1 이상 · 화면 오류 0개
 //   그려진 색이 app/globals.css 맨 위에 이름 붙인 색뿐인지, 흔한 모양(그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드 격자)이 하나도 없는지도 화면의 요소를 모두 훑어 센다.
+//   열자마자 답부터 보이는지도 본다: 화면을 덮는 창이나 위치·알림을 묻는 일이 하나라도 있으면 실패한다.
 //   첫 화면에서는 위에서 몇 px에 무엇이 오는지도 재고, 딱지 넘기기, 내 딱지로 모으기, 시간 바꾸기, 지도 실패 안내가 되는지 눌러 본다.
 //   손가락으로 딱지를 옆으로 당겨, 조금 당기면 도로 붙고 다 당기면 뜯겨 보내기 창이 뜨는지 본다.
 //   휴대폰의 움직임 센서 값을 흉내 내어 넣고, 내려칠 때만 딱지가 넘어가는지도 본다. 실제 휴대폰을 친 것은 아니다.
@@ -65,11 +66,16 @@ const measure = () => {
     if (boxed.length >= 3) common['카드 격자']++;
     if ([...el.childNodes].some(t => t.nodeType === 3 && /\p{Extended_Pictographic}/u.test(t.textContent.replace(/[©®™]/g, '')))) common['이모지']++;
   }
-  return { common, looked, over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight, taps: taps.length, small, short: Math.round(Math.min(...taps.map(el => area(el).height))), inputs, sizes, inks, low: +low.toFixed(1), lowAt };
+  return { asks: [...(window.asked ?? []), ...[...document.querySelectorAll('dialog[open],[role="dialog"],[role="alertdialog"]')].map(name)], common, looked, over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight, taps: taps.length, small, short: Math.round(Math.min(...taps.map(el => area(el).height))), inputs, sizes, inks, low: +low.toFixed(1), lowAt };
 };
 
 for (const w of WIDTHS) for (const [title, path] of PAGES) {
   const phone = w < 700, ctx = await browser.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2, isMobile: phone, hasTouch: phone, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage(), errs = [];
+  await page.addInitScript(() => {                                                          // 열자마자 묻는 일을 센다
+    window.asked = []; for (const k of ['alert', 'confirm', 'prompt']) window[k] = () => { window.asked.push(k); return null; };
+    for (const k of ['getCurrentPosition', 'watchPosition']) Geolocation.prototype[k] = () => { window.asked.push('위치'); return 0; };
+    if (window.Notification) Notification.requestPermission = async () => { window.asked.push('알림'); return 'denied'; };
+  });
   page.on('pageerror', e => errs.push(String(e).slice(0, 160)));
   await page.goto(SITE + path, { waitUntil: 'load' }); await page.waitForTimeout(1500);
   await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));                // 접어 둔 글까지 펴서 잰다
@@ -81,6 +87,7 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
   for (const [px, what] of Object.entries(m.sizes)) if (![42, w < 360 ? 24 : w < 430 ? 27 : 30, 20, 16, 14, 12].includes(+px)) bad.push(`${at}: 정하지 않은 글자 크기 ${px}px (${what})`);
   if (m.low < 4.5) bad.push(`${at}: 대비 ${m.low}:1 (${m.lowAt})`);
   for (const [k, c] of Object.entries(m.common)) if (c) bad.push(`${at}: ${k} ${c}곳`);
+  if (m.asks.length) bad.push(`${at}: 열자마자 묻는 것 ${m.asks.join(', ')}`);
   for (const [ink, what] of Object.entries(m.inks)) if (!INKS.has(ink)) bad.push(`${at}: 이름 없는 색 ${ink} (${what})`);
   if (errs.length) bad.push(`${at}: 화면 오류 ${errs[0]}`);
   rows.push({ w, title, ...m, errs: errs.length });
@@ -90,7 +97,7 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
 // 첫 화면 390x844: 위에서부터 무엇이 몇 px에 오는가
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage();
 await page.goto(SITE + '/', { waitUntil: 'load' }); await page.addStyleTag({ content: '.net-fail { display: none !important; }' }); await page.waitForTimeout(1200);      // 지도를 못 받는 컴퓨터에서 재도 그 알림에 자리가 밀리지 않게 한다
-const layout = await page.evaluate(() => { const hex = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? []; return m[3] === 0 ? '' : '#' + m.slice(0, 3).map(x => Math.round(x).toString(16).padStart(2, '0')).join(''); }, face = el => el.querySelector('.tk-front') ?? (el.matches('.tk-turn') ? el.firstElementChild : el); return [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크', '.tdy-sub + .tdy-src a'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['지도의 색 풀이', '.tdy .legend'], ['넘기면 댈 곳이 나온다는 말', '.tdy-next'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['다시 여는 까닭', '.tdy-again'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
+const layout = await page.evaluate(() => { const hex = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? []; return m[3] === 0 ? '' : '#' + m.slice(0, 3).map(x => Math.round(x).toString(16).padStart(2, '0')).join(''); }, face = el => el.querySelector('.tk-front') ?? (el.matches('.tk-turn') ? el.firstElementChild : el); return [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크', '.tdy-sub + .tdy-src a'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['지도의 색 풀이', '.tdy .legend'], ['넘기면 무엇이 나오는지', '.tdy-next'], ['[딱지 보내기]', '.tdy-do .btn'], ['[약속에 담기]', '.tdy-do .act'], ['다시 여는 까닭', '.tdy-again'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
   .map(([name, q]) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), s = getComputedStyle(face(el)); return { name, top: Math.round(r.top + scrollY), left: Math.round(r.left), h: Math.round(r.height), w: Math.round(r.width), font: `${parseFloat(s.fontSize)}px ${s.fontWeight}`, color: hex(s.color), back: hex(s.backgroundColor) || (name === '딱지 한 장' ? s.getPropertyValue('--paper').trim() : '') }; }); });
 const foot = layout.find(o => o.name === '[딱지 보내기]');
 if (foot.top + foot.h > 844) bad.push(`첫 화면 390px: 할 일 단추가 첫 화면 밖에 있다 (${foot.top + foot.h}px)`);
@@ -232,7 +239,7 @@ const md = ['# 휴대폰 화면을 잰 기록', '', '`npm run check:phone`이 �
   '## 누르고 쳐 본 것', '', '내려치기는 움직임 센서 값을 흉내 내어 넣은 것이고, 실제 휴대폰을 친 것은 아닙니다.', '', ...tried.map(([what, ok]) => `- ${ok ? '됨' : '안 됨'}: ${what}`), ''].join('\n');
 const sum = f => rows.reduce((n, r) => n + f(r), 0);
 const inks = new Set(rows.flatMap(r => Object.keys(r.inks))), told = {                     // README의 표에 옮기는 잰 값
-  widths: WIDTHS, screens: PAGES.length, fits, over: rows.filter(r => r.over > 0).length, short: Math.min(...rows.map(r => r.short)), low: Math.min(...rows.map(r => r.low)), inks: [...inks], odd: [...inks].filter(c => !INKS.has(c)).length,
+  widths: WIDTHS, screens: PAGES.length, fits, over: rows.filter(r => r.over > 0).length, short: Math.min(...rows.map(r => r.short)), low: Math.min(...rows.map(r => r.low)), asks: sum(r => r.asks.length), inks: [...inks], odd: [...inks].filter(c => !INKS.has(c)).length,
   motion, sizes: [...new Set(rows.filter(r => r.w === 390).flatMap(r => Object.keys(r.sizes).map(Number)))].sort((a, b) => b - a), common: Object.fromEntries(Object.keys(rows[0].common).map(k => [k, sum(r => r.common[k])])),
 };
 told.say = [                                                                                // 마지막에 찍는 줄. README에 그대로 옮긴다

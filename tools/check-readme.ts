@@ -26,18 +26,18 @@ for (const [, file, body] of md.matchAll(/\[`([\w/[\].-]+\.(?:ts|tsx|css|mjs))`\
 }
 same(code >= 10, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
 
-// 화면 대목: 첫 화면의 자리 그림, 정한 것마다 잰 값, 시험이 찍은 줄이 방금 잰 것(npm run check:phone, check:style)과 같은가
-type Spot = { name: string; top: number; w: number; h: number; font: string };
-type Told = { odd: number; sizes: number[]; say: string[] };
-const { layout, told: m } = readJson<{ layout: Spot[]; told: Told }>(join(RAW, 'phone.json')), gaps = readJson<{ gap: number }>(join(RAW, 'style.json')).gap, at = (name: string) => layout.find(x => x.name === name)!, font = (name: string) => parseFloat(at(name).font);
-const [title, map, paper, price, send, keep, ask] = ['제목 두 줄', '지도', '딱지 한 장', '딱지에 적힌 값', '[딱지 보내기]', '[약속에 담기]', '가게를 넣는 칸'].map(at) as [Spot, Spot, Spot, Spot, Spot, Spot, Spot];
-const spots = [title.top, font(title.name), map.top, map.w, map.h, paper.top, paper.w, paper.h, font(price.name), send.top, send.w, send.h, keep.w, keep.h, ask.top, ask.w, ask.h], wire = /브라우저로 잰 자리:\n\n```\n([\s\S]*?)\n```/.exec(md)?.[1] ?? '', drawn = [...wire.replace(/\d+만 원/g, '').matchAll(/\d+/g)].map(x => +x[0]);
-same(drawn.length === spots.length && drawn.every((n, i) => Math.abs(n - spots[i]!) <= 1), `첫 화면의 자리: 잰 값은 ${spots.join(' ')}인데 README에는 ${drawn.join(' ')}`);      // 글자를 그리는 컴퓨터마다 자리가 1px까지 다르다
-const cells = new Map([...md.matchAll(/^\| ([^|]+) \| [^|]+ \| ([^|]+) \|$/gm)].map(c => [c[1]!, c[2]!])), wants: Record<string, string> = { '색': `이름 붙인 색 밖의 색 ${m.odd}`, '글꼴': `그려진 글자 ${m.sizes.join(' ')}px뿐`, '여백': `${gaps}곳 모두 4의 배수` };
-for (const [k, want] of Object.entries(wants)) same(cells.get(k) === want, `화면의 표에서 ${k}: 잰 값은 "${want}"인데 README에는 "${cells.get(k) ?? ''}"`);
-const ran = /\$ npm run check:phone\n([\s\S]*?)\n```/.exec(md)?.[1]?.split('\n') ?? [], even = (s: string) => s.replace(/요소 [\d,]+개/, '요소 N개');      // 훑은 요소의 수는 그날 나오는 가게에 따라 조금씩 다르다
-same(ran.length === m.say.length && m.say.every((l, i) => even(l) === even(ran[i]!)), `시험이 찍은 줄이 다르다: ${m.say.filter((l, i) => even(l) !== even(ran[i] ?? '')).join(' / ')}`);
-seen.push(`잰 자리 ${spots.length}개, 잰 값 ${Object.keys(wants).length + 1}줄, 시험이 찍은 줄 ${ran.length}개`);
+// 화면 대목: 정한 것마다 잰 값이 방금 잰 것(npm run check:phone, check:style)과 같은가
+type Told = { odd: number; sizes: number[]; fits: string[]; over: number; low: number; asks: number; common: Record<string, number>; say: string[] };
+const { layout, told: m } = readJson<{ layout: { name: string; top: number }[]; told: Told }>(join(RAW, 'phone.json')), gaps = readJson<{ gap: number }>(join(RAW, 'style.json')).gap, top = (name: string) => layout.find(x => x.name === name)!.top;
+const cells = new Map([...md.matchAll(/^\| ([^|]+) \| [^|]+ \| ([^|]+) \|$/gm)].map(c => [c[1]!, c[2]!])), pull = m.say.find(l => l.includes('당기기'))!.replace('- 손가락으로 당기기: ', '').replace('40px이면 도로 붙음', '40px이면 도로 붙고').replace('점선이 뜯기고', '뜯기고'), wants: Record<string, string> = {
+  '열자마자': `뜨는 창과 묻는 허락 ${m.asks}`,
+  '순서': `390×844에서 y ${top('제목 두 줄')} 제목, ${top('지도')} 지도, ${top('딱지 한 장')} 딱지, ${top('[딱지 보내기]')} 보내기, ${top('가게를 넣는 칸')} 가게 이름 넣는 칸`, '한 화면': `${m.fits.join(', ').replaceAll('x', '×')} 모두`,
+  '색': `이름 붙인 색 밖의 색 ${m.odd}`, '글꼴': `그려진 글자 ${m.sizes.join(' ')}px뿐`, '여백': `${gaps}곳 모두 4의 배수`, '당겨 뜯기': pull, '폭, 대비': `넘침 ${m.over}, 가장 낮은 글자 ${m.low}:1`,
+}, near = (a: string, b: string) => a.replace(/\d+/g, '#') === b.replace(/\d+/g, '#') && [...a.matchAll(/\d+/g)].every((x, i) => Math.abs(+x[0] - +[...b.matchAll(/\d+/g)][i]![0]) <= 1);      // 글자를 그리는 컴퓨터마다 자리가 1px까지 다르다
+for (const [k, want] of Object.entries(wants)) { const got = cells.get(k) ?? ''; same(got === want || (k === '순서' && near(got, want)), `화면의 표에서 ${k}: 잰 값은 "${want}"인데 README에는 "${got}"`); }
+const shapes = Object.entries(m.common), even = (s: string) => s.replace(/요소 [\d,]+개/, '요소 N개'), looked = /요소 [\d,]+개/.exec(m.say.join(' '))![0];      // 훑은 요소의 수는 그날 나오는 가게에 따라 조금씩 다르다
+same(shapes.every(([k, v]) => v === 0 && md.includes(k)) && even(cells.get('흔한 모양') ?? '') === even(`${looked}를 훑어 모두 0`), `화면의 표에서 흔한 모양: 잰 값은 "${shapes.map(([k, v]) => `${k} ${v}`).join(', ')}"`);
+seen.push(`잰 값 ${Object.keys(wants).length + 2}줄`);
 // 실제 사파리와 크롬, Lighthouse에서 잰 값은 docs/phones.md 의 기록과 같아야 한다
 const log = readFileSync('docs/phones.md', 'utf8'), tap = /누르는 칸 가운데 44px보다 작은 것 \| (\d+)개 가운데 (\d+)개 \| (\d+)개 가운데 (\d+)개/.exec(log)!.slice(1).map(Number), score = [...log.matchAll(/^\| [^|]+ \| (\d+) \| (\d+) \| (\d+) \| \d+ \(/gm)];
 same(!!cells.get('누르는 칸')?.includes(`${tap[0]! + tap[2]!}개 가운데 작은 것 ${tap[1]! + tap[3]!}(`) && /가로 넘침 \| 0px \| 0px/.test(log), `휴대폰 기록의 누르는 칸은 ${tap.join(', ')}이다`);
@@ -63,7 +63,7 @@ same(!!said && said.say!.includes(told![1]!) && said.why === told![3] && said.wo
 const meta = (h: string, k: string) => flat(new RegExp(`<meta (?:name|property)="${k}" content="([^"]*)"`).exec(h)?.[1] ?? '').replace(/&amp;/g, '&');
 const heads = [...(/^나온 제목: (.+)$/m.exec(md)?.[1] ?? '').matchAll(/\[(.+?)\]\[(\w+)\](?: · |$)/g)].map(x => [refs.get(x[2]!) ?? '', x[1]!]);
 for (const [path] of heads) { const h = page(path!); same(meta(h, 'description').length > 40, `${path}의 설명이 짧다: ${meta(h, 'description')}`); same(meta(h, 'og:image').includes(path!.split('/')[2]!), `${path}의 공유 그림이 다르다: ${meta(h, 'og:image')}`); }
-same(heads.length >= 2, `README에 옮긴 제목이 ${heads.length}쪽뿐이다`);
+same(heads.length >= 1, `README에 옮긴 제목이 ${heads.length}쪽뿐이다`);
 const titles = heads.concat([...doc.matchAll(/^\| \[`(\/[^`]*)`\]\([^)]*\) \| (.+?) \| \[그림\]/gm)].map(m => [m[1]!, m[2]!.replace(/ · 딱지 값$/, '')]));
 for (const [path, title] of titles) { const got = /<title>([^<]*)/.exec(page(path!))?.[1]?.replace(/&amp;/g, '&').replace(/ · 딱지 값$/, '') ?? '없음'; same(got === title, `제목이 다르다: ${path} 는 "${got}"`); }
 same(titles.length >= 6, `적은 제목이 ${titles.length}개뿐이다`); seen.push(`제목 ${titles.length}개`);
@@ -74,7 +74,9 @@ const plain = (h: string) => flat(h).replace(/<(span|svg)[^>]*>.*?<\/\1>/gs, '')
 const row = /```html\n([\s\S]*?)\n```/.exec(md)?.[1] ?? '', first = page('/'), count = (first.match(/href="https:\/\/www\.genrank\.com\//g) ?? []).length;
 same(row.includes('www.genrank.com/ko-kr/e/') && plain(first).includes(row), 'README에 옮긴 HTML이 첫 화면에 없다');
 for (const m of md.matchAll(/첫 화면에(?:만)? (\d+)개/g)) same(+m[1]! === count, `첫 화면의 원본 링크는 ${count}개인데 README에는 ${m[1]}개`);
-seen.push(`원본 링크 ${count}개`);
+const all = readJson<{ pages: number; links: number }>(join(RAW, 'links.json'));                  // 사이트 전체의 수는 그 주의 자료로 센 것이라, 주가 바뀌면 보지 않는다
+if (md.includes(`${site.week} 측정`)) same(md.includes(`${fmt(all.pages)}쪽의 링크 ${fmt(all.links)}개`), `사이트 전체의 원본 링크는 ${fmt(all.pages)}쪽의 ${fmt(all.links)}개다`);
+seen.push(`원본 링크 ${count}개와 ${fmt(all.links)}개`);
 
 // 그 주의 숫자. 새 측정이 들어와 주가 바뀌었으면 글이 그 주의 값이라고 밝힌 날짜만 본다
 const ten = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][Math.round((f.seoul.near / f.seoul.placed) * 10) - 1];

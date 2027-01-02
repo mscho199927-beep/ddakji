@@ -12,6 +12,7 @@ const ua = s => /(?:Version|Chrome)\/([\d.]+)/.exec(s)[1], sum = (d, f) => all(d
 if (!i.pages.turn?.back || i.prompt || !won || !weak || worst(i) > 0 || worst(a) > 0 || sum(i, p => p.small.length) || sum(a, p => p.small.length)) throw new Error('어긋난 것이 있다. 결과를 먼저 본다');
 const hid = Object.entries(a.front ?? { '': '기록 없음' }).filter(([, top]) => !top.startsWith('com.android.chrome')); if (hid.length) throw new Error(`다른 창이 가린 화면이 있다: ${JSON.stringify(hid)}`);
 if (!weak.tell) throw new Error('약하게 친 것이 센서에 잡히지 않았다. 다시 돌린다');
+const torn = (open, sheet) => (!open ? '확인 못 함' : sheet ? '뜯기고, 보내기 창이 뜸' : '당기는 만큼 벌어짐. 놓은 뒤는 확인 못 함');                     // 본 데까지만 적는다
 const perf = l.filter(r => ['첫 화면', '가게'].includes(r.name)).flatMap(r => r.all);
 const md = `# 아이폰과 안드로이드에서 열어 본 기록
 
@@ -28,6 +29,7 @@ ${process.env.NOTE ? `\n${process.env.NOTE}\n` : ''}
 | 가로 넘침 | ${worst(i)}px | ${worst(a)}px |
 | 누르는 칸 가운데 44px보다 작은 것 | ${sum(i, p => p.taps)}개 가운데 ${sum(i, p => p.small.length)}개 | ${sum(a, p => p.taps)}개 가운데 ${sum(a, p => p.small.length)}개 |
 | [딱지 넘기기]를 눌러 넘기기 | 됨 | 됨 |
+| 딱지를 손가락으로 당겨 뜯기 | ${torn(i.tear?.pull >= 0.99 || i.tear?.shared?.length, i.tear?.shared?.length > 0)} | ${torn(a.tear?.pull === '1', /intentresolver/.test(a.tear?.sheet ?? ''))} |
 
 ## 내려쳐 보기
 
@@ -52,10 +54,10 @@ ${l.map(r => `| ${r.name} | ${r['접근성']} | ${r['권장 사항']} | ${r['검
 `;
 writeFileSync(join(ROOT, 'docs', 'phones.md'), md); console.log(md);
 
-// 그림: 아이폰 첫 화면, 안드로이드에서 쳐서 넘긴 딱지, 아이폰에서 받은 딱지, 세워서 일어선 골목, 내 딱지. 안드로이드의 상태 표시줄은 뺀다
+// 그림: 아이폰 첫 화면, 안드로이드에서 손가락으로 당긴 딱지, 아이폰에서 받은 딱지, 안드로이드에서 쳐서 넘긴 딱지, 내 딱지. 안드로이드의 상태 표시줄은 뺀다
 const pic = f => `<i class="${f.split('-')[0]}"><img src="data:image/png;base64,${readFileSync(join(DIR, `${f}.png`)).toString('base64')}"></i>`, W = 1960, H = 800;
 const html = `<!doctype html><meta charset="utf-8"><style>*{margin:0;box-sizing:border-box}body{width:${W}px;height:${H}px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;gap:30px}
 i{display:block;width:350px;height:718px;border-radius:40px;border:7px solid #0e0e10;overflow:hidden;background:#fff;box-shadow:0 20px 50px rgba(14,14,16,.13)}img{display:block;width:336px}.android img{margin-top:-42px}</style>
-${['iphone-open', 'android-slap', 'iphone-opensent', 'android-tilt', 'android-saved'].map(pic).join('')}`;
+${['iphone-open', 'android-tear', 'iphone-opensent', 'android-slap', 'android-saved'].map(pic).join('')}`;
 const b = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }) }), p = await b.newPage({ viewport: { width: W, height: H } });
 await p.setContent(html); await p.evaluate(() => Promise.all([...document.images].map(x => x.decode()))); await p.screenshot({ path: join(ROOT, 'docs', 'phones.png') }); await b.close();
