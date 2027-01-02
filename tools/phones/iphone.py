@@ -111,8 +111,18 @@ try:
             if run('return window.__s.length'): break
         except RuntimeError: break
     time.sleep(4); shot('tear-sheet')
-    try: saw['tear'] = run('return { shared: window.__s, said: document.querySelector(".tdy-next").textContent, pull: document.querySelector(".tk-front .tk-r").style.getPropertyValue("--pull") }')
+    try: saw['tear'] = run('return { shared: window.__s, said: document.querySelector(".tdy-next").textContent, pull: document.querySelector(".tk-front .tk-r").style.getPropertyValue("--pull"), low: document.querySelector(".low h2")?.textContent ?? null }')
     except RuntimeError as e: saw['tear'] = str(e)[:300]
+    if isinstance(saw['tear'], dict) and saw['tear']['low']:     # 사파리는 당긴 손짓만으로는 보내기 창을 띄우지 않아, 뜯은 조각을 든 창이 올라온다. 그 창의 단추를 손가락으로 눌러 아이폰의 보내기 창까지 가 본다
+        had = len(saw['tear']['shared']); x, y = run('const b = document.querySelector(".low .btn").getBoundingClientRect(); return [Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2)]'); quick(0)
+        for _ in range(15):
+            time.sleep(2)
+            try:
+                if run('return window.__s.length') > had: break
+            except RuntimeError: break
+        time.sleep(5); shot('tear-share')
+        try: saw['tear']['tapped'] = run('return window.__s.slice(%d)' % had)
+        except RuntimeError as e: saw['tear']['tapped'] = str(e)[:200]
     say('  당겨 뜯기:', json.dumps(saw['tear'], ensure_ascii=False))
 except Exception as e: say('! 눌러 보기 실패:', e); saw['error'] = str(e)[:1500]
 finally:

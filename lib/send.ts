@@ -11,17 +11,20 @@ export function ticketText({ name, v, when }: Omit<Sent, 'url'>): string {
 export const replyText = (lot: string) => (lot ? `딱지 넘겼어. ${lot}에 댈게.` : '딱지 넘겼어. 근처 주차장 찾아서 댈게.');
 
 // 휴대폰이면 보내기 창을 띄우고, 아니면 복사한다. 돌려주는 말은 화면에 한 줄로 알린다.
-//   당겨 뜯은 손짓을 '누른 것'으로 쳐 주지 않는 브라우저에서는 보내기 창이 뜨지 않으므로(NotAllowedError), 아래의 단추를 눌러 달라고 알린다
-async function pass(what: ShareData, copied: string, sent = ''): Promise<string> {
-  const phone = !!navigator.share && matchMedia('(pointer: coarse)').matches;
+//   당겨 뜯은 손짓을 '누른 것'으로 쳐 주지 않는 브라우저에서는 둘 다 막힌다(NotAllowedError). 그때는 TORN을 돌려주고, 화면은 뜯은 딱지를 든 창(SendSheet)을 올려 한 번 누르게 한다
+export const TORN = 'torn';
+export const canShare = () => !!navigator.share && matchMedia('(pointer: coarse)').matches;
+async function pass(what: ShareData, copied: string, sent = '', pulled = false): Promise<string> {
+  const phone = canShare();
   try {
     if (phone) { await navigator.share(what); return sent; }
     await navigator.clipboard.writeText([what.text, what.url].filter(Boolean).join('\n'));
     return copied;
   } catch (e) {
     const why = (e as Error)?.name;
-    return why === 'AbortError' ? '' : phone && why === 'NotAllowedError' ? '뜯었어요. 아래 검은 단추를 누르면 친구에게 가요' : '보내지 못했어요. 주소창의 주소를 복사해 주세요';
+    return why === 'AbortError' ? '' : pulled && why === 'NotAllowedError' ? TORN : '보내지 못했어요. 주소창의 주소를 복사해 주세요';
   }
 }
-export const sendTicket = (s: Sent) => pass({ title: `${s.name} 딱지`, text: ticketText(s), url: s.url }, '딱지를 복사했어요. 메신저에 붙여 보내세요', '보냈어요. 친구가 넘기면 댈 곳이 나와요');
+// pulled: 단추를 누르지 않고 딱지를 당겨 뜯어서 보낼 때
+export const sendTicket = (s: Sent, pulled = false) => pass({ title: `${s.name} 딱지`, text: ticketText(s), url: s.url }, '딱지를 복사했어요. 메신저에 붙여 보내세요', '보냈어요. 친구가 넘기면 댈 곳이 나와요', pulled);
 export const sendReply = (lot: string) => pass({ text: replyText(lot) }, '답을 복사했어요. 메신저에 붙여 보내세요');

@@ -13,7 +13,7 @@ import { SAY, SLOW_MS, isStale } from '@/lib/load';
 import { absolute, calendar, kakaoMap, kakaoRoute, sentPath } from '@/lib/links';
 import { getCond, getPin, getRegions, getStores, getWon, keepStore, nextVisit, winTicket } from '@/lib/local';
 import { siteJson } from '@/lib/pack';
-import { sendTicket } from '@/lib/send';
+import { sendTicket, ticketText, TORN } from '@/lib/send';
 import type { Hoods } from '@/lib/site';
 import { loadAiStore, loadPath } from '@/lib/storeData';
 import { useAppoint } from '@/lib/useAppoint';
@@ -25,6 +25,7 @@ import FirstMap, { type Drawn } from './FirstMap';
 import type { MapApi } from './DoorMap';
 import MiniMap from './MiniMap';
 import type { StoreData } from './StoreView';
+import SendSheet from './SendSheet';
 import WhenSheet from './WhenSheet';
 import { Icon, Legend, Origin, curbsNear } from './ui';
 
@@ -50,7 +51,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
   const [sensor, setSensor] = useState(false);
   const [back, setBack] = useState(false);
   const [hit, setHit] = useState(0);
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState(false), [torn, setTorn] = useState(false);                              // torn: 뜯은 딱지를 들고 보낼 친구를 고르는 중
   const [said, setSaid] = useState('');
   const [slap, setSlap] = useState<Slap | null>(null);                                    // 휴대폰이 움직임을 읽는가
   const [many, setMany] = useState(0);                                                    // 넘겨서 내 것이 된 딱지 수
@@ -102,7 +103,8 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
   const lotSay = alt ? `${lotName(alt.lot.n)}, 걸어서 ${walkMin(alt.lot.d)}분` : '', hours = alt ? hoursText(alt, when) : '';
   const cal = calendar(...remindText(cur.name, v, whenText(when, today), back && alt && { name: lotName(alt.lot.n), min: walkMin(alt.lot.d), fee: alt.lot.fee }), absolute(cur.path), remind(when, now).at, now);
   const keep = () => { keepStore({ key: cur.key, name: cur.name, path: cur.path, where: cur.sub, door: v.won, at: Date.now(), day: when.day, hour: when.hour }); setSaid('이 휴대폰에 담아 뒀어요. 다음에 열면 맨 위에 나와요'); };
-  const sent = absolute(sentPath(cur.path, formatWhen(when))), send = async () => setSaid(await sendTicket({ name: cur.name, v, when: whenText(when, today), url: sent }));
+  const sent = absolute(sentPath(cur.path, formatWhen(when))), card = { name: cur.name, v, when: whenText(when, today), url: sent };
+  const send = async (pulled = false) => { setTorn(false); const r = await sendTicket(card, pulled); if (r === TORN) setTorn(true); else setSaid(r); };
   const flip = (power?: number) => {                                                       // 딱지치기처럼, 넘긴 딱지는 내 것이 된다
     const over = !back; setBack(over);
     if (over && v.tone === 'fine') setMany(winTicket({ key: cur.key, name: cur.name, path: cur.path, won: v.won, fee: alt && alt.open !== false ? alt.lot.fee : null, day: today, ...(alt && alt.open !== false ? { lot: lotName(alt.lot.n), min: walkMin(alt.lot.d) } : {}), ...(cur.ai ? { slug: cur.ai.slug, ai: cur.ai.ai, week: cur.ai.week } : {}) }));
@@ -128,7 +130,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
         <div className="map-ui r" hidden={!live}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name={tilt ? 'flat' : 'cube'} size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
         {slow && <p className="net" role="status">{SAY.mapSlow}</p>}
       </div>
-      <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} onSlap={setSlap} onTear={send} tear={tear} /></div>
+      <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} onSlap={setSlap} onTear={() => send(true)} tear={tear} /></div>
       </div>
       {fail && <div className="net-fail" role="alert"><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>}
       <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : <HitHint slap={slap} first rest="지도를 누르면 차가 그리로 가요" />}</p>
@@ -142,6 +144,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
           : <a className="act" href={alt ? kakaoRoute(lotName(alt.lot.n), alt.lot.p[0], alt.lot.p[1]) : center ? kakaoMap(cur.name, center[0], center[1]) : cur.path} target="_blank" rel="noopener"><Icon name="route" size={20} />{!alt ? '주차장 찾기' : alt.open === false ? '여기 위치 보기' : '여기로 길찾기'}</a>}
       </div>
       <p className="tdy-again">날마다 새 딱지가 붙어요. {back ? '넘긴 딱지는 내 딱지에 모여요.' : '약속에 담으면 전날 저녁 8시에 알려 드려요.'}</p>
+      {torn && <SendSheet name={cur.name} text={ticketText(card)} onSend={() => send()} onClose={() => setTorn(false)} />}
       {sheet && <WhenSheet when={when} today={today} now={now} v={v} spot={[lotSay, hours].filter(Boolean).join(' · ')} cal={cal} name={cur.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
     </section>
   );
