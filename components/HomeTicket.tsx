@@ -20,7 +20,7 @@ import { useAppoint } from '@/lib/useAppoint';
 import { askLines, lotLines, remindText } from '@/lib/verdict';
 import { useAround } from '@/lib/useAround';
 import { condAt, dayText, dayWord, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
-import BigTicket, { HitHint, TEAR_HINT, type Slap } from './BigTicket';
+import BigTicket, { HitHint, type Slap } from './BigTicket';
 import FirstMap, { type Drawn } from './FirstMap';
 import type { MapApi } from './DoorMap';
 import MiniMap from './MiniMap';
@@ -114,7 +114,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
   return (
     <section className="tdy" aria-label={own ? '내 약속의 딱지' : near ? '우리 동네의 오늘 딱지' : '오늘의 딱지'}>
       <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
-      <p className="tdy-sub">{near ? `${mine!.hood}의 오늘 딱지예요.` : '약속 전날 밤, 차 가져올 친구에게 미리 뜯어 보내는 딱지예요.'}{mine && <> <button onClick={() => setOther(o => !o)}>{!other ? '다른 딱지 보기' : mine.hood ? '우리 동네 딱지 보기' : '내 약속 보기'}</button></>}</p>
+      <p className="tdy-sub">{near ? `${mine!.hood}의 오늘 딱지예요.` : '어기기 전날 밤, 차 가져올 친구에게 먼저 보내는 과태료예요.'}{mine && <> <button onClick={() => setOther(o => !o)}>{!other ? '다른 딱지 보기' : mine.hood ? '우리 동네 딱지 보기' : '내 약속 보기'}</button></>}</p>
       {cur.ai ? <Origin of={cur.ai} /> : <p className="tdy-src">AI 추천 목록에는 없는 가게예요.</p>}
 
       <div className="tdy-stage">
@@ -131,7 +131,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
       <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} onSlap={setSlap} onTear={send} tear={tear} /></div>
       </div>
       {fail && <div className="net-fail" role="alert"><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={again}>{SAY.again}</button></div>}
-      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : <HitHint slap={slap} first={TEAR_HINT} rest="지도를 누르면 차가 그리로 가요" />}</p>
+      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : <HitHint slap={slap} first rest="지도를 누르면 차가 그리로 가요" />}</p>
       <Legend curbs={drawn && !a.mapLines.length ? drawn.curbs : curbsNear(center, a.mapLines)} back={back && !!alt} />
       {gone && <p className="old" role="status">{SAY.gone}</p>}
       {old && data.ai && <p className="old" role="status">{SAY.stale(data.ai.week)}</p>}

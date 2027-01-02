@@ -1,6 +1,6 @@
 'use client';
 // 딱지 한 장. 노란 앞면은 세우면 붙는 과태료와 이유, 초록 뒷면은 제대로 댔을 때 내는 값이다. [딱지 넘기기]를 누르거나, 딱지치기처럼 휴대폰을 탁 내려치면 넘어간다.
-//   단속원이 딱지를 떼어 주듯, 앞면의 오른쪽을 옆으로 당기면 당긴 만큼 점선이 위에서부터 벌어지고, 다 당기고 놓으면 뜯겨 친구에게 간다(onTear). 아래의 [친구에게 딱지 보내기]를 눌러도 똑같이 뜯긴다.
+//   단속원이 딱지를 떼어 주듯, 앞면의 오른쪽을 옆으로 당기면 당긴 만큼 절취선이 위에서부터 벌어지고, 다 당기고 놓으면 뜯겨 친구에게 간다(onTear). 아래의 [친구에게 딱지 보내기]를 눌러도 똑같이 뜯긴다.
 //   비싼 딱지일수록 무거워서 세게 쳐야 한다(lib/slap.ts). 덜 세게 치면 들썩이기만 하고, 한 번 들썩인 딱지는 다음에 가볍게 쳐도 넘어간다.
 //   뒷면은 처음 넘길 때 만든다. 넘기기 전에는 얼마로 바뀌는지 어디에도 적혀 있지 않다.
 //   딱지 위의 단추는 하나뿐이다. 쳐서 넘겨도 된다는 말은 딱지 아래의 한 줄(HitHint)에 둔다.
@@ -38,14 +38,13 @@ export type Slap = { state: SlapState; ask: () => void; turned: boolean };      
 // 주차장 이름과 걷는 시간을 한 줄에. 이름이 길면 이름의 끝만 줄이고 걷는 시간은 남긴다
 export const LotWalk = ({ name, walk }: { name: string; walk: string }) => <span className="pair"><span className="one">{name}</span><span> · {walk}</span></span>;
 
-// 딱지 아래의 한 줄. 처음에는 뜯으면 어디로 가고 넘기면 무엇이 나오는지만 적는다. 한 번 넘겨 본 뒤에는, 휴대폰이 움직임을 읽으면 쳐서도 넘어간다고 적는다.
+// 딱지 아래의 한 줄. 처음에는 넘기면 무엇이 나오는지만 적는다. 한 번 넘겨 본 뒤에는, 휴대폰이 움직임을 읽으면 쳐서도 넘어간다고 적는다.
 //   아이폰은 허락이 있어야 움직임을 읽으므로, 이 말을 눌렀을 때만 묻는다(딱지를 넘길 때 물으면 묻는 창이 뒷면을 가린다)
-export function HitHint({ slap, rest, first }: { slap: Slap | null; rest: string; first?: string }) {
+export function HitHint({ slap, rest, first }: { slap: Slap | null; rest: string; first?: boolean }) {
   const say = '휴대폰을 탁 내려쳐도 돼요';
-  if (first && !slap?.turned) return <>{first}</>;
+  if (first && !slap?.turned) return <>넘기면 과태료 대신 낼 값과 길찾기가 나와요.</>;
   return <>넘기면 댈 곳이 나와요.{slap && ' '}{slap?.state === 'on' ? say : slap?.state === 'ask' ? <button className="tk-ask" onClick={slap.ask}>{say}</button> : slap && rest}</>;
 }
-export const TEAR_HINT = '옆으로 당겨 뜯으면 친구에게 가고, 넘기면 댈 곳이 나와요.';
 
 export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, press, memo, onSlap, onTear, tear }: Props) {
   const [fly, setFly] = useState<Fly | null>(null), [tell, setTell] = useState(''), [seen, setSeen] = useState(true), [turned, setTurned] = useState(false);
@@ -102,6 +101,7 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
     setTimeout(() => { if (grip.current === g) grip.current = null; });                     // 손을 뗀 뒤에 따라오는 click 은 넘기지 않는다
   };
 
+  const cut = (!!onTear && v.tone !== 'wait') || undefined;                                // 뜯을 수 있는 딱지에만 진짜 딱지처럼 점선에 '절취선'이라고 찍혀 있다. 글자는 왼쪽 절반과 오른쪽 절반을 두 조각에 나누어 그려, 뜯으면 함께 갈라진다
   const icon = whyIcon(v.title), paper = <><i className="tk-edge" aria-hidden="true" /><i className="tk-paper" aria-hidden="true" /></>;     // paper: 떼는 줄의 위아래가 반달로 뚫린 종이. 뚫린 자리로 지도가 비친다
   const turn = (label: string, on: boolean) => <button className="tk-turn" onClick={e => { e.stopPropagation(); push(); }} tabIndex={on ? 0 : -1}><span>{label}</span></button>;
   const line = <svg className="tk-tear" aria-hidden="true"><line x1="1" y1="0" x2="1" y2="100%" /></svg>, teeth = <svg className="tk-teeth" aria-hidden="true"><line x1="3" y1="0" x2="3" y2="100%" /></svg>;     // line: 점선, teeth: 벌어졌을 때 보이는 톱니
@@ -109,10 +109,10 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
     <div ref={box} className={`tk tk-${v.tone}${back ? ' back' : ''}`} onClick={push} onPointerDown={hold} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} data-slap={slap.state} data-peek={(onTear && !turned && v.tone === 'fine') || undefined}>
       <i className="tk-dust" key={`dust${air?.n}`} data-on={air && air.to !== 'hop' ? '' : undefined} aria-hidden="true" />
       <div className="tk-in" key={`${hit}:${air?.n ?? 0}`} data-hit={(!air && hit) || undefined} data-air={air?.to} style={air ? { '--high': `${air.high}px` } as CSSProperties : undefined}>
-        <section className="tk-face tk-front" aria-hidden={back} aria-label="미리 보는 딱지">
+        <section className="tk-face tk-front" aria-hidden={back} aria-label="미리 보는 딱지" data-cut={cut}>
           <div className="tk-l">{paper}{teeth}
           <p className="tk-stub">{v.won ? <><small>{v.tone === 'maybe' ? '구역 안이면' : v.most ? '세우면 최대' : '세우면'}</small><b>{v.won}<i>만 원</i></b></> : <b className="tk-word">{v.tone === 'none' ? '없음' : v.tone === 'ask' ? '?' : '…'}</b>}</p></div>
-          <div className="tk-r" ref={right}>{paper}{teeth}{line}<div className="tk-body">
+          <div className="tk-r" ref={right}>{paper}{teeth}{line}{cut && <span className="tk-cut" aria-hidden="true">절취선</span>}<div className="tk-body">
             <h2>{icon && <i className="tk-why"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} /></i>}{v.title}</h2>
             <p>{nb(v.rule)}{v.note && <><br />{nb(v.note).split('·표지').flatMap((t, i) => (i ? [<i key={i} className="wide">·표지</i>, t] : [t]))}</>}</p>
             <div className="tk-foot">{memo ? <span className="tk-memo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS.clock }} />{memo}</span> : turn('딱지 넘기기', !back)}{tell && <small>{tell}</small>}</div>

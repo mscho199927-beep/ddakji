@@ -1,0 +1,36 @@
+// 쪽마다 다른 제목, 설명, 주소, 공유 그림. 가게(/e/…), 질문(/q/…), 지역(/r/…) 쪽이 저마다 그 쪽의 자료로 짓는다.
+import { LINE_NAME, LINE_RULE, lineAmount } from './curb';
+import { site } from './data';
+import { ZONE_NAME } from './fines';
+import { fullRegion } from './groups';
+import { ogQuestion, ogRegion, ogStore, share } from './share';
+import type { QPage, RegionPage, StorePage } from './site';
+import { LEAF_NAME } from './types';
+
+const enc = encodeURIComponent;
+export const storeHead = (s: StorePage) => share(`${s.name} 앞에 차를 세우면: ${headOf(s)}`, storeText(s), `/e/${enc(s.slug)}/`, ogStore(s));
+export const questionHead = (q: QPage) => share(`“${q.text}”에 AI가 추천한 가게 ${q.stores.length}곳, 그 앞에 차를 대도 될까`, questionText(q), `/q/${enc(q.slug)}/`, ogQuestion(q.slug));
+export const regionHead = (r: RegionPage) => share(`${fullRegion(r)}에서 AI가 추천한 가게 ${r.stores}곳, 그 앞에 차를 대도 될까`, regionText(r), `/r/${r.slug}/`, ogRegion(r.slug));
+
+// 제목 뒤에 붙는 말과 설명에 들어가는 판정. 1분 단속 구역이 없을 때만 가게 옆 길가의 황색선을 말한다
+const curbOf = (s: StorePage) => (s.door.amount === 0 ? s.door.curb : undefined);
+function headOf(s: StorePage) {
+  const curb = curbOf(s);
+  if (s.door.amount) return s.door.kind === 'school' ? '근처에 어린이 보호구역' : `과태료 ${s.door.amount}만 원 구역`;
+  return curb === 3 ? '주정차 금지 구간' : curb ? `${LINE_NAME[curb]} 길가, ${LINE_RULE[curb]}` : s.door.amount === 0 ? '가까운 금지 구역 없음' : '위치 확인 안 됨';
+}
+function verdictOf(s: StorePage) {
+  const curb = curbOf(s), { amount, kind, when } = s.door, lot = s.lots[0] ? ` 가까운 주차장은 ${s.lots[0].n}.` : '';
+  const what = amount === null ? '가게 위치를 아직 확인하지 못했어요'
+    : amount > 0 && kind ? (kind === 'school' ? `근처에 어린이 보호구역이 있고 구역 안이면 과태료 ${amount}만 원` : `건물 둘레에 ${ZONE_NAME[kind]} 구역, 예상 과태료 ${amount}만 원`)
+    : curb === 3 ? `가게 옆 길이 주정차 금지 구간${when ? `(${when})` : ''}, 과태료 ${lineAmount()}만 원`
+    : curb ? `가게 옆 길가에 ${LINE_NAME[curb]}(${LINE_RULE[curb]}), 과태료 ${lineAmount()}만 원` : '건물 둘레 30m 안에 자료에 있는 금지 구역 없음';
+  return `${what}.${lot}`;
+}
+
+const storeText = (s: StorePage) => `${s.where || s.region.name} ${s.name}(${LEAF_NAME[s.leaf] ?? ''}). AI ${s.total}곳 중 ${s.ai}곳이 추천한 가게. ${verdictOf(s)} 출처 GenRank.com, ${s.week} 측정.`;
+function questionText(q: QPage) {
+  const has = q.stores.filter(s => (s.door ?? 0) > 0 || s.curb).length;
+  return `AI ${q.models.length}곳이 “${q.text}”라는 질문에 추천한 가게 ${q.stores.length}곳 가운데 ${has}곳은 건물 둘레에 주정차 금지 구역이나 황색선 길가가 있습니다. AI가 주차를 말한 것은 ${q.park}번. 출처 GenRank.com, ${q.week} 측정.`;
+}
+const regionText = (r: RegionPage) => `${fullRegion(r)} 맛집·카페 질문에 AI가 추천한 가게 ${r.stores}곳 가운데 위치를 정한 ${r.placed}곳을 보니 ${r.near}곳은 건물 30m 안에 1분 단속 구역이 있습니다. 출처 GenRank.com, ${site().week} 측정.`;

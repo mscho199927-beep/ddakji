@@ -17,7 +17,7 @@ export function ogStore(s: Pick<StorePage, 'slug' | 'ai' | 'door'>) {
   return `door-${d.amount === null ? 'ask' : curb || (d.kind ? `${d.kind}${d.amount}` : 'none')}-ai${s.ai}`;
 }
 
-export function share(title: string, description: string, path: string, image: string, alt: string): Metadata {
+export function share(title: string, description: string, path: string, image: string, alt = title): Metadata {       // alt: 그림을 말로 적은 것
   const pic = { url: `/og/${encodeURIComponent(image)}.png`, width: OG_W, height: OG_H, alt };
   return {
     title, description,
