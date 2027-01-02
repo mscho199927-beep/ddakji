@@ -19,6 +19,7 @@ const BOXES: [maker: string, name: Inbox['name'], url: Inbox['url']][] = [
   ['anthropic/', 'Claude', t => `https://claude.ai/new?q=${encodeURIComponent(t)}`],
 ];
 const turn = (id: string) => { const i = BOXES.findIndex(([maker]) => id.startsWith(maker)); return i < 0 ? 9 : i; };      // 대화창이 있는 AI부터 적는다
+const inbox = (id: string) => BOXES[turn(id)]?.[1] ?? '';                                                                   // 그 모델이 답하는 대화창의 이름
 const KO: Record<string, string> = { Google: '구글 AI', Naver: '네이버 AI' };
 const short = (name: string) => { const first = name.split(' ')[0]!; return KO[first] ?? first; };                          // "GPT-6 Luna"는 "GPT-6", "Naver AI Tab"은 "네이버 AI"
 
@@ -28,8 +29,8 @@ export function dueOf(ai: Ai | null | undefined, v: Pick<Verdict, 'tone'>, off: 
   if (!ai || v.tone !== 'fine') return null;                                                                                // 과태료 자리가 아니면 끊을 딱지도 없다
   const q = [...ai.qs].sort((a, b) => b.by.length - a.by.length)[0], all = (q?.by ?? []).filter(b => !b.ban).map(b => b.model).sort((a, b) => turn(a) - turn(b));
   if (!all.length) return null;                                                                                             // 추천한 AI가 모두 그 말을 했으면 취소다
-  const who = all.filter(id => !off.includes(BOXES[turn(id)]?.[1] ?? ''));
-  if (!who.length) return { many: 0, to: '차 주인', boxes: [] };
+  const who = all.filter(id => !off.includes(inbox(id)));                                                                   // 내가 사과받고 취소해 준 AI는 받는 이에서 빠진다
+  if (!who.length) return { many: 0, to: '차 주인', boxes: [] };                                                             // 모두 빠지면 차 주인이 받는다
   const full = (id: string) => ai.models.find(m => m.id === id)?.name ?? id.split('/').pop()!, names = [...new Set(who.map(id => short(full(id))))];
   const to = names.length > 3 || names.length < who.length ? `${names.slice(0, 2).join(' · ')}${who.length > 2 ? ` 외 ${who.length - 2}곳` : ''}` : names.join(' · ');
   return { many: who.length, to, boxes: BOXES.flatMap(([maker, name, url]) => who.filter(id => id.startsWith(maker)).slice(0, 1).map(id => ({ name, model: full(id), say: q!.by.find(b => b.model === id)?.say ?? '', url, paste: !url('.').includes('q=') }))) };
