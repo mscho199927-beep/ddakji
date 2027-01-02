@@ -11,10 +11,13 @@ const i = read('iphone.json'), a = read('android.json'), l = read('lighthouse.js
 const won = all(a.slaps).find(s => s.back), weak = all(a.slaps).find(s => !s.back), NAME = { home: '첫 화면', turn: '넘긴 딱지', sent: '받은 딱지', store: '가게', search: '찾기', saved: '내 딱지', question: '질문' };
 const ua = s => /(?:Version|Chrome)\/([\d.]+)/.exec(s)[1], sum = (d, f) => all(d.pages).reduce((n, p) => n + f(p), 0), worst = d => Math.max(...all(d.pages).map(p => p.over));
 if (!i.pages.turn?.back || i.prompt || !won || !weak || worst(i) > 0 || worst(a) > 0 || sum(i, p => p.small.length) || sum(a, p => p.small.length)) throw new Error('어긋난 것이 있다. 결과를 먼저 본다');
-const hid = Object.entries(a.front ?? { '': '기록 없음' }).filter(([, top]) => !top.startsWith('com.android.chrome')); if (hid.length) throw new Error(`다른 창이 가린 화면이 있다: ${JSON.stringify(hid)}`);
+const words = d => all(d.lines ?? {}).reduce((n, p) => n + p.words, 0), broken = d => [...all(d.lines ?? {}).flatMap(p => p.bad), ...(d.bubbles ?? []).flatMap(b => b.bad.map(x => `${b.text}: ${x}`))];
+if (!i.lines || !a.lines || broken(i).length || broken(a).length) throw new Error(`깨진 글자가 있다: ${JSON.stringify([broken(i), broken(a)])}`);
+const hid = Object.entries(a.front ?? { '': '기록 없음' }).filter(([k, top]) => !top.startsWith(k.startsWith('big-') ? 'org.chromium.webview_shell' : 'com.android.chrome')); if (hid.length) throw new Error(`다른 창이 가린 화면이 있다: ${JSON.stringify(hid)}`);
 if (!weak.tell) throw new Error('약하게 친 것이 센서에 잡히지 않았다. 다시 돌린다');
 const torn = (open, sheet) => (!open ? '확인 못 함' : sheet ? '뜯기고, 보내기 창이 뜸' : '당기는 만큼 벌어짐. 놓은 뒤는 확인 못 함');                     // 본 데까지만 적는다
 const apple = t => (!t?.shared?.length || !t.low ? torn(t?.pull >= 0.99 || t?.shared?.length, t?.shared?.length && !t.shared.some(s => /NotAllowed/.test(s))) : `뜯기고, 뜯은 조각을 든 창이 뜸${t.tapped?.includes('보냄') ? '. 거기서 누르니 사파리가 막지 않고 보냄으로 끝남' : ''}`);
+const big = a.big && all(a.big.pages), grown = big && Math.min(...big.filter(p => p.grown).map(p => p.grown)); if (big && (big.some(p => p.bad.length || p.over > 0 || p.small?.length) || grown < 1.25)) throw new Error(`글자를 키운 화면에 어긋난 것이 있다: ${JSON.stringify(a.big)}`);
 const perf = l.filter(r => ['첫 화면', '가게'].includes(r.name)).flatMap(r => r.all);
 const md = `# 아이폰과 안드로이드에서 열어 본 기록
 
@@ -30,10 +33,16 @@ ${process.env.NOTE ? `\n${process.env.NOTE}\n` : ''}
 | 본 화면 | ${Object.keys(i.pages).map(k => NAME[k]).join(', ')} | ${Object.keys(a.pages).map(k => NAME[k]).join(', ')} |
 | 가로 넘침 | ${worst(i)}px | ${worst(a)}px |
 | 누르는 칸 가운데 44px보다 작은 것 | ${sum(i, p => p.taps)}개 가운데 ${sum(i, p => p.small.length)}개 | ${sum(a, p => p.taps)}개 가운데 ${sum(a, p => p.small.length)}개 |
+| 잘리거나 겹치거나 틀 밖으로 나가거나 세로로 선 글줄 | ${words(i).toLocaleString()}줄 가운데 0줄 | ${words(a).toLocaleString()}줄 가운데 0줄 |
+| 지도를 눌러 차를 옮겼을 때 차 위의 말 | ${i.bubbles.filter(b => b.text).length}번 모두 한 줄 | ${a.bubbles.filter(b => b.text).length}번 모두 한 줄 |
 | [딱지 넘기기]를 눌러 넘기기 | 됨 | 됨 |
 | 딱지를 손가락으로 당겨 뜯기 | ${apple(i.tear)} | ${torn(a.tear?.pull === '1', /intentresolver/.test(a.tear?.sheet ?? ''))} |
 
-## 내려쳐 보기
+${big ? `## 글자를 크게 해 둔 휴대폰
+
+메신저에서 링크를 누르면 그 앱 안의 브라우저(WebView)가 열리고, 이 브라우저는 휴대폰에 정해 둔 글자 크기를 따라 글자만 키웁니다. 안드로이드의 글자 크기를 ${a.big.scale}배로 바꾸고 WebView ${a.big.app?.split('.')[0] ?? ''}로 열었더니 글자가 실제로 ${grown}배 커졌습니다. ${big.length}개 화면의 글줄 ${big.reduce((n, p) => n + p.words, 0).toLocaleString()}줄 가운데 잘리거나 겹치거나 틀 밖으로 나가거나 세로로 선 것은 0줄, 가로 넘침은 0px이었습니다.
+
+` : ''}## 내려쳐 보기
 
 안드로이드 에뮬레이터의 가속도 센서에, 휴대폰을 50도로 쥐고 아래로 내렸다가 딱 멈출 때의 값을 100분의 1초마다 넣었습니다. 값은 안드로이드의 센서 장치와 크롬을 거쳐 사이트로 들어옵니다. 8만 원 딱지는 초속 1.4m로 쳐야 넘어갑니다.
 

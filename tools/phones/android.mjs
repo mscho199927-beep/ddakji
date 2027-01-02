@@ -13,8 +13,9 @@ const adb = (...a) => execFileSync('adb', a, { maxBuffer: 64e6 }), sh = (...a) =
 const nap = ms => new Promise(ok => setTimeout(ok, ms)), say = (...a) => console.log(...a);
 // 맨 앞에 있는 창이 크롬일 때만 찍는다. 에뮬레이터의 바탕 화면 앱이 느려져 뜨는 "응답 없음" 창 따위가 가리면 그 앱을 끄고 다시 본다
 const front = () => sh('dumpsys window | grep mCurrentFocus').split('\n')[0].replace(/^.*? u\d+ |\}.*$/g, '');
+let APP = CHROME;
 const shot = async name => {
-  for (let i = 0; i < 8 && !front().startsWith(CHROME); i++) { const top = front(); say('  가린 창', top); const app = top.match(/Not Responding: (\S+)/)?.[1]; if (app) sh('am', 'force-stop', app); await nap(2500); }
+  for (let i = 0; i < 8 && !front().startsWith(APP); i++) { const top = front(); say('  가린 창', top); const app = top.match(/Not Responding: (\S+)/)?.[1]; if (app) sh('am', 'force-stop', app); await nap(2500); }
   const top = front(); writeFileSync(join(OUT, `android-${name}.png`), adb('exec-out', 'screencap', '-p')); say(`  찍음 ${name}`, top); return top;
 };
 
@@ -27,13 +28,10 @@ const visit = () => sh('am', 'start', '-a', 'android.intent.action.VIEW', '-d', 
 visit(); await nap(30000);
 
 // 크롬의 개발자 도구로 화면 안을 재고 누른다. 처음 켜진 크롬이 주소를 놓치고 새 탭만 열 때가 있어, 사이트가 열릴 때까지 다시 연다
-adb('forward', 'tcp:9222', 'localabstract:chrome_devtools_remote');
-let tabs = []; for (let i = 0; i < 40 && !tabs.length; i++) { try { tabs = (await (await fetch('http://127.0.0.1:9222/json')).json()).filter(t => t.type === 'page' && t.url.startsWith(SITE)); } catch { /* 아직 */ } if (!tabs.length) { if (i % 8 === 7) visit(); await nap(3000); } }
-await nap(30000); const open = await shot('open');
-say('- 열린 탭', JSON.stringify(tabs.map(t => t.url)));
-const ws = new WebSocket(tabs[0].webSocketDebuggerUrl), wait = new Map(); let n = 0;
-await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { wait.get(d.id)?.(d); wait.delete(d.id); } };
+const find = async (port, socket, again) => { adb('forward', `tcp:${port}`, `localabstract:${socket}`); let t = []; for (let i = 0; i < 40 && !t.length; i++) { try { t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).filter(x => x.type === 'page' && x.url.startsWith(SITE)); } catch { /* 아직 */ } if (!t.length) { if (i % 8 === 7) again(); await nap(3000); } } say('- 열린 탭', JSON.stringify(t.map(x => x.url))); return t[0]; };
+const wait = new Map(); let ws, n = 0;
+const take = async tab => { ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; }); ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { wait.get(d.id)?.(d); wait.delete(d.id); } }; await cdp('Runtime.enable'); await cdp('Page.enable'); };
+const first = await find(9222, 'chrome_devtools_remote', visit); await nap(30000); const open = await shot('open');
 const cdp = (method, params = {}) => new Promise(ok => { const id = ++n; wait.set(id, ok); ws.send(JSON.stringify({ id, method, params })); });
 const run = async js => { const r = await cdp('Runtime.evaluate', { expression: `(() => { ${js} })()`, returnByValue: true, awaitPromise: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result?.result?.value; };
 const py = readFileSync(join(import.meta.dirname, 'iphone.py'), 'utf8'), MEASURE = py.split("MEASURE = r'''")[1].split("'''")[0], [POKE, BUBBLE] = ['POKE', 'BUBBLE'].map(k => py.split(`${k} = '''`)[1].split("'''")[0]), UNFOLD = py.split('UNFOLD = "')[1].split('"')[0];
@@ -52,8 +50,7 @@ let lean = 50 * Math.PI / 180;                                                  
 const hold = async (ms, f) => { const t0 = performance.now(); for (let t = 0; t < ms; t = performance.now() - t0) { feel(f(t)); await nap(8); } };
 const slap = async (speed) => { const go = speed / 0.17; await hold(1800, t => 0.25 * Math.sin(t / 90)); await hold(170, () => -go); await hold(60, () => speed / 0.06); await hold(700, t => 0.6 * Math.sin(t / 40) * Math.exp(-t / 150)); };
 try {
-  await cdp('Runtime.enable'); await cdp('Page.enable');
-  await go('/', 'home');
+  await take(first); await go('/', 'home');
   await run(`window.__m = []; addEventListener('devicemotion', e => { const a = e.acceleration, g = e.accelerationIncludingGravity; window.__m.push([Math.round(e.timeStamp), a && a.x == null ? null : a && [a.x, a.y, a.z].map(v => +v.toFixed(2)), g && g.x != null ? [g.x, g.y, g.z].map(v => +v.toFixed(2)) : null, e.interval]); })`);
   await hold(1500, () => 0); say('  가만히 들었을 때', JSON.stringify((await run('return window.__m')).slice(-3)), '|', await run('return document.querySelector(".tk").dataset.slap'));
   saw.slaps = [];
@@ -86,6 +83,15 @@ try {
   const r = await run('const b = document.querySelector(".tk-front .tk-r").getBoundingClientRect(); return [b.left + 60, b.top + 60]'), touch = (type, x, y) => cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   await touch('touchStart', ...r); for (let i = 1; i <= 24; i++) { await touch('touchMove', r[0] + i * 5, r[1] + i * 0.3); await nap(16); } await nap(1200);
   const pull = await run('return document.querySelector(".tk-front .tk-r").style.getPropertyValue("--pull")'); saw.front.tear = await shot('tear');
-  await touch('touchEnd'); await nap(3500); const sheet = front(); writeFileSync(join(OUT, 'android-tear-sheet.png'), adb('exec-out', 'screencap', '-p')); saw.tear = { pull, sheet, said: await run('return document.querySelector(".tdy-next").textContent').catch(e => String(e).slice(0, 120)) }; say('  당겨 뜯기', JSON.stringify(saw.tear)); sh('input', 'keyevent', 'BACK');
+  await touch('touchEnd'); await nap(3500); const sheet = front(); writeFileSync(join(OUT, 'android-tear-sheet.png'), adb('exec-out', 'screencap', '-p')); saw.tear = { pull, sheet, said: await run('return document.querySelector(".tdy-next").textContent').catch(e => String(e).slice(0, 120)) }; say('  당겨 뜯기', JSON.stringify(saw.tear)); sh('input', 'keyevent', 'BACK'); await nap(1500);
+  // 글자를 크게(1.3배) 해 둔 휴대폰에서, 메신저 같은 앱 안에서 열 때. 앱 안의 브라우저(WebView)는 휴대폰의 글자 크기를 따라 글자만 키운다
+  APP = 'org.chromium.webview_shell'; sh('settings', 'put', 'system', 'font_scale', '1.3'); await nap(3000);
+  const inside = () => sh('am', 'start', '-a', 'android.intent.action.VIEW', '-d', `${SITE}/`, '-n', `${APP}/.WebViewBrowserActivity`); say('  앱 안에서 열기', inside()); await nap(20000);
+  const pid = sh('pidof', APP); if (!/^\d+$/.test(pid)) throw new Error(`앱 안의 브라우저가 없다: ${pid}`);
+  const tab = await find(9223, `webview_devtools_remote_${pid}`, inside); if (!tab) throw new Error('앱 안의 브라우저에서 사이트를 찾지 못했다');
+  const WIDE = 'const e = document.querySelector("h1"), c = document.createElement("canvas").getContext("2d"), s = getComputedStyle(e); const g = document.createElement("b"); g.textContent = "만 원"; g.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:800 100px " + s.fontFamily; document.body.append(g); c.font = "800 100px " + s.fontFamily; const r = g.getBoundingClientRect().width / c.measureText("만 원").width; g.remove(); return +r.toFixed(2);';
+  ws.close(); await take(tab); saw.big = { scale: 1.3, app: sh('dumpsys', 'package', 'com.google.android.webview').match(/versionName=(\S+)/)?.[1], pages: {} };
+  for (const [path, name] of [['/', 'home'], [STORE, 'store'], ['/search/?q=' + encodeURIComponent('을지로'), 'search'], ['/saved/', 'saved'], ['/q/places-dining--seoul-seocho/', 'question']]) { const key = `big-${name}`; await page(path, key, 6000); saw.big.pages[name] = { grown: await run(WIDE), over: saw.pages[key].over, small: saw.pages[key].small, ...saw.lines[key] }; delete saw.pages[key]; delete saw.lines[key]; say('  글자를 키운', name, JSON.stringify(saw.big.pages[name])); }
+  await go('/', 'big-turn'); await run('document.querySelector(".tk-front .tk-turn").click()'); await nap(7000); saw.front['big-turn'] = await shot('big-turn'); await lines('big-turn'); saw.big.pages.turn = { ...saw.lines['big-turn'] }; delete saw.lines['big-turn']; delete saw.pages['big-turn'];
 } catch (e) { say('! 눌러 보기 실패:', e); saw.error = String(e).slice(0, 1500); }
 writeFileSync(join(OUT, 'android.json'), JSON.stringify(saw, null, 1)); ws.close(); tel.end(); process.exit(0);

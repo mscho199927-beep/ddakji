@@ -75,7 +75,7 @@ export const NewTab = () => <i className="sr"> 원본 보기(새 창)</i>;
 // 제목 아래의 한 줄: 추천 수(그 가게의 원본으로 가는 링크)와 측정 날짜. 물어본 질문과 AI가 한 말은 가게 화면의 접은 줄에 있다
 type Named = { slug: string; ai: number; m4: number; week: string };
 export function Origin({ of: s }: { of: Named }) {
-  return <p className="tdy-src own"><a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 `}<i className="wide">4주 동안 </i>{`${s.m4}번 추천`}<NewTab /></a>{'\u00a0· '}<time dateTime={s.week}>{s.week} 측정</time></p>;      // 가운뎃점은 앞말에 붙인다. 줄이 바뀌어도 점으로 시작하는 줄이 없게
+  return <p className="tdy-src own dots"><Dots of={[<a href={genrankEntity(s.slug)} target="_blank" rel="noopener">{`GenRank.com: AI ${s.ai}곳이 `}<i className="wide">4주 동안 </i>{`${s.m4}번 추천`}<NewTab /></a>, <time dateTime={s.week}>{s.week} 측정</time>]} /></p>;
 }
 
 // 합친 숫자 바로 아래의 원본 링크: 그 숫자를 센 지역 질문들의 GenRank.com 목록과 측정 날짜
@@ -86,15 +86,15 @@ export function SumSource({ week }: { week: string }) {
 // 목록의 제목 바로 아래에 두는 원본 링크. 추천 수가 나온 GenRank.com의 그 질문이나 지역 목록과 측정 날짜
 export function ListSource({ question, week, label }: { question?: { slug: string; text: string }; week: string; label?: string }) {
   return (
-    <p className="tdy-src"><span>{label ?? 'AI 추천 수'}: <a href={question ? genrankQuestion(question.slug) : GENRANK_REGIONS} target="_blank" rel="noopener">GenRank.com <i>{question ? `“${question.text}”` : '지역별 목록'}</i></a>{'\u00a0· '}<time dateTime={week}>{week} 측정</time></span></p>
+    <p className="tdy-src dots"><Dots of={[<>{label ?? 'AI 추천 수'}: <a href={question ? genrankQuestion(question.slug) : GENRANK_REGIONS} target="_blank" rel="noopener">GenRank.com <i>{question ? `“${question.text}”` : '지역별 목록'}</i><NewTab /></a></>, <time dateTime={week}>{week} 측정</time>]} /></p>
   );
 }
 
 export function SourceLine({ entity, question, place, regions, week, note }: { entity?: string; question?: string; place?: [leaf: string, region: string]; regions?: boolean; week: string; note?: string }) {
   return (
     <p className="source dots">
-      <Dots of={[<>출처 <a href={GENRANK} target="_blank" rel="noopener">GenRank.com</a></>, entity && <a href={genrankEntity(entity)} target="_blank" rel="noopener">이 가게</a>, question && <a href={genrankQuestion(question)} target="_blank" rel="noopener">이 질문</a>,
-        place && <a href={genrankPlace(...place)} target="_blank" rel="noopener">이 지역 순위</a>, regions && <a href={GENRANK_REGIONS} target="_blank" rel="noopener">지역 지수</a>, <><time dateTime={week}>{week}</time> 측정</>]} />
+      <Dots of={[<>출처 <a href={GENRANK} target="_blank" rel="noopener">GenRank.com<NewTab /></a></>, entity && <a href={genrankEntity(entity)} target="_blank" rel="noopener">이 가게<NewTab /></a>, question && <a href={genrankQuestion(question)} target="_blank" rel="noopener">이 질문<NewTab /></a>,
+        place && <a href={genrankPlace(...place)} target="_blank" rel="noopener">이 지역 순위<NewTab /></a>, regions && <a href={GENRANK_REGIONS} target="_blank" rel="noopener">지역 지수<NewTab /></a>, <><time dateTime={week}>{week}</time> 측정</>]} />
       {note && <span className="full">{note}</span>}
     </p>
   );
@@ -106,11 +106,13 @@ type Replied = { slug: string; name: string; model: string; before: string; q: s
 export const SaidSource = ({ r }: { r: Replied }) => <Dots of={[<>GenRank.com: <a href={genrankEntity(r.slug)} target="_blank" rel="noopener">{r.name}<NewTab /></a></>, <a href={genrankQuestion(r.q)} target="_blank" rel="noopener">질문<NewTab /></a>, <><time dateTime={r.week}>{+r.week.slice(5, 7)}/{+r.week.slice(8, 10)}</time> 측정</>]} />;
 export function Reply({ r, here }: { r: Replied; here?: boolean }) {
   return (
-    <dl className="reply">
-      <div><dt>추천할 때</dt><dd>“{r.before}…”<small className="dots"><SaidSource r={r} /></small></dd></div>
-      <div><dt>딱지 받고</dt><dd>“{r.short.join(' … ')}”</dd></div>
-      <div className="by"><small>{r.model}에 {here ? '이 가게' : <Link href={`/e/${encodeURIComponent(r.slug)}/`}>{r.name}</Link>} 딱지를 세 번 보내<br />세 번 다 다른 <Link href="/method/#reply">사과문</Link>을 받았어요.</small></div>
-    </dl>
+    <div className="reply">
+      <dl>
+        <div><dt>추천할 때</dt><dd>“{r.before}…”<small className="dots"><SaidSource r={r} /></small></dd></div>
+        <div><dt>딱지 받고</dt><dd>“{r.short.join(' … ')}”</dd></div>
+      </dl>
+      <p className="by"><small>{r.model}에 {here ? '이 가게' : <Link href={`/e/${encodeURIComponent(r.slug)}/`}>{r.name}</Link>} 딱지를 세 번 보내<br />세 번 다 다른 <Link href="/method/#reply">사과문</Link>을 받았어요.</small></p>
+    </div>
   );
 }
 

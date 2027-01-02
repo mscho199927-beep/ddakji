@@ -59,10 +59,27 @@ const sight = await (async () => {                                              
   const m = await p.evaluate(measure); await p.close(); const blind = Object.keys(m.lines).filter(k => !m.lines[k].length); if (blind.length) console.log(`- 자가 못 찾은 것: ${blind.join(', ')}`); return !blind.length;
 })();
 
+// 글자를 크게 해 둔 휴대폰: 카카오톡 같은 앱 안에서 열면 휴대폰의 글자 크기 설정을 따라 글자만 커진다. 360px에서 1.15배, 1.3배로 키워 아홉 화면을 본다.
+//   화면을 확대해 두면 폭이 좁아진다. 280px에서도 본다. 줄이 늘어나는 것은 괜찮고, 잘리거나 겹치거나 틀 밖으로 나가거나 세로로 서면 안 된다
+const big = { times: [1.15, 1.3], slim: 280, seen: 0, bad: [] };
+for (const [w, k] of [...big.times.map(k => [360, k]), [big.slim, 1]]) for (const [title, path] of PAGES) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: 740 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage();
+  await page.goto(SITE + path, { waitUntil: 'load' }); await page.waitForTimeout(900);
+  await page.evaluate(k => {
+    document.querySelectorAll('details').forEach(d => { d.open = true; }); document.querySelectorAll('.fold-body[hidden]').forEach(d => { d.hidden = false; }); if (k === 1) return;
+    const all = [...document.body.querySelectorAll('*')].filter(x => !x.closest('svg,script,style')), was = all.map(x => parseFloat(getComputedStyle(x).fontSize)); all.forEach((x, i) => x.style.setProperty('font-size', `${was[i] * k}px`, 'important'));
+    document.head.append(Object.assign(document.createElement('style'), { textContent: `[data-cut] .tk-l::after, [data-cut] .tk-teeth, .what::before { font-size: ${12 * k}px !important; }` }));
+  }, k);
+  await page.waitForTimeout(250); const m = await page.evaluate(measure), out = ['잘린 글자', '겹친 글자', '틀 밖으로 나간 글자', '한 글자씩 세로로 선 글'].flatMap(t => m.lines[t].map(x => `${t} ${x}`)); if (m.over > 0) out.push(`가로로 ${m.over}px 넘친다`);
+  big.seen++; for (const o of out) big.bad.push(`${title} ${w}px ${k}배: ${o}`); await ctx.close();
+}
+bad.push(...big.bad);
+
 // 첫 화면 390x844: 위에서부터 무엇이 몇 px에 오는가
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage();
 await page.goto(SITE + '/', { waitUntil: 'load' }); await page.addStyleTag({ content: '.net-fail { display: none !important; }' }); await page.waitForTimeout(1200);      // 지도를 못 받는 컴퓨터에서 재도 그 알림에 자리가 밀리지 않게 한다
-const layout = await page.evaluate(() => { const hex = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? []; return m[3] === 0 ? '' : '#' + m.slice(0, 3).map(x => Math.round(x).toString(16).padStart(2, '0')).join(''); }, face = el => el.querySelector('.tk-front') ?? (el.matches('.tk-turn') ? el.firstElementChild : el); return [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크', '.tdy-sub + .tdy-src a'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['받는 이', '.tk-front .tk-to'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['지도의 색 풀이', '.tdy .legend'], ['뜯으면, 넘기면 어떻게 되는지', '.tdy-next'], ['[친구에게 보내기]', '.tdy-do .btn:not(.soft)'], ['[AI에게 사과받기]', '.tdy-do .soft'], ['먼저 받은 AI의 답', '.tdy-again'], ['[약속에 담기]', '.tdy-keep'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
+const layout = await page.evaluate(() => { for (const a of document.getAnimations()) try { a.finish(); } catch { /* 끝이 없는 움직임은 그대로 둔다 */ }      // 딱지가 슬쩍 벌어지는 중에 재면 단추가 기운 만큼 크게 재진다
+  const hex = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? []; return m[3] === 0 ? '' : '#' + m.slice(0, 3).map(x => Math.round(x).toString(16).padStart(2, '0')).join(''); }, face = el => el.querySelector('.tk-front') ?? (el.matches('.tk-turn') ? el.firstElementChild : el); return [['제목 두 줄', '.tdy-h'], ['설명 한 줄', '.tdy-sub'], ['GenRank.com 원본 링크', '.tdy-sub + .tdy-src a'], ['지도', '.tdy-map'], ['가는 때 단추', '.tdy-map .chip'], ['딱지 한 장', '.tdy .tk'], ['딱지에 적힌 값', '.tk-front .tk-stub b'], ['받는 이', '.tk-front .tk-to'], ['[딱지 넘기기]', '.tk-front .tk-turn'], ['지도의 색 풀이', '.tdy .legend'], ['뜯으면, 넘기면 어떻게 되는지', '.tdy-next'], ['[친구에게 보내기]', '.tdy-do .btn:not(.soft)'], ['[AI에게 사과받기]', '.tdy-do .soft'], ['먼저 받은 AI의 답', '.tdy-again'], ['[약속에 담기]', '.tdy-keep'], ['가게를 넣는 칸', '.ask .search'], ['이번 주 딱지 값', '.wk'], ['AI가 말하지 않은 것', '.find'], ['다시 열 때', '.again']]
   .map(([name, q]) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), s = getComputedStyle(face(el)); return { name, top: Math.round(r.top + scrollY), left: Math.round(r.left), h: Math.round(r.height), w: Math.round(r.width), font: `${parseFloat(s.fontSize)}px ${s.fontWeight}`, color: hex(s.color), back: hex(s.backgroundColor) || (name === '딱지 한 장' ? s.getPropertyValue('--paper').trim() : '') }; }); });
 const foot = layout.find(o => o.name === '[친구에게 보내기]');
 if (foot.top + foot.h > 844) bad.push(`첫 화면 390px: 할 일 단추가 첫 화면 밖에 있다 (${foot.top + foot.h}px)`);
@@ -75,6 +92,7 @@ if (!(motion.press <= 0.1 && motion.flip > 0.2 && motion.flip < 0.8)) bad.push(`
 // 눌러 보기
 const tried = [], fits = [], check = (what, ok) => { tried.push([what, ok]); if (!ok) bad.push(`안 된다: ${what}`); };
 check('일부러 망친 쪽에서 글줄의 여덟 가지를 모두 찾아내기', sight);
+check(`글자를 ${big.times.join('배, ')}배로 키운 휴대폰과 ${big.slim}px까지 좁힌 화면에서도 아홉 화면에 잘리거나 겹치거나 틀 밖으로 나간 글자가 없기`, !big.bad.length && big.seen === PAGES.length * (big.times.length + 1));
 const text = q => page.locator(q).first().innerText();
 const go = () => page.locator('.tdy-do').innerText(), hides = await page.locator('.tk-back').count() === 0 && !/길찾기/.test(await go());
 await page.locator('.tk-front .tk-turn').click(); await page.waitForTimeout(900);
@@ -167,11 +185,12 @@ for (const [w, h] of [[360, 640], [390, 844]]) {
     for (const u of document.querySelectorAll('.tdy-map .map-ui:not([hidden]), .tdy-map .map-zoom')) if (u.getClientRects().length && +getComputedStyle(u).opacity > 0 && hit(c, B(u), 1)) out.push('단추에 가렸다');
     return { text: el.innerText.trim(), out };
   });
+  const still = async () => { let t = await look(); for (let i = 0; i < 5 && t?.out.length; i++) { await p.waitForTimeout(250); t = await look(); } return t; };      // 바쁜 컴퓨터에서는 말풍선이 제자리에 앉기 전에 볼 때가 있다. 어긋나 보이면 조금 기다렸다 다시 본다
   await p.goto(SITE + `/e/${encodeURIComponent(site.front.slug)}/?demo=roads&zone=1`, { waitUntil: 'load' });
   if (!await p.waitForSelector('.tagbox .hold > *', { timeout: 30000, state: 'attached' }).then(() => true).catch(() => false)) { await c.close(); continue; }
   await p.waitForTimeout(600); const m = await p.locator('.tdy-map').boundingBox(), tk = await p.locator('.tk').boundingBox();
-  for (let y = m.y + 66; y < tk.y - 12; y += 30) for (let x = 16; x < w - 72; x += 44) { await p.mouse.click(x, y); await p.waitForTimeout(150); const t = await look(); if (!t) continue; moved++; kinds.add(t.text); for (const o of t.out) over.push(`${w}px ${t.text}: ${o}`); }
-  await p.locator('.tk-front .tk-turn').click(); if (await p.waitForSelector('.tagbox .is-lot', { timeout: 20000, state: 'attached' }).then(() => true).catch(() => false)) { await p.waitForTimeout(900); const t = await look(); moved++; for (const o of t?.out ?? []) over.push(`${w}px 넘긴 뒤 ${t.text}: ${o}`); }
+  for (let y = m.y + 66; y < tk.y - 12; y += 30) for (let x = 16; x < w - 72; x += 44) { await p.mouse.click(x, y); await p.waitForTimeout(150); const t = await still(); if (!t) continue; moved++; kinds.add(t.text); for (const o of t.out) over.push(`${w}px ${t.text}: ${o}`); }
+  await p.locator('.tk-front .tk-turn').click(); if (await p.waitForSelector('.tagbox .is-lot', { timeout: 20000, state: 'attached' }).then(() => true).catch(() => false)) { await p.waitForTimeout(900); const t = await still(); moved++; for (const o of t?.out ?? []) over.push(`${w}px 넘긴 뒤 ${t.text}: ${o}`); }
   await c.close();
 }
 const torn = over.filter(o => /글자가/.test(o));                                            // 글자가 깨지면 하나라도 실패한다. 가리는 것은 그날의 가게와 길 모양에 따라 드물게 생길 수 있어 백에 셋까지 봐주고 적어 둔다
@@ -252,11 +271,12 @@ const md = ['# 휴대폰 화면을 잰 기록', '', '`npm run check:phone`이 �
 const sum = f => rows.reduce((n, r) => n + f(r), 0);
 const inks = new Set(rows.flatMap(r => Object.keys(r.inks))), told = {                     // README의 표에 옮기는 잰 값
   widths: WIDTHS, screens: PAGES.length, fits, over: rows.filter(r => r.over > 0).length, short: Math.min(...rows.map(r => r.short)), low: Math.min(...rows.map(r => r.low)), asks: sum(r => r.asks.length), inks: [...inks], odd: [...inks].filter(c => !INKS.has(c)).length,
-  motion, sizes: [...new Set(rows.filter(r => r.w === 390).flatMap(r => Object.keys(r.sizes).map(Number)))].sort((a, b) => b - a), common: Object.fromEntries(Object.keys(rows[0].common).map(k => [k, sum(r => r.common[k])])),
+  big: { times: big.times, slim: big.slim, bad: big.bad.length }, motion, sizes: [...new Set(rows.filter(r => r.w === 390).flatMap(r => Object.keys(r.sizes).map(Number)))].sort((a, b) => b - a), common: Object.fromEntries(Object.keys(rows[0].common).map(k => [k, sum(r => r.common[k])])),
   lines: Object.fromEntries(Object.keys(rows[0].lines).map(k => [k, sum(r => r.lines[k].length)])),
 };
 told.say = [                                                                                // 마지막에 찍는 줄. README에 그대로 옮긴다
-  `- 폭 ${told.widths.length}가지 × 화면 ${told.screens}개: 가로 넘침 ${told.over}곳, 가장 낮은 누르는 칸 ${told.short}px, 가장 낮은 글자 대비 ${told.low}:1, 이름 없는 색 ${told.odd}, 눌림 ${motion.press}초, 넘김 ${motion.flip}초`,
+  `- 폭 ${told.widths.length}가지 × 화면 ${told.screens}개: 가로 넘침 ${told.over}곳, 가장 낮은 누르는 칸 ${told.short}px, 가장 낮은 글자 대비 ${told.low}:1`,
+  `- 이름 없는 색 ${told.odd}, 눌림 ${motion.press}초, 넘김 ${motion.flip}초`,
   `- 훑은 요소 ${sum(r => r.looked).toLocaleString()}개: ${Object.entries(told.common).map(([k, n]) => `${k} ${n}`).join(', ')}`,
   `- 훑은 글 ${sum(r => r.words).toLocaleString()}조각: ${Object.entries(told.lines).map(([k, n]) => `${k} ${n}`).join(', ')}`,
   `- 보내기 단추까지 한 화면: ${told.fits.join(', ').replace(/x/g, '×')}`,

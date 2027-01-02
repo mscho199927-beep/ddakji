@@ -7,7 +7,7 @@ export const SAY = {
   mapFail: '지도를 불러오지 못했어요.',
   mapFailMore: '딱지는 그대로 넘길 수 있어요.',
   listWait: '가게를 찾는 중이에요',
-  listSlow: '연결이 느려 조금 걸려요. 가게를 찾는 중이에요',
+  listSlow: '연결이 느려 조금 걸려요. 가게를 찾는 중이에요.',
   listFail: '가게 목록을 불러오지 못했어요',
   none: (q: string) => `‘${q}’ 가게를 찾지 못했어요`,
   noneMore: '이름의 앞부분으로 찾아요. 지역을 고르면 이름 일부로도 찾을 수 있어요.',

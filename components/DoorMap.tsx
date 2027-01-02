@@ -98,7 +98,8 @@ function style(lat: number): StyleSpecification {
       { id: 'bldg', type: 'fill', source: 'ofm', 'source-layer': 'building', paint: { 'fill-color': C.roof, 'fill-outline-color': C.wall } },
       { id: 'bldg-3d', type: 'fill-extrusion', source: 'ofm', 'source-layer': 'building', layout: { visibility: 'none' },
         paint: { 'fill-extrusion-color': C.block, 'fill-extrusion-height': tall('render_height', 7, []), 'fill-extrusion-base': tall('render_min_height', 0, []), 'fill-extrusion-vertical-gradient': false } },
-      { id: 'road-name', type: 'symbol', source: 'ofm', 'source-layer': 'transportation_name', layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name:ko'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-letter-spacing': 0.2, 'text-padding': 8, 'symbol-spacing': 150 },
+      // 길 이름은 길이 어느 쪽으로 뻗었든 가로로 쓴다. 길을 따라 쓰면 세로로 선 길에서 글자가 한 자씩 떨어지고 숫자는 눕는다
+      { id: 'road-name', type: 'symbol', source: 'ofm', 'source-layer': 'transportation_name', layout: { 'symbol-placement': 'line', 'text-rotation-alignment': 'viewport', 'text-pitch-alignment': 'viewport', 'text-field': ['coalesce', ['get', 'name:ko'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-letter-spacing': 0.02, 'text-padding': 8, 'symbol-spacing': 150 },
         paint: { 'text-color': C.text, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4 } },
     ],
   };
@@ -178,7 +179,7 @@ type State = {
   came: 0 | 1 | 2;                                                                              // 첫 화면에서 달려오는 차. 0은 아직, 1은 오는 중, 2는 도착
   mine: boolean; nudge: boolean;                                                                // mine: 지금 선 자리가 사람이 옮긴 자리인가. nudge: 말풍선이 가렸으면 지도를 한 번 밀어도 되는가
   hand: boolean;                                                                                // 사람이 지도에 손을 댔는가. 그 전에는 가게와 차, 까닭만 두고, 손을 대면 확대 단추와 다른 자리의 금액, 먼 주차장까지 보여 준다
-  anim: number; dodge: number; len: number; k: number; homed: boolean; sizer?: ResizeObserver;   // homed: 사람이 지도를 옮기기 전. 지도 크기가 바뀌면 처음 범위를 다시 맞춘다
+  anim: number; dodge: number; len: number; k: number; homed: boolean; sizer?: ResizeObserver; chips?: MutationObserver;   // homed: 사람이 지도를 옮기기 전. 지도 크기가 바뀌면 처음 범위를 다시 맞춘다
 };
 const blank = (): State => ({ ready: false, came: 0, lotAt: null, both: null, mine: false, nudge: false, sent: null, first: null, firstDir: 0, cause: null, goal: null, trip: 0, marks: [], tips: [], hoverKey: '', tagKey: '-', roads: [], raw: new Map(), graph: null, locked: false, bands: [], lotDirs: [], lanes: [], curbs: [], shop: 0, alone: false, only: -1, way: [], holdKey: '', pos: null, dir: 0, rot: 0, touched: false, hand: false, moving: false, solid: false, onZone: -1, who: { on: false, u: 0, blink: false, raf: 0, beeps: [] }, anim: 0, dodge: 0, len: 34, k: CAR_LEN / 11.2, homed: true });
 
@@ -504,7 +505,7 @@ export default function DoorMap(props: Props) {
   // 그릴 주차장: 차가 가 있는 곳 하나, 사람이 지도에 손대기 전에는 가게 가까이의 것만, 그 뒤에는 모두
   function pickLots() {
     const s = st.current, map = s.map; if (!map || !s.ready) return;
-    for (const id of ['lot-fill', 'lot-line', 'lot-bays', 'lane-fill', 'lot-p']) map.setFilter(id, s.only >= 0 ? ['==', ['get', 'i'], s.only] : s.hand || now.current.free ? null : ['<', ['get', 'd'], NEARBY]);
+    for (const id of ['lot-fill', 'lot-line', 'lot-bays', 'lane-fill', 'lot-p']) map.setFilter(id, s.only >= 0 ? ['==', ['get', 'i'], id === 'lot-p' ? -1 : s.only] : s.hand || now.current.free ? null : ['<', ['get', 'd'], NEARBY]);      // 차가 서 있는 주차장의 P는 말풍선에 있다. 바닥에도 적으면 차 뒤로 반쯤 삐져나온다
   }
   // 입체에서 보는 방향: 선 차에서 가게 쪽으로 조금만 돌린다
   function facing() {
@@ -582,7 +583,7 @@ export default function DoorMap(props: Props) {
     s.onZone = h.i;
     showTag(h); showTips(h);
     const zone = h.i >= 0 && !h.lot ? now.current.zones[h.i] : null; s.cause = zone ? zone.p : h.line === 2 ? lineSpot(xy(s.pos)) : null; data('ring', FC(zone ? [pointOf(zone.p, { r: RADIUS[zone.k] })] : [])); lead();
-    s.way = h.lot ? smooth(walkWay(h.lot.p), 4).map(ll) : [];
+    s.way = h.lot ? smooth(walkWay(s.pos), 4).map(ll) : [];                                                  // 걷는 길은 선 차에서 시작한다. 길가 주차장은 자료의 점이 건물 쪽에 있어, 거기서 그으면 차 밖으로 꼬리가 남는다
     data('walk', s.way.length ? FC([lineOf(s.way)]) : FC([])); quiet(h.lot); veil(!h.lot);
     if (s.solid) clearing();
     if (say && s.touched) now.current.onCar?.({ at: s.pos, zone: h.zone, lot: h.lot, line: h.line, when: h.when, lined: h.lined, mine: s.mine });
@@ -939,6 +940,8 @@ export default function DoorMap(props: Props) {
             s.car = new ml.Marker({ element: node, anchor: 'center' }).setLngLat(center).addTo(map);
             s.tag = new ml.Marker({ element: el('tagbox', ''), anchor: 'center' }).setLngLat(center).addTo(map);
             dragCar(node, map);
+            s.chips = new MutationObserver(dodge);                                            // 지도 위의 단추가 나오거나 들어가면 그 자리의 길 이름을 다시 비킨다. 반쯤 가린 이름이 남지 않게
+            for (const e of box.current?.parentElement?.querySelectorAll('.map-ui') ?? []) s.chips.observe(e, { attributes: true, attributeFilter: ['hidden'] });
             now.current.api?.({ driveTo: send, goBack: comeBack });
           }
           plan(); drawZones(); drawLines(); drawMarks(); pickLots(); show3d(now.current.tilt);
@@ -998,7 +1001,7 @@ export default function DoorMap(props: Props) {
     })();
     return () => {
       dead = true; cancelAnimationFrame(watch); cancelAnimationFrame(s.anim); cancelAnimationFrame(s.dodge); quietWho(); now.current.api?.(null);
-      s.sizer?.disconnect(); [...s.marks, ...s.tips].forEach(m => m.remove()); s.hover?.remove(); s.car?.remove(); s.tag?.remove(); s.map?.remove();
+      s.sizer?.disconnect(); s.chips?.disconnect(); [...s.marks, ...s.tips].forEach(m => m.remove()); s.hover?.remove(); s.car?.remove(); s.tag?.remove(); s.map?.remove();
       Object.assign(s, blank(), { map: undefined, ml: undefined, car: undefined, tag: undefined, body: undefined, hover: undefined });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

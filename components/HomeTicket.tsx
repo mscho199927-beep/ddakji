@@ -18,13 +18,14 @@ import { siteJson } from '@/lib/pack';
 import { sendTicket, ticketText, TORN } from '@/lib/send';
 import type { Hoods } from '@/lib/site';
 import { loadAiStore, loadPath } from '@/lib/storeData';
+import { nb } from '@/lib/text';
 import { useAppoint } from '@/lib/useAppoint';
 import { heardSay, sentSay, useDue } from '@/lib/useDue';
 import { askLines, lotLines, remindText } from '@/lib/verdict';
 import { useAround } from '@/lib/useAround';
 import { condAt, dayText, dayWord, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
 import AiSheet from './AiSheet';
-import BigTicket, { HitHint, type Slap } from './BigTicket';
+import BigTicket, { HitHint, nearSay, type Slap } from './BigTicket';
 import FirstMap, { type Drawn } from './FirstMap';
 import type { MapApi } from './DoorMap';
 import MiniMap from './MiniMap';
@@ -109,20 +110,20 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene, repl
   };
   const lotSay = alt ? `${lotName(alt.lot.n)}, 걸어서 ${walkMin(alt.lot.d)}분` : '', hours = alt ? hoursText(alt, when) : '';
   const cal = calendar(...remindText(cur.name, v, whenText(when, today), back && alt && { name: lotName(alt.lot.n), min: walkMin(alt.lot.d), fee: alt.lot.fee }), absolute(cur.path), remind(when, now).at, now);
-  const keep = () => { keepStore({ key: cur.key, name: cur.name, path: cur.path, where: cur.sub, door: v.won, at: Date.now(), day: when.day, hour: when.hour }); setSaid('이 휴대폰에 담아 뒀어요. 다음에 열면 맨 위에 나와요'); };
+  const keep = () => { keepStore({ key: cur.key, name: cur.name, path: cur.path, where: cur.sub, door: v.won, at: Date.now(), day: when.day, hour: when.hour }); setSaid('이 휴대폰에 담아 뒀어요. 다음에 열면 맨 위에 나와요.'); };
   const sent = absolute(sentPath(cur.path, formatWhen(when))), card = { name: cur.name, v, when: whenText(when, today), url: sent, ai: !!due?.many };
   const send = async (pulled = false) => { setTorn(false); const r = await sendTicket(card, pulled); if (r === TORN) setTorn(true); else setSaid(r); };
   const flip = (power?: number) => {                                                       // 딱지치기처럼, 넘긴 딱지는 내 것이 된다
     const over = !back; setBack(over); setCarSay(''); if (over && alt) { setTilt(false); setSensor(false); }      // 댈 곳까지의 길은 평면에서 가게와 함께 보인다
     if (over && v.tone === 'fine') setMany(winTicket({ key: cur.key, name: cur.name, path: cur.path, won: v.won, fee: alt && alt.open !== false ? alt.lot.fee : null, day: today, ...(alt && alt.open !== false ? { lot: lotName(alt.lot.n), min: walkMin(alt.lot.d) } : {}), ...(cur.ai ? { slug: cur.ai.slug, ai: cur.ai.ai, week: cur.ai.week } : {}) }));
-    setSaid(!over ? '' : `${power ? `${power.toFixed(1)}m/s로 쳐서 ` : ''}${v.tone === 'fine' ? '내 딱지가 됐어요' : '넘겼어요'}`);
+    setSaid(!over ? '' : `${power ? `${power.toFixed(1)}m/s로 쳐서 ` : ''}${v.tone === 'fine' ? '내 딱지가 됐어요' : '넘겼어요.'}`);
   };
 
   const near = !!mine?.hood && !other && !guest, own = !!mine && !mine.hood && !other && !guest;
   const head = (back && lotLines(alt, v)) || askLines(own ? `${mine!.day ? `${dayText(mine!.day, today)} 가는` : '담아 둔'} ${cur.name}` : `AI가 추천한 ${cur.name}`, v, own && mine!.day ? '' : dayWord(when.day, today));      // 딱지를 넘기면 제목도 댈 곳의 값으로 바뀐다
   return (
     <section className="tdy" aria-label={own ? '내 약속의 딱지' : near ? '우리 동네의 오늘 딱지' : '오늘의 딱지'}>
-      <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
+      <h1 className="tdy-h">{nb(head[0])}<br />{nb(head[1])}</h1>
       <p className="tdy-sub">{near ? `${mine!.hood}의 오늘 딱지예요.` : due ? dueSay(due) : '어기기 전날 밤, 차 가져올 친구에게 먼저 보내는 과태료예요.'}{' '}{mine ? <button onClick={() => setOther(o => !o)}>{!other ? '다른 딱지 보기' : mine.hood ? '우리 동네 딱지 보기' : '내 약속 보기'}</button> : <Link href="/search/">갈 가게로 바꾸기</Link>}</p>
       {cur.ai ? <Origin of={cur.ai} /> : <p className="tdy-src">AI 추천 목록에는 없는 가게예요.</p>}
 
@@ -140,8 +141,8 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene, repl
       <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} to={due?.to} onSlap={setSlap} onTear={() => send(true)} tear={tear} /></div>
       </div>
       {fail && <Say text={SAY.mapFail} more={SAY.mapFailMore} again={again} />}{/* 요청이 실패하면 [다시 불러오기] */}
-      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : carSay || <HitHint slap={slap} first rest="지도를 누르면 차가 그리로 가요" />}</p>
-      <Legend curbs={drawn && !a.mapLines.length ? drawn.curbs : curbsNear(center, a.mapLines)} back={back && !!alt} />
+      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && !said.endsWith('.') && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : carSay || <HitHint slap={slap} near={nearSay(alt, a.loading ? '' : a.cover && !a.cover.lot ? SAY.noLotData : SAY.noLot)} rest="지도를 누르면 차가 그리로 가요." />}</p>
+      <Legend curbs={drawn && !a.mapLines.length ? drawn.curbs : curbsNear(center, a.mapLines)} back={back && !!alt && live} />
       {gone && <Say text={SAY.gone} />}{/* 찾는 가게가 자료에 없으면 */}
       {old && data.ai && <Say text={SAY.stale(data.ai.week)} />}{/* GenRank.com API가 응답하지 않으면 지난 답 */}
 
@@ -155,7 +156,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene, repl
       {(back || toAi) && <a className="row-main tdy-keep" href={cal.google} target="_blank" rel="noopener" onClick={e => { e.preventDefault(); setSheet(true); }}><Icon name="calendar" /><span className="row-text"><b>약속에 담기</b><small>전날 저녁 8시에 이 딱지를 다시 알려 드려요</small></span><Icon name="right" size={18} /></a>}
       {box && due && <AiSheet boxes={due.boxes} name={cur.name} v={v} text={to => noticeText(to, { name: cur.name, where: cur.sub.split(' · ').pop() ?? '', v, when: whenText(when, today), week: cur.ai!.week })} sent={billed} onSent={to => { put(to, false); setSaid(sentSay(to)); }} onHeard={(to, off) => { put(to, off); setSaid(heardSay(to, off)); setBox(false); setHit(h => h + 1); }} onClose={() => setBox(false)} />}
       {torn && <SendSheet name={cur.name} text={ticketText(card)} onSend={() => send()} onClose={() => setTorn(false)} />}
-      {sheet && <WhenSheet when={when} today={today} now={now} v={v} spot={[lotSay, hours].filter(Boolean).join(' · ')} cal={cal} name={cur.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
+      {sheet && <WhenSheet when={when} today={today} now={now} v={v} spot={[lotSay, hours]} cal={cal} name={cur.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
     </section>
   );
 }

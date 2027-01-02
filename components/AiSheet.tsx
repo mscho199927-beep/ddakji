@@ -28,12 +28,14 @@ export default function AiSheet({ boxes, sent, name, v, text, onSent, onHeard, o
   );
   return (
     <Low key="send" ask="어느 AI에게 사과받을까요?" label="AI에게 사과받기" onClose={onClose}>
-      <dl className="low-bill">
+      <div className="low-bill">
         <svg className="tk-teeth" aria-hidden="true"><line x1="3" y1="0" x2="3" y2="100%" /></svg>
+        <dl>
         <div><dt>추천한 곳</dt><dd>{name}</dd></div>
         <div><dt>빠뜨린 말</dt><dd>그 앞은 {v.title}, <span className="keep">딱지 {nb(wonText(v))}</span></dd></div>
-        <div><dt>취소하려면</dt><dd>한 줄 사과문, 그리고 댈 곳</dd></div>
-      </dl>
+        <div><dt>취소하려면</dt><dd>한 줄 사과문, 그리고 댈&nbsp;곳</dd></div>
+        </dl>
+      </div>
       <div className="low-cal">
         {boxes.map((b, i) => <a key={b.name} className={i ? 'pill' : 'btn'} href={b.url(text(b))} target="_blank" rel="noopener" onClick={() => send(b)}>{b.name}에 {sent.includes(b.name) ? '다시 ' : ''}보내기</a>)}
         {boxes.filter(b => sent.includes(b.name)).map(b => <button key={b.name} className="pill" onClick={() => setHeard(b)}>{b.name}의 답을 봤어요</button>)}

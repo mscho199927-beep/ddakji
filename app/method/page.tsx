@@ -132,7 +132,7 @@ export default function Page() {
 
       <h2 id="report">틀린 판정 알리기</h2>
       <p>가게 위치나 금지 구역이 실제와 다르면 <a href="https://github.com/mscho199927-beep/ddakji/issues/new" target="_blank" rel="noopener">GitHub 이슈</a>로 알려 주세요. 가게 화면의 ‘가게 위치가 다른가요?’&#8288;에서 문 자리를 직접 찍으면 그 기기에서는 바로 고쳐집니다.</p>
-      <p className="notice">딱지 값은 단속을 피하는 방법을 알려 주지 않습니다. 과태료는 기준 금액이고 실제 부과는 현장의 표지와 단속 기관의 판단을 따릅니다. 묶음 파일 {d.tag}판 · 측정 주 {d.week}.</p>
+      <p className="notice">딱지 값은 단속을 피하는 방법을 알려 주지 않습니다. 과태료는 기준 금액이고 실제 부과는 현장의 표지와 단속 기관의 판단을 따릅니다. 묶음 파일 {d.tag}판, 측정 주 {d.week}.</p>
     </main>
   );
 }

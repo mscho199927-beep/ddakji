@@ -19,7 +19,7 @@ import { SAY, SLOW_MS, isStale } from '@/lib/load';
 import { addRecent, getCond, getPin, isSaved, keepStore, setCond as saveCond, setPin, toggleStore, winTicket } from '@/lib/local';
 import { sendReply, sendTicket, ticketText, TORN } from '@/lib/send';
 import type { StoreLine, StorePage } from '@/lib/site';
-import { glue } from '@/lib/text';
+import { glue, nb } from '@/lib/text';
 import { LEAF_NAME, type Cand, type Cover } from '@/lib/types';
 import { useAppoint } from '@/lib/useAppoint';
 import { heardSay, sentSay, useDue } from '@/lib/useDue';
@@ -28,7 +28,7 @@ import { KIND_ORDER, useAround } from '@/lib/useAround';
 import { condAt, dayWord, firstWhen, formatWhen, hoursText, lotFor, remind, whenText } from '@/lib/when';
 import AiSheet from './AiSheet';
 import { Back } from './Back';
-import BigTicket, { HitHint, feeText, type Slap } from './BigTicket';
+import BigTicket, { HitHint, feeText, nearSay, type Slap } from './BigTicket';
 import type { CarInfo, MapApi } from './DoorMap';
 import SendSheet from './SendSheet';
 import WhenSheet from './WhenSheet';
@@ -118,7 +118,7 @@ export default function StoreView({ data }: { data: StoreData }) {
   useEffect(() => { if (center) addRecent({ key: data.key, name: data.name, path: data.path, where: data.sub, door: doorHit ? doorFine : loading ? null : doorLine ? lineFine : 0, at: Date.now() }); }, [data.key, !!center, doorHit?.k, loading, doorLine]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const changeCond = (c: Cond) => { setBase(c); saveCond(c); };
-  const save = () => { const on = toggleStore({ key: data.key, name: data.name, path: data.path, where: data.sub, door: doorHit ? doorFine : center ? (doorLine ? lineFine : 0) : null, at: Date.now() }); setSaved(on); setSaid(on ? '저장했어요' : '저장을 풀었어요'); };
+  const save = () => { const on = toggleStore({ key: data.key, name: data.name, path: data.path, where: data.sub, door: doorHit ? doorFine : center ? (doorLine ? lineFine : 0) : null, at: Date.now() }); setSaved(on); setSaid(on ? '저장했어요.' : '저장을 풀었어요.'); };
   const lotSay = best ? `${lotName(best.n)}, 걸어서 ${walkMin(best.d)}분` : '';
   const answered = replies.find(r => r.slug === data.ai?.slug);            // 이 가게의 딱지를 먼저 받아 본 AI의 답
   const { due, toAi, billed, put } = useDue(data, v, today, sent);        // due: 받는 이(추천만 하고 과태료라는 말은 하지 않은 AI)
@@ -131,12 +131,12 @@ export default function StoreView({ data }: { data: StoreData }) {
   const turnOver = (power?: number) => {                                                                   // 받은 딱지도 넘기면 내 것이 된다
     const over = !back; setBack(over); setCarSay(''); if (over && best) { setTilt(false); setSensor(false); }      // 댈 곳까지의 길은 평면에서 가게와 함께 보인다
     if (over && v.tone === 'fine') winTicket({ key: data.key, name: data.name, path: data.path, won: v.won, fee: alt && alt.open !== false ? alt.lot.fee : null, day: today, ...(alt && alt.open !== false ? { lot: lotName(alt.lot.n), min: walkMin(alt.lot.d) } : {}), ...(data.ai ? { slug: data.ai.slug, ai: data.ai.ai, week: data.ai.week } : {}) });
-    setSaid(!over ? '' : `${power ? `${power.toFixed(1)}m/s로 쳐서 ` : ''}${v.tone === 'fine' ? '내 딱지가 됐어요' : '넘겼어요'}${sent ? '. 보낸 사람에게 답해 주세요' : ''}`);
+    setSaid(!over ? '' : `${power ? `${power.toFixed(1)}m/s로 쳐서 ` : ''}${v.tone === 'fine' ? '내 딱지가 됐어요.' : '넘겼어요.'}${sent ? ' 보낸 사람에게 답해 주세요.' : ''}`);
   };
   const toMap = () => mapBox.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  const pinHere = (p: LngLat) => { setPin(data.key, p); setPinState(p); setPinning(false); setCarSay(''); setSaid('가게 위치를 바꿨어요. 이 기기에만 저장돼요'); };
+  const pinHere = (p: LngLat) => { setPin(data.key, p); setPinState(p); setPinning(false); setCarSay(''); setSaid('가게 위치를 바꿨어요. 이 기기에만 저장돼요.'); };
   const unpin = () => { setPin(data.key, null); setPinState(null); setCarSay(''); };
-  const startPin = () => { setPinning(true); setSaid('지도에서 가게 문 자리를 눌러 주세요'); toMap(); };
+  const startPin = () => { setPinning(true); setSaid('지도에서 가게 문 자리를 눌러 주세요.'); toMap(); };
   const onCar = (c: CarInfo) => { setCarSay(c.mine ? carText(c, cond) : ''); if (c.mine) setSaid(''); };
   const showLot = (l: Lot) => { if (tilt) { setTilt(false); setSensor(false); } setTimeout(() => api.current?.driveTo(l.p), tilt ? 60 : 0); toMap(); };
   // 딱지를 넘기면 지도의 차가 그 주차장으로 가고, 다시 넘기면 가게 앞으로 돌아온다
@@ -148,7 +148,7 @@ export default function StoreView({ data }: { data: StoreData }) {
   }, [lotAt?.[0], lotAt?.[1], mapOn, mapFail]);   // eslint-disable-line react-hooks/exhaustive-deps
   const at = when ?? firstWhen(today);
   const cal = calendar(...remindText(data.name, v, whenText(at, today), (!sent || back) && best && { name: lotName(best.n), min: walkMin(best.d), fee: best.fee }), absolute(data.path), remind(at, now).at, now);
-  const keep = () => { keepStore({ key: data.key, name: data.name, path: data.path, where: data.sub, door: v.won, at: Date.now(), day: at.day, hour: at.hour }); setSaved(true); setSaid('이 휴대폰에 담아 뒀어요. 첫 화면을 열면 맨 위에 나와요'); };
+  const keep = () => { keepStore({ key: data.key, name: data.name, path: data.path, where: data.sub, door: v.won, at: Date.now(), day: at.day, hour: at.hour }); setSaved(true); setSaid('이 휴대폰에 담아 뒀어요. 첫 화면을 열면 맨 위에 나와요.'); };
   const modelName = (id: string) => data.ai?.models.find(m => m.id === id)?.name ?? id;
   const posText = pin ? '내가 찍은 문 자리 기준이에요' : data.how === 'door' ? '문 위치를 확인한 가게예요' : data.how === 'addr' ? 'AI가 알려 준 주소의 건물 기준이에요' : data.how === 'pick' ? '지도에서 고른 자리 기준이에요' : center ? `건물 기준이에요 · 상가정보 ${yymm(data.shopsAsOf)}` : '';
   const flip = (s: Sec) => () => setOpen(o => (o === s ? null : s));
@@ -164,7 +164,7 @@ export default function StoreView({ data }: { data: StoreData }) {
       {stale && data.ai && <div className="box"><p>{SAY.stale(data.ai.week)}</p><button className="pill" onClick={() => location.reload()}>{SAY.again}</button></div>}
 
       <header>
-        <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
+        <h1 className="tdy-h">{nb(head[0])}<br />{nb(head[1])}</h1>
         <p className="tdy-sub">{sent && due ? `추천만 하고 그 말은 쏙 뺀 AI ${due.many}곳 앞으로 끊었대요.` : data.sub}</p>
         {data.ai && <Origin of={data.ai} />}
       </header>
@@ -184,8 +184,8 @@ export default function StoreView({ data }: { data: StoreData }) {
           <div ref={tk}><BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} to={due?.to} press={push} memo={sent ? `${whenText(at, today)} 약속` : undefined} onSlap={setSlap} onTear={sent ? undefined : () => share(true)} tear={tear} /></div>
         </div>
         {mapFail && <Say text={SAY.mapFail} more={SAY.mapFailMore} again={() => { setMapFail(false); setMapOn(false); setMapKey(k => k + 1); }} />}
-        <p className="tdy-next" role="status">{said || carSay || (sent && back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : <HitHint slap={slap} first={!sent} rest={sent ? '내 딱지도 돼요' : mapFail ? '' : '지도를 누르면 차가 그리로 가요'} />)}</p>
-        <Legend curbs={curbsNear(center, mapLines)} lot={mapLots.some(l => meters(center, l.p) < NEARBY)} back={back && !!alt} school={zones.some(z => z.k === 'school')} />
+        <p className="tdy-next" role="status">{said || carSay || (sent && back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요.' : <HitHint slap={slap} near={sent ? '' : nearSay(alt, loading ? '' : cover && !cover.lot ? SAY.noLotData : SAY.noLot)} rest={sent ? '내 딱지도 돼요.' : mapFail ? '' : '지도를 누르면 차가 그리로 가요.'} />)}</p>
+        <Legend curbs={curbsNear(center, mapLines)} lot={mapLots.some(l => meters(center, l.p) < NEARBY)} back={back && !!alt && mapOn && !mapFail} school={zones.some(z => z.k === 'school')} />
         {!sent && answered && <Reply r={answered} here />}
       </>)}
       </div>
@@ -296,7 +296,7 @@ export default function StoreView({ data }: { data: StoreData }) {
 
       {torn && <SendSheet name={data.name} text={ticketText(card)} onSend={() => share()} onClose={() => setTorn(false)} />}
       {box && due && <AiSheet boxes={due.boxes} name={data.name} v={v} text={to => noticeText(to, { name: data.name, where: data.sub.split(' · ').pop() ?? '', v, when: whenText(at, today), week: data.ai!.week })} sent={billed} onSent={to => { put(to, false); setSaid(sentSay(to)); }} onHeard={(to, off) => { put(to, off); setSaid(heardSay(to, off)); setBox(false); setHit(h => h + 1); }} onClose={() => setBox(false)} />}
-      {sheet && <WhenSheet when={at} today={today} now={now} v={v} spot={[lotSay, hours].filter(Boolean).join(' · ')} cal={cal} name={data.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
+      {sheet && <WhenSheet when={at} today={today} now={now} v={v} spot={[lotSay, hours]} cal={cal} name={data.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
 
       {/* 아래에 붙은 할 일은 첫 화면과 같다: 검은 단추 하나와 옆의 작은 단추. 받은 사람은 딱지부터 넘기고, 그다음에 답한다 */}
       <div className="fixed"><div className={center && !hiding ? 'got-do' : undefined}>

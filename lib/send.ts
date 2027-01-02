@@ -22,9 +22,9 @@ async function pass(what: ShareData, copied: string, sent = '', pulled = false):
     return copied;
   } catch (e) {
     const why = (e as Error)?.name;
-    return why === 'AbortError' ? '' : pulled && why === 'NotAllowedError' ? TORN : '보내지 못했어요. 주소창의 주소를 복사해 주세요';
+    return why === 'AbortError' ? '' : pulled && why === 'NotAllowedError' ? TORN : '보내지 못했어요. 주소창의 주소를 복사해 주세요.';
   }
 }
 // pulled: 단추를 누르지 않고 딱지를 당겨 뜯어서 보낼 때
-export const sendTicket = (s: Sent, pulled = false) => pass({ title: `${s.name} 딱지`, text: ticketText(s), url: s.url }, '딱지를 복사했어요. 메신저에 붙여 보내세요', '보냈어요. 친구가 넘기면 댈 곳이 나와요', pulled);
-export const sendReply = (lot: string) => pass({ text: replyText(lot) }, '답을 복사했어요. 메신저에 붙여 보내세요');
+export const sendTicket = (s: Sent, pulled = false) => pass({ title: `${s.name} 딱지`, text: ticketText(s), url: s.url }, '딱지를 복사했어요. 메신저에 붙여 보내세요.', '보냈어요. 친구가 넘기면 댈 곳이 나와요.', pulled);
+export const sendReply = (lot: string) => pass({ text: replyText(lot) }, '답을 복사했어요. 메신저에 붙여 보내세요.');

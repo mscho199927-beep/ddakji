@@ -15,5 +15,5 @@ export function useDue(cur: Cur, v: Verdict, today: string, fresh = false) {
   return { due, toAi: !!due?.boxes.length, billed: mine.filter(b => !b.off).map(b => b.to), put };
 }
 // 보낸 뒤, 그리고 사과문을 보고 정한 뒤에 딱지 아래에 나오는 한 줄
-export const sentSay = (to: Inbox) => `${to.name}에 보냈어요. 사과했으면 취소해 주세요`;
-export const heardSay = (to: Inbox, off: boolean) => (off ? `${to.name}는 사과해서 빼 줬어요. 차를 대면 차 주인이 받아요` : `딱지는 그대로 ${to.name} 앞이에요`);
+export const sentSay = (to: Inbox) => `${to.name}에 보냈어요. 사과했으면 취소해 주세요.`;
+export const heardSay = (to: Inbox, off: boolean) => (off ? `${to.name}는 사과해서 빼 줬어요. 차를 대면 차 주인이 받아요.` : `딱지는 그대로 ${to.name} 앞이에요.`);
