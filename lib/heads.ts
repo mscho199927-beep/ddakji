@@ -1,22 +1,25 @@
-// 쪽마다 다른 제목, 설명, 주소, 공유 그림. 가게(/e/…), 질문(/q/…), 지역(/r/…) 쪽이 저마다 그 쪽의 자료로 짓는다.
+// 쪽마다 다른 제목, 설명, 주소, 공유 그림. 가게(/e/…), 카테고리(/c/…), 질문(/q/…), 지역(/r/…) 쪽이 저마다 그 쪽의 자료로 짓는다.
 import { LINE_NAME, LINE_RULE, lineAmount } from './curb';
 import { site } from './data';
 import { ZONE_NAME } from './fines';
 import { fullRegion } from './groups';
-import { ogQuestion, ogRegion, ogStore, share } from './share';
-import type { QPage, RegionPage, StorePage } from './site';
+import { ogLeaf, ogQuestion, ogRegion, ogStore, share } from './share';
+import type { Facts, QPage, RegionPage, StorePage } from './site';
 import { LEAF_NAME } from './types';
 
 const enc = encodeURIComponent;
 type Head = [title: string, text: string, image: string];
+type Leaf = Facts['byLeaf'][string] & { key: string; name: string };
 // 쪽의 종류마다 제목, 설명, 공유 그림. 제목은 그 쪽에서 바로 아는 것부터 적는다
-const HEADS: { 가게: (s: StorePage) => Head; 질문: (q: QPage) => Head; 지역: (r: RegionPage) => Head } = {
+const HEADS: { 가게: (s: StorePage) => Head; 카테고리: (c: Leaf) => Head; 질문: (q: QPage) => Head; 지역: (r: RegionPage) => Head } = {
   가게: s => [`${s.name} 앞에 차를 세우면: ${headOf(s)}`, storeText(s), ogStore(s)],
+  카테고리: c => [`AI가 추천한 ${c.name} ${c.stores.toLocaleString()}곳, 그 앞의 과태료`, leafText(c), ogLeaf(c.key)],
   질문: q => [`“${q.text}”에 AI가 추천한 가게 ${q.stores.length}곳, 그 앞에 차를 대도 될까`, questionText(q), ogQuestion(q.slug)],
   지역: r => [`${fullRegion(r)}에서 AI가 추천한 가게 ${r.stores}곳, 그 앞에 차를 대도 될까`, regionText(r), ogRegion(r.slug)],
 };
 const at = (path: string, [title, text, image]: Head) => share(title, text, path, image);
 export const storeHead = (s: StorePage) => at(`/e/${enc(s.slug)}/`, HEADS.가게(s));
+export const leafHead = (key: string, f: Facts['byLeaf'][string]) => at(`/c/${key}/`, HEADS.카테고리({ key, name: LEAF_NAME[key] ?? key, ...f }));
 export const questionHead = (q: QPage) => at(`/q/${enc(q.slug)}/`, HEADS.질문(q));
 export const regionHead = (r: RegionPage) => at(`/r/${r.slug}/`, HEADS.지역(r));
 
@@ -41,4 +44,5 @@ function questionText(q: QPage) {
   const has = q.stores.filter(s => (s.door ?? 0) > 0 || s.curb).length;
   return `AI ${q.models.length}곳이 “${q.text}”라는 질문에 추천한 가게 ${q.stores.length}곳 가운데 ${has}곳은 건물 둘레에 주정차 금지 구역이나 황색선 길가가 있습니다. AI가 주차를 말한 것은 ${q.park}번. 출처 GenRank.com, ${q.week} 측정.`;
 }
+const leafText = (c: Leaf) => `AI에게 지역별 ${c.name}을 물은 질문 ${c.questions}개의 답 ${c.answers}편. 주차를 말한 답은 ${c.park}편, 주정차 금지를 말한 답은 ${c.ban}편. 위치를 정한 ${c.placed.toLocaleString()}곳 가운데 ${c.near.toLocaleString()}곳은 건물 둘레에 1분 단속 구역이 있습니다. 출처 GenRank.com, ${site().week} 측정.`;
 const regionText = (r: RegionPage) => `${fullRegion(r)} 맛집·카페 질문에 AI가 추천한 가게 ${r.stores}곳 가운데 위치를 정한 ${r.placed}곳을 보니 ${r.near}곳은 건물 30m 안에 1분 단속 구역이 있습니다. 출처 GenRank.com, ${site().week} 측정.`;

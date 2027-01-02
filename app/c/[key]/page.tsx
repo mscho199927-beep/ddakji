@@ -6,7 +6,7 @@ import { Back } from '@/components/Back';
 import { Icon, ListSource, Notice, Row, SourceLine } from '@/components/ui';
 import { plainSlug, site } from '@/lib/data';
 import { fullRegion, regionGroups } from '@/lib/groups';
-import { ogLeaf, share } from '@/lib/share';
+import { leafHead } from '@/lib/heads';
 import { qPath } from '@/lib/links';
 import { LEAF_NAME } from '@/lib/types';
 
@@ -17,12 +17,8 @@ export function generateStaticParams() {
 type Props = { params: Promise<{ key: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const d = site(), key = plainSlug((await params).key), f = d.facts.byLeaf[key];
-  if (!f) return {};
-  const name = LEAF_NAME[key] ?? key;
-  const title = `AI가 추천한 ${name} ${f.stores.toLocaleString()}곳, 그 앞의 과태료`;
-  const description = `AI에게 지역별 ${name}을 물은 질문 ${f.questions}개의 답 ${f.answers}편. 주차를 말한 답은 ${f.park}편, 주정차 금지를 말한 답은 ${f.ban}편. 위치를 정한 ${f.placed.toLocaleString()}곳 가운데 ${f.near.toLocaleString()}곳은 건물 둘레에 1분 단속 구역이 있습니다. 출처 GenRank.com, ${d.week} 측정.`;
-  return share(title, description, `/c/${key}/`, ogLeaf(key), title);
+  const key = plainSlug((await params).key), f = site().facts.byLeaf[key];
+  return f ? leafHead(key, f) : {};
 }
 
 export default async function Page({ params }: Props) {

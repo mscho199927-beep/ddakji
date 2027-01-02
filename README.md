@@ -92,12 +92,12 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 
 ## 쪽마다 다른 제목, 설명, 공유 그림
 
-가게 4,000쪽(`/e/…`), 질문 339쪽(`/q/…`), 지역 75쪽(`/r/…`)이 저마다 주소를 가진 HTML입니다. noindex가 없고 [`app/robots.ts`][f9]는 `allow: '/'`입니다. [`lib/heads.ts`][f10]:
+가게 4,000쪽(`/e/…`), 카테고리 6쪽(`/c/…`), 질문 339쪽(`/q/…`)이 저마다 주소를 가진 HTML입니다. noindex가 없고 [`app/robots.ts`][f9]는 `allow: '/'`입니다. [`lib/heads.ts`][f10]:
 
 ```ts
 가게: s => [`${s.name} 앞에 차를 세우면: ${headOf(s)}`, storeText(s), ogStore(s)],
+카테고리: c => [`AI가 추천한 ${c.name} ${c.stores.toLocaleString()}곳, 그 앞의 과태료`, leafText(c), ogLeaf(c.key)],
 질문: q => [`“${q.text}”에 AI가 추천한 가게 ${q.stores.length}곳, 그 앞에 차를 대도 될까`, questionText(q), ogQuestion(q.slug)],
-지역: r => [`${fullRegion(r)}에서 AI가 추천한 가게 ${r.stores}곳, 그 앞에 차를 대도 될까`, regionText(r), ogRegion(r.slug)],
 ```
 
 ## 안 될 때
