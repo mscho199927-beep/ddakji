@@ -10,17 +10,11 @@
 
 ## 같은 가게라도 사람마다 다른 딱지
 
-첫 화면은 내 약속이나 내 동네의 딱지로 열립니다([`components/HomeTicket.tsx`][f11]).
+내가 사과를 받아 준 AI는 받는 이에서 빠지고([`lib/ai.ts`][f12]), 첫 화면은 내 약속이나 내 동네의 딱지로 열립니다([`components/HomeTicket.tsx`][f11]).
 
 ```tsx
 const next = slug ? null : nextVisit(myStores(), day); // 담아 둔 내 약속의 딱지로 연다
 const hood = slug || next ? undefined : myRegions()[0]; // 없으면 내가 고른 동네의 딱지로 연다
-```
-
-사과문은 보낼 때마다 다르고, 내가 사과를 받아 준 AI는 빠집니다([`lib/ai.ts`][f12]).
-
-```ts
-const who = all.filter(id => !off.includes(inbox(id))); // 내가 사과받고 취소해 준 AI는 받는 이에서 빠진다
 ```
 
 ## 쓴 GenRank.com API와 실행
@@ -30,14 +24,6 @@ const who = all.filter(id => !off.includes(inbox(id))); // 내가 사과받고 �
 ```bash
 npm install && npm run data # 공공 자료
 npm run weekly && npm start # 키 없이 http://localhost:4173
-```
-
-## 수 옆의 GenRank.com 링크
-
-추천 수마다 그 가게와 질문의 GenRank.com 링크와 측정일이 붙습니다. 가게, 카테고리, 질문 쪽까지 4,416쪽의 링크 55,399개를 배포 때마다 세고, 빠지면 멈춥니다([`tools/check-site.ts`][f8]). 첫 HTML:
-
-```html
-<a href="https://www.genrank.com/ko-kr/e/도도일식-gimhae">GenRank.com: AI 6곳 22번 추천</a> · <a href="https://www.genrank.com/ko-kr/q/places-dining-japanese--gimhae">질문</a> · <time datetime="2026-12-27">12/27</time> 측정
 ```
 
 ## 쪽마다 다른 제목, 설명, 공유 그림
@@ -65,7 +51,7 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 
 ## 화면
 
-진짜 과태료 딱지를 휴대폰에 옮겨, 넓게 색이 찬 것은 노란 종이 한 장뿐입니다. 배포 때마다 아홉 화면에서 잽니다([`tools/measure.mjs`][f6]).
+진짜 과태료 딱지를 휴대폰에 옮겨, 넓게 색이 찬 것은 노란 종이 한 장뿐입니다. 글꼴은 여섯 크기(42, 27, 20, 16, 14, 12px), 여백은 모두 4의 배수, 누르는 칸은 44px 이상이고, 잘리거나 겹친 글자는 0입니다. 360×640에서도 제목, 딱지, 누를 단추가 스크롤 없이 보입니다. 배포 때마다 아홉 화면에서 잽니다([폭마다][f2], [기기마다][f3]). 흔한 모양도 셉니다([`tools/measure.mjs`][f6]).
 
 ```js
 '그러데이션': s => /gradient/.test(s.backgroundImage),
@@ -83,14 +69,14 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; } /* 글씨, 딱지, 넘긴 딱지, 금지, 걷는 길, 차 */
 @media (max-width: 359px) { :root { --title: 24px; --tall: 220px; --rest: 526px; --stub: 92px; } } /* 좁은 휴대폰 */
 @media (min-width: 430px) { :root { --title: 30px; --tall: 280px; --rest: 526px; --stub: 120px; } } /* 큰 휴대폰 */
-@supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 화면이 낮으면 지도만 줄인다 */
+.tdy-h { font-size: var(--title); font-weight: 800; line-height: 1.3; } /* 제목. 얼마인지부터 읽힌다 */
+.tk-stub b { font-size: 42px; font-weight: 800; line-height: 1; } /* 딱지 값 */
 .tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; } /* 노란 종이 한 장 */
+@supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 화면이 낮으면 지도만 줄인다 */
 .tk-r { transform-origin: 0 100%; transform: rotate(calc(var(--pull, 0) * 9deg)); } /* 당긴 만큼 점선이 벌어진다 */
 .tk-back { --paper: var(--turned); transform: rotateX(180deg); } /* 넘기면 초록 종이 */
 .btn { height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; } /* 보내기 */
 ```
-
-글꼴은 여섯 크기(42, 27, 20, 16, 14, 12px), 여백은 모두 4의 배수이고, 잘리거나 겹친 글자는 0입니다. 360×640에서도 제목, 딱지, 누를 단추가 스크롤 없이 보입니다. 잰 기록은 [폭마다][f2], [기기마다][f3] 따로 있습니다.
 
 | 정한 것 | 잰 값 |
 |---|---|
@@ -105,6 +91,14 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 | 지도 위 말풍선 | 차를 곳곳에 옮겨 봐도 글자가 한 줄로 제 틀 안에 들고, 단추나 딱지에 가리지 않음 |
 | 손맛: 점선을 당겨 뜯고 쳐서 넘김 | 40px이면 도로 붙고, 120px이면 뜯김. 단추는 0.07초에 눌리고 딱지는 0.52초에 넘어감 |
 | 구글 Lighthouse 휴대폰 검사 | 다섯 화면의 접근성, 권장 사항, 검색 모두 100점. 첫 화면의 글은 1.1초에 나오고 밀림 0.022 |
+
+## 수 옆의 GenRank.com 링크
+
+추천 수마다 그 가게와 질문의 GenRank.com 링크와 측정일이 붙습니다. 가게, 카테고리, 질문 쪽까지 4,416쪽의 링크 55,399개를 배포 때마다 세고, 빠지면 멈춥니다([`tools/check-site.ts`][f8]). 첫 HTML:
+
+```html
+<a href="https://www.genrank.com/ko-kr/e/도도일식-gimhae">GenRank.com: AI 6곳 22번 추천</a> · <a href="https://www.genrank.com/ko-kr/q/places-dining-japanese--gimhae">질문</a> · <time datetime="2026-12-27">12/27</time> 측정
+```
 
 ## 고르는 대로 다른 딱지
 
