@@ -101,11 +101,13 @@ export function SourceLine({ entity, question, place, regions, week, note }: { e
 }
 
 // 딱지를 받은 AI가 추천할 때 한 말과, 받고 나서 한 말(data/replies.json). here: 그 가게의 화면이면 가게 이름을 링크로 달지 않는다
-type Replied = { slug: string; name: string; model: string; before: string; short: string[] };
+type Replied = { slug: string; name: string; model: string; before: string; q: string; week: string; short: string[] };
+// 옮긴 말 바로 아래에 두는 원본 링크: 그 가게와 그 질문의 GenRank.com 페이지, 그 말을 한 날짜
+export const SaidSource = ({ r }: { r: Replied }) => <Dots of={[<>GenRank.com: <a href={genrankEntity(r.slug)} target="_blank" rel="noopener">{r.name}<NewTab /></a></>, <a href={genrankQuestion(r.q)} target="_blank" rel="noopener">질문<NewTab /></a>, <><time dateTime={r.week}>{+r.week.slice(5, 7)}/{+r.week.slice(8, 10)}</time> 측정</>]} />;
 export function Reply({ r, here }: { r: Replied; here?: boolean }) {
   return (
     <dl className="reply">
-      <div><dt>추천할 때</dt><dd>“{r.before}…”</dd></div>
+      <div><dt>추천할 때</dt><dd>“{r.before}…”<small className="dots"><SaidSource r={r} /></small></dd></div>
       <div><dt>딱지 받고</dt><dd>“{r.short.join(' … ')}”</dd></div>
       <div className="by"><small>{r.model}에 {here ? '이 가게' : <Link href={`/e/${encodeURIComponent(r.slug)}/`}>{r.name}</Link>} 딱지를 세 번 보내<br />세 번 다 <Link href="/method/#reply">사과문</Link>을 받았어요.</small></div>
     </dl>

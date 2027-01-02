@@ -2,7 +2,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Back } from '@/components/Back';
-import { Icon, Names, SourceLine, SumSource, Ticket } from '@/components/ui';
+import { Icon, Names, SaidSource, SourceLine, SumSource, Ticket } from '@/components/ui';
 import { site } from '@/lib/data';
 import { FINES_AS_OF } from '@/lib/fines';
 import { ogHome, share } from '@/lib/share';
@@ -73,6 +73,7 @@ export default function Page() {
         <div><dt>한 줄 사과문</dt><dd>“{reply.sorry}”</dd></div>
         <div><dt>그리고</dt><dd>{glue(reply.taken)}</dd></div>
       </dl>
+      <p className="sum-src dots"><SaidSource r={reply} /></p>
       <p>앱이 아니라 모델을 불러 보낸 답이라 {reply.to} 앱의 답과 길이나 말투가 다를 수 있고, 보낼 때마다 다릅니다. ChatGPT와 Gemini에는 아직 보내지 않았습니다. 보낸 글과 세 답의 <a href="https://github.com/mscho199927-beep/ddakji/blob/main/docs/replies.md" target="_blank" rel="noopener">전문</a>은 저장소에 있습니다.</p>
 
       <h2 id="place">가게 위치를 정하는 방법</h2>

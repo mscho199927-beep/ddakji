@@ -73,6 +73,7 @@ export const measure = () => {
     range.selectNodeContents(t); const rects = [...range.getClientRects()].filter(r => r.width > 2), held = stuck(el), rows = rowsOf(rects);
     for (const r of rects) drawn.push({ t0: t, held, s, l: r.left, r: r.right, t: r.top, b: r.bottom });
     for (let e = el, n = 0; e && n < 4; e = e.parentElement, n++) { const edge = e.getBoundingClientRect(); if (/hidden|clip/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1 && rects.some(r => r.right > edge.right + 1 && r.left < edge.right)) { lines['잘린 글자'].push(say(s)); break; } }
+    const pull = el.closest('.dots')?.getBoundingClientRect(); if (pull && rects.some(r => r.left < pull.left + 11)) lines['잘린 글자'].push(say(s));      // .dots는 왼쪽 12px을 오려 줄 첫머리의 점을 감춘다. 글이 거기 걸리면 첫 글자가 잘린다
     const frame = framed(el)?.getBoundingClientRect(); if (frame && rects.some(r => r.left < frame.left - 1 || r.right > frame.right + 1 || (r.top + r.bottom) / 2 < frame.top || (r.top + r.bottom) / 2 > frame.bottom)) lines['틀 밖으로 나간 글자'].push(say(s));
     if (rows.length >= 3 && s.trim().length / rows.length <= 2 && getComputedStyle(el).writingMode === 'horizontal-tb') lines['한 글자씩 세로로 선 글'].push(say(s));
     for (const m of s.matchAll(/\d[\d,.]*(?:억 [\d,]+만 원|만 [\d,]*원|만 원|원|분|m)|\d+월 \d+일|\d{4}-\d\d-\d\d/g)) { range.setStart(t, m.index); range.setEnd(t, m.index + m[0].length); if (rowsOf(range.getClientRects()).length > 1) lines['갈라진 금액과 날짜'].push(say(s.slice(Math.max(0, m.index - 8)))); }

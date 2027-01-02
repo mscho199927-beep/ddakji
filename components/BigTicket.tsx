@@ -48,7 +48,7 @@ function names(to: string) {
 //   아이폰은 허락이 있어야 움직임을 읽으므로, 이 말을 눌렀을 때만 묻는다(딱지를 넘길 때 물으면 묻는 창이 뒷면을 가린다)
 export function HitHint({ slap, rest, first }: { slap: Slap | null; rest: string; first?: boolean }) {
   const say = '휴대폰을 탁 내려쳐도 돼요';
-  if (first && !slap?.turned) return <>넘기면 댈 곳이 나오고, 뜯으면 친구에게 가요.</>;
+  if (first && !slap?.turned) return <>넘기면 댈 곳과 길찾기, 뜯으면 친구에게 보내기.</>;
   return <>넘기면 댈 곳이 나와요.{slap && ' '}{slap?.state === 'on' ? say : slap?.state === 'ask' ? <button className="tk-ask" onClick={slap.ask}>{say}</button> : slap && rest}</>;
 }
 

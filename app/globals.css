@@ -296,7 +296,8 @@ time, .keep { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않
 .reply dt { flex: none; width: 60px; color: var(--sub); }
 .reply dd { margin: 0; font-weight: 600; text-wrap-style: pretty; }
 .reply .by { display: block; margin-top: 4px; color: var(--sub); }
-.reply small { display: block; font-size: 12px; }
+.reply small { font-size: 12px; font-weight: 400; color: var(--sub); }
+.reply small:not(.dots) { display: block; }
 .reply a { text-decoration: underline; text-underline-offset: 2px; }
 .find .sum-src { margin-top: 12px; }
 .find .sum-src + .fold { margin-top: 12px; border-top: 1px solid var(--line); }

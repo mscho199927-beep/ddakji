@@ -97,8 +97,8 @@ export default function Home() {
       <section className="again">
         <h2 className="h-sec">퇴근 후 약속이 잦은 직장인이라면<br />약속 전날 밤마다 열어 보세요</h2>
         <ul className="rows">
-          <li className="row"><span className="row-main"><Icon name="calendar" /><span className="row-text"><b>약속에 담으면 전날 저녁 8시에 알려 드려요</b><small>다시 열면 그 가게의 딱지부터 보여요</small></span></span></li>
-          <li className="row"><Link href="/r/" className="row-main"><Icon name="pin" /><span className="row-text"><b>우리 동네 딱지가 날마다 새로 붙어요</b><small>동네를 한 번만 고르면 돼요</small></span><Icon name="right" size={18} /></Link></li>
+          <li className="row"><span className="row-main"><Icon name="calendar" /><span className="row-text"><b>약속에 담으면 전날 저녁 8시에 알려 드려요</b><small>첫 화면이 내 약속의 딱지로 바뀌어요</small></span></span></li>
+          <li className="row"><Link href="/r/" className="row-main"><Icon name="pin" /><span className="row-text"><b>우리 동네 딱지가 날마다 새로 붙어요</b><small>동네를 고르면 첫 화면이 우리 동네 딱지로 바뀌어요</small></span><Icon name="right" size={18} /></Link></li>
           <li className="row"><Link href={`/w/${d.week}/`} className="row-main"><Icon name="swap" /><span className="row-text"><b>매주 AI의 새 답을 다시 읽어요</b><small>과태료를 말하기 시작했으면 딱지를 취소해요</small></span><Icon name="right" size={18} /></Link></li>
           <li className="row"><Link href="/saved/" className="row-main"><Icon name="ticket" /><span className="row-text"><b>넘긴 딱지는 내 것이 돼요</b><small>덜 내는 돈이 한 장씩 쌓여요</small></span><Icon name="right" size={18} /></Link></li>
         </ul>
