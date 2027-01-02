@@ -24,7 +24,7 @@ let code = 0;
 for (const [, file, ref, body] of md.matchAll(/\[`([\w/[\].-]+\.(?:ts|tsx|css|mjs))`\]\[(\w+)\](?::|\)\.)\n\n```(?:ts|tsx|css|js)\n([\s\S]*?)\n```/g)) {
   same(files.get(ref!) === file, `${file}로 가는 링크가 ${files.get(ref!)}로 간다`);
   const tidy = (l: string) => l.trim().replace(/ {2,}/g, ' '), src = read(file!).split('\n').map(tidy);
-  for (const line of body!.split('\n').map(tidy).filter(l => l && l !== '…' && l !== '}' && !l.startsWith('// 마지막 결과'))) { code++; same(src.includes(line), `${file}에 그대로 있지 않은 줄: ${line}`); if (file!.endsWith('globals.css')) same(page('/').includes(line), `첫 HTML에 그대로 있지 않은 꾸밈: ${line}`); }
+  for (const line of body!.split('\n').map(tidy).filter(l => l && l !== '…' && l !== '}' && !l.startsWith('// 출력'))) { code++; same(src.includes(line), `${file}에 그대로 있지 않은 줄: ${line}`); if (file!.endsWith('globals.css')) same(page('/').includes(line), `첫 HTML에 그대로 있지 않은 꾸밈: ${line}`); }
 }
 same(code >= 10, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
 
@@ -44,7 +44,7 @@ same(['제목 두 줄', '딱지 한 장', '가게를 넣는 칸'].every(k => edg
 same(m.screens === 9 && Object.keys(m.lines).length === 8 && Object.values(m.lines).every(v => v === 0) && md.includes('아홉 화면에서 잽니다'), `글줄: 화면 ${m.screens}개에서 잰 값은 ${JSON.stringify(m.lines)}`);
 same(!!cells.get('지도 위 말풍선') && tried.every(([what, ok]) => ok || !what.includes('말풍선')), '지도 위의 말풍선이 틀 밖으로 나가거나 가린다');
 const shapes = Object.entries(m.common), even = (x: string) => x.replace(/요소 [\d,]+개/, '요소 N개'), looked = /요소 [\d,]+개/.exec(m.say.join(' '))![0];      // 훑은 요소의 수는 그날 나오는 가게에 따라 조금씩 다르다
-same(shapes.every(([k, v]) => v === 0 && md.includes(`'${k}': `)) && even(md).includes('// 마지막 결과: 화면의 요소 N개에서 모두 0'), `흔한 모양: 잰 값은 "${shapes.map(([k, v]) => `${k} ${v}`).join(', ')}", ${looked}를 훑었다`);
+same(shapes.every(([k, v]) => v === 0 && md.includes(`'${k}': `)) && even(md).includes(`// 출력: 훑은 요소 N개: ${shapes.map(([k, v]) => `${k} ${v}`).join(', ')}`), `흔한 모양: 잰 값은 "${shapes.map(([k, v]) => `${k} ${v}`).join(', ')}", ${looked}를 훑었다`);
 const gapAt = /화면 옆 (\d+), 딱지 안 (\d+), 단추 사이 (\d+), 대목 사이 (\d+)px/.exec(md), css = read('app', 'globals.css');
 same(!!gapAt && [`--pad: ${gapAt[1]}px`, `min-width: 0; padding: ${gapAt[2]}px`, `1fr 1fr; gap: ${gapAt[3]}px`, `.h-sec { font-size: 20px; font-weight: 800; line-height: 1.3; margin: ${gapAt[4]}px 0`].every(x => css.includes(x)), `여백 ${gapAt?.[0] ?? '적은 것 없음'}이 app/globals.css와 다르다`);
 seen.push(`잰 값 ${Object.keys(wants).length + 4}줄`);
