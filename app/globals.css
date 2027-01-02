@@ -11,7 +11,7 @@
 @media (max-width: 359px) { :root { --title: 24px; --tall: 220px; --rest: 500px; --stub: 92px; } } /* 좁은 휴대폰 */
 @media (min-width: 430px) { :root { --title: 30px; --tall: 280px; --rest: 500px; --stub: 120px; } } /* 큰 휴대폰 */
 :root { --map: var(--tall); --u: calc((var(--map) + 8px) / 236); } /* 딱지 위로 보이는 지도의 높이와, 밑그림을 그린 크기(236px)에 견준 1px */
-@supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 주소창으로 화면이 낮아지면 지도만 줄여 검은 단추까지 보인다 */
+@supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 화면이 낮으면 지도만 줄여 검은 단추까지 보인다 */
 :root { --in: var(--pad); } /* 지도 위의 단추가 딱지와 같은 선에 서게 */
 :root { --sub: #4a4e57; --dim: #6b7078; --edge: #b3b7be; --line: #eceef1; --fill: #f3f4f6; --maybe: #fff3ac; --curb: #e5a900; }
 * { box-sizing: border-box; }
@@ -29,7 +29,8 @@ h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 input, select { font: inherit; letter-spacing: inherit; color: inherit; }
 b, strong { font-weight: 600; }
-p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않게 */
+p, li, small, b, h2, h3 { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않게 */
+time { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않게 */
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* 컴퓨터에서도 휴대폰 폭으로 본다 */
@@ -64,7 +65,7 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .gap-l { margin-top: 36px; }
 
 /* 단추: 검은 주 단추는 한 화면에 하나, 보조는 회색 알약 */
-.btn { height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; } /* 보내기. 검은 단추는 화면에 하나 */
+.btn { height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; } /* 보내기 */
 .btn { display: flex; align-items: center; justify-content: center; width: 100%; padding: 0 20px; text-align: center; }
 .pill { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--fill); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .pill[aria-pressed='true'], .pill[aria-current='true'], .pill.on { background: var(--ink); color: #fff; }
@@ -240,7 +241,6 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .dot.y { width: 14px; height: 4px; border-radius: 2px; background: var(--curb); }
 .dot.g { width: 14px; height: 4px; border-radius: 2px; background: var(--lot); }
 .dot.y.dash { width: 6px; margin-right: 12px; box-shadow: 10px 0 0 var(--curb); }
-.tdy-src time { white-space: nowrap; }
 
 /* 내 가게를 넣는 칸 하나 */
 .ask { margin-top: 20px; }

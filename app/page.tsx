@@ -14,7 +14,7 @@ import { absolute, genrankEntity, genrankQuestion, rPath } from '@/lib/links';
 import { SAY } from '@/lib/load';
 import type { FrontRow } from '@/lib/site';
 import { fromPage } from '@/lib/storeData';
-import { bigWon } from '@/lib/text';
+import { bigWon, nb } from '@/lib/text';
 import { addDays } from '@/lib/when';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
@@ -84,7 +84,7 @@ export default function Home() {
             <p>GenRank.com이 매주 맛집·카페 질문 {n(f.questions)}개를 AI {f.models.length}곳({f.models.join(', ')})에 물은 답 {n(f.answers)}편을 API로 받아 셌어요. 질문에서 주차를 묻지는 않았어요.</p>
             <SumSource week={d.week} />
             <p>답에 ‘주차’, ‘발레’, ‘파킹’이 있으면 주차를 말한 답으로, ‘주정차’, ‘과태료’, ‘단속’, ‘불법 주차’, ‘견인’이 있으면 금지를 말한 답으로 셌어요.</p>
-            <p>딱지 값은 AI가 추천한 가게 가운데 전국 상가 자료에서 위치를 정한 곳만 더했어요. 건물 30m 안에 버스정류소나 횡단보도가 있으면 4만 원, 소방시설이 있으면 8만 원이에요. 소방시설 자료는 서울에만 있어서 다른 지역은 실제보다 적게 잡혀요.{bill && ` 소방시설에 빨간 선이나 표지가 없으면 4만 원이라, 적게는 ${bigWon(bill.least)}이에요.`}</p>
+            <p>{nb(`딱지 값은 AI가 추천한 가게 가운데 전국 상가 자료에서 위치를 정한 곳만 더했어요. 건물 30m 안에 버스정류소나 횡단보도가 있으면 4만 원, 소방시설이 있으면 8만 원이에요. 소방시설 자료는 서울에만 있어서 다른 지역은 실제보다 적게 잡혀요.`)}{bill && nb(` 소방시설에 빨간 선이나 표지가 없으면 4만 원이라, 적게는 ${bigWon(bill.least)}이에요.`)}</p>
             <SumSource week={d.week} />
             <p><Link href="/method/"><u>판정 기준 모두 보기</u></Link></p>
           </div>

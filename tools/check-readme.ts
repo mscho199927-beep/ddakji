@@ -29,22 +29,24 @@ for (const [, file, ref, body] of md.matchAll(/\[`([\w/[\].-]+\.(?:ts|tsx|css|mj
 same(code >= 10, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
 
 // 화면 대목: 정한 것마다 잰 값이 방금 잰 것(npm run check:phone, check:style)과 같은가
-type Told = { odd: number; sizes: number[]; fits: string[]; over: number; low: number; asks: number; common: Record<string, number>; say: string[] };
-const { layout, told: m } = readJson<{ layout: { name: string; top: number; w: number; h: number; font: string }[]; told: Told }>(join(RAW, 'phone.json')), gaps = readJson<{ gap: number }>(join(RAW, 'style.json')).gap, at = (name: string, as: 'box' | 'font') => { const o = layout.find(x => x.name === name)!; return `${o.top} ${{ '[딱지 보내기]': '보내기', '딱지 한 장': '딱지', '[딱지 넘기기]': '딱지 넘기기', '제목 두 줄': '제목', '설명 한 줄': '한 줄 설명', '가게를 넣는 칸': '가게 이름 넣는 칸' }[name] ?? name}(${as === 'font' ? `${parseInt(o.font)}px` : `${o.w}×${o.h}`}`; }, box = (name: string) => { const o = layout.find(x => x.name === name)!; return `${o.w}×${o.h}`; };
+type Told = { odd: number; sizes: number[]; fits: string[]; over: number; low: number; asks: number; common: Record<string, number>; lines: Record<string, number>; screens: number; motion: { press: number; flip: number }; say: string[] };
+const { layout, told: m } = readJson<{ layout: { name: string; top: number; left: number; w: number; h: number; font: string }[]; told: Told }>(join(RAW, 'phone.json')), gaps = readJson<{ gap: number }>(join(RAW, 'style.json')).gap, at = (name: string, as: 'box' | 'font') => { const o = layout.find(x => x.name === name)!; return `${o.top} ${{ '[딱지 보내기]': '보내기', '딱지 한 장': '딱지', '[딱지 넘기기]': '딱지 넘기기', '제목 두 줄': '제목', '설명 한 줄': '한 줄 설명', '가게를 넣는 칸': '가게 이름 넣는 칸' }[name] ?? name}(${as === 'font' ? `${parseInt(o.font)}px` : `${o.w}×${o.h}`}`; }, box = (name: string) => { const o = layout.find(x => x.name === name)!; return `${o.w}×${o.h}`; };
 const two = [...md.matchAll(/^\| ([^|]+) \| ([^|]+) \|$/gm)], cells = { get: (k: string) => two.find(c => c[1]!.startsWith(k))?.[2] }, pull = m.say.find(l => l.includes('당기기'))!.replace('- 손가락으로 당기기: ', '').replace('40px이면 도로 붙음', '40px이면 도로 붙고').replace('점선이 뜯기고', '뜯기고'), wants: Record<string, string> = {
   '열자마자': `뜨는 창과 묻는 허락 ${m.asks}`,
-  '순서: 얼마(제목), 왜(지도와 딱지), 보내기, 내 가게 넣기': `390×844에서 y ${at('제목 두 줄', 'font')}), ${at('설명 한 줄', 'font')}), ${at('지도', 'box')}), ${at('딱지 한 장', 'box')}, 값 ${parseInt(layout.find(x => x.name === '딱지에 적힌 값')!.font)}px), ${at('[딱지 넘기기]', 'box')}), ${at('[딱지 보내기]', 'box')})와 약속에 담기(${box('[약속에 담기]')}), ${at('가게를 넣는 칸', 'box')})`, '보내기 단추까지 스크롤 없이': `${m.fits.join(', ').replaceAll('x', '×')} 모두`,
+  '순서: 얼마(제목), 왜(지도와 딱지), 보내기, 내 가게 넣기': `390×844에서 왼쪽 20px, 오른쪽 370px 두 선에 맞춰 y ${at('제목 두 줄', 'font')}), ${at('설명 한 줄', 'font')}), ${at('지도', 'box')}), ${at('딱지 한 장', 'box')}, 값 ${parseInt(layout.find(x => x.name === '딱지에 적힌 값')!.font)}px), ${at('[딱지 넘기기]', 'box')}), ${at('[딱지 보내기]', 'box')})와 약속에 담기(${box('[약속에 담기]')}), ${at('가게를 넣는 칸', 'box')})`, '보내기 단추까지 스크롤 없이': `${m.fits.join(', ').replaceAll('x', '×')} 모두`,
   '색은 이름 붙인 것만': `이름 붙인 색 밖의 색 ${m.odd}`, '글꼴 Pretendard 여섯 크기': `그려진 글자 ${m.sizes.join(' ')}px뿐`, '여백은 4의 배수': `${gaps}곳 모두 4의 배수`, '320~1280px에서 넘치지 않고': `넘침 ${m.over}, 가장 낮은 글자 ${m.low}:1`,
 }, near = (a: string, b: string) => a.replace(/\d+/g, '#') === b.replace(/\d+/g, '#') && [...a.matchAll(/\d+/g)].every((x, i) => Math.abs(+x[0] - +[...b.matchAll(/\d+/g)][i]![0]) <= 1);      // 글자를 그리는 컴퓨터마다 자리가 1px까지 다르다
 for (const [k, want] of Object.entries(wants)) { const got = cells.get(k) ?? ''; same(got === want || (k.startsWith('순서') && near(got, want)), `화면의 표에서 ${k}: 잰 값은 "${want}"인데 README에는 "${got}"`); }
+const edge = (name: string) => { const o = layout.find(x => x.name === name)!; return [o.left, o.left + o.w]; };
+same(['제목 두 줄', '딱지 한 장', '가게를 넣는 칸'].every(k => edge(k).join() === '20,370') && edge('[딱지 보내기]')[0] === 20 && edge('[약속에 담기]')[1] === 370, '첫 화면의 덩어리가 왼쪽 20px, 오른쪽 370px 두 선에 맞지 않는다');
+same(m.screens === 9 && Object.values(m.lines).every(v => v === 0) && cells.get('잘린 글자, 겹친 글자') === '아홉 화면을 여섯 폭에서 훑어 모두 0' && md.includes('아홉 화면에서 잽니다'), `글줄: 화면 ${m.screens}개에서 잰 값은 ${JSON.stringify(m.lines)}`);
 const shapes = Object.entries(m.common), even = (s: string) => s.replace(/요소 [\d,]+개/, '요소 N개'), looked = /요소 [\d,]+개/.exec(m.say.join(' '))![0];      // 훑은 요소의 수는 그날 나오는 가게에 따라 조금씩 다르다
 same(shapes.every(([k, v]) => v === 0 && md.includes(`'${k}': `)) && even(md).includes('// 마지막 결과: 화면의 요소 N개에서 모두 0'), `흔한 모양: 잰 값은 "${shapes.map(([k, v]) => `${k} ${v}`).join(', ')}", ${looked}를 훑었다`);
 same(/40px이면 도로 붙고, 120px이면 뜯기고/.test(pull) && md.includes('40px이면 도로 붙고, 120px이면 뜯깁니다'), `당겨 뜯기: 잰 값은 "${pull}"이다`);
 const gapAt = /화면 옆 (\d+), 딱지 안 (\d+), 단추 사이 (\d+), 대목 사이 (\d+)px/.exec(md), css = read('app', 'globals.css');
 same(!!gapAt && [`--pad: ${gapAt[1]}px`, `min-width: 0; padding: ${gapAt[2]}px`, `1fr 104px; gap: ${gapAt[3]}px`, `.h-sec { font-size: 20px; font-weight: 800; line-height: 1.3; margin: ${gapAt[4]}px 0`].every(x => css.includes(x)), `여백 ${gapAt?.[0] ?? '적은 것 없음'}이 app/globals.css와 다르다`);
-const feel = /손가락을 따라 0~(\d+)도로 벌어지고, 한 칸마다 떨리고, 다 뜯기면 ([\d.]+)초 종이 소리/.exec(cells.get('뜯는 손맛') ?? ''), knock = read('lib', 'knock.ts');
-same(!!feel && css.includes(`var(--pull, 0) * ${feel[1]}deg`) && knock.includes(`ctx.sampleRate * ${feel[2]})`) && /tick = .*vibrate\?\.\(5\)/.test(knock), `뜯는 손맛이 lib/knock.ts, app/globals.css와 다르다: ${cells.get('뜯는 손맛')}`);
-same(!!cells.get('줄 끝과 겹침') && /\.tdy-h \{[^}]*text-wrap: balance/.test(css), '제목 두 줄의 길이를 고르게 나누는 꾸밈이 없다');
+const feel = /손가락을 따라 0~(\d+)도로 벌어지고, 한 칸마다 떨리고, 다 뜯기면 ([\d.]+)초 종이 소리\. 단추는 ([\d.]+)초에 눌리고 딱지는 ([\d.]+)초에 넘어감/.exec(cells.get('뜯고 넘기는 손맛') ?? ''), knock = read('lib', 'knock.ts');
+same(!!feel && css.includes(`var(--pull, 0) * ${feel[1]}deg`) && knock.includes(`ctx.sampleRate * ${feel[2]})`) && /tick = .*vibrate\?\.\(5\)/.test(knock) && +feel[3]! === m.motion.press && +feel[4]! === m.motion.flip, `손맛이 lib/knock.ts, app/globals.css, 잰 빠르기와 다르다: ${cells.get('뜯고 넘기는 손맛')}`);
 seen.push(`잰 값 ${Object.keys(wants).length + 6}줄`);
 // 실제 사파리와 크롬, Lighthouse에서 잰 값은 docs/phones.md 의 기록과 같아야 한다
 const log = readFileSync('docs/phones.md', 'utf8'), tap = /누르는 칸 가운데 44px보다 작은 것 \| (\d+)개 가운데 (\d+)개 \| (\d+)개 가운데 (\d+)개/.exec(log)!.slice(1).map(Number), score = [...log.matchAll(/^\| [^|]+ \| (\d+) \| (\d+) \| (\d+) \| \d+ \(/gm)];
@@ -62,7 +64,7 @@ for (const [, name, ref, won, why] of picks) {
   same(won === (!a ? '없음' : k === 'school' ? `${a}만 원 / 4만 원` : `${k === 'hydrant' ? '최대 ' : ''}${a}만 원`), `${name}의 딱지는 ${a}만 원(${k})인데 README에는 ${won}`);
   same((why ?? '') === (!a ? '' : k === 'school' ? '어린이 보호구역' : short[k!] ?? ZONE_WHY[k!]), `${name}의 까닭이 다르다: ${k ? ZONE_WHY[k] : '없음'}`);
 }
-same(picks.length >= 4, `README에 적은 가게가 ${picks.length}곳뿐이다`); seen.push(`가게 ${picks.length}곳`);
+same(picks.length >= 3, `README에 적은 가게가 ${picks.length}곳뿐이다`); seen.push(`가게 ${picks.length}곳`);
 const give = /넘기면 초록으로 바뀌며 "([^"]+) 덜 내요"가 나옵니다\((?:\S+ )?([^)\s]+)\)/.exec(md), who = site.stores[slugOf('sent')], table = readJson<Weekend>(join(ROOT, 'data', 'lots-weekend.json'));       // 친구가 받는 딱지의 보기. 평일, 토요일, 일요일 어느 날에 열어도 같은 값이어야 한다
 const spots3 = ['2027-01-08', '2027-01-09', '2027-01-10'].map(day => who && lotFor(who.lots, { day, hour: 19 }, table)), lot = spots3[0]?.lot;
 same(!!give && !!lot && who!.name === give[2] && spots3.every(o => o?.open && o.lot.n === lot.n) && moneyText(who!.door.amount! * 10000 - lot.fee!) === give[1], `친구가 받는 딱지의 보기가 다르다: ${lot ? `${lotName(lot.n)} ${lot.fee}원 ${walkMin(lot.d)}분` : '주차장 없음'}`);

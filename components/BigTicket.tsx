@@ -11,6 +11,7 @@ import { lotShort, type Lot } from '@/lib/judge';
 import { knock, rip, tick } from '@/lib/knock';
 import { SAY } from '@/lib/load';
 import { SLAP, weightOf } from '@/lib/slap';
+import { nb } from '@/lib/text';
 import { useSlap, type SlapState } from '@/lib/useSlap';
 import type { Verdict } from '@/lib/verdict';
 import { hoursText, type When } from '@/lib/when';
@@ -19,7 +20,6 @@ import { whyIcon } from './MiniMap';
 import { Icon } from './ui';
 
 export type Alt = { lot: Lot & { d: number }; open: boolean | null; text: string } | null;
-const nb = (s: string) => s.replace(/만 원/g, '만\u00a0원');                                  // 좁은 화면에서 "4만 / 원"으로 갈라지지 않게 붙인다
 export const feeText = (fee: number | null) => (fee === null ? '요금 확인 안 됨' : fee === 0 ? '무료' : `2시간 ${fee.toLocaleString()}원`);
 
 type Fly = { n: number; hit: number; to: 'over' | 'under' | 'hop'; high: number };       // 넘어가는 중 / 되넘어오는 중 / 들썩임, 뜨는 높이(px)

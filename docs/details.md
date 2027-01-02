@@ -190,7 +190,7 @@ tools/               빌드 스크립트 (TypeScript)
   check-site.ts      결과물 검사 (첫 화면의 글자·링크·문구, 예산, 키 누출, 모든 쪽의 제목·설명·공유 그림, 출처 줄, 위치의 기준, 정식 주소)
   check-style.ts     꾸밈 파일의 글자 크기·굵기·여백·색이 정한 값인지 보기
   check-readme.ts    README에 옮긴 코드와 값이 빌드한 사이트와 같은지 보기 (npm run check:readme)
-  phone-check.mjs    여섯 폭에서 일곱 화면을 열어 재고, 흔한 모양이 없는지 세고, 센서 값을 넣어 딱지를 쳐 보기 (npm run check:phone)
+  phone-check.mjs    여섯 폭에서 아홉 화면을 열어 재고, 흔한 모양과 잘리거나 겹친 글자를 세고, 센서 값을 넣어 딱지를 쳐 보기 (npm run check:phone)
   phones/            올린 사이트를 아이폰 사파리와 안드로이드 크롬에서 열어 찍고 눌러 보고, Lighthouse로 재기 (phones.md)
   look-live.mjs      올린 뒤 바깥에서 열어 보기 (페이지, 공유 그림, 묶음 파일의 범위 요청)
 data/genrank/{주}/   API 응답에서 추린 주별 JSON (저장소에 올립니다)
