@@ -47,13 +47,14 @@ const measure = () => {
   }
   // 흔한 모양 세기: 그러데이션 배경, 그림 글자(이모지), 유리 효과, 한쪽에만 두른 색 띠, 카드나 숫자 상자가 셋 이상 늘어선 격자. 요소마다 그 자신과 ::before, ::after의 꾸밈을 본다
   const gray = c => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 24;
+  // 한쪽에만 두른 3px 이상의 색
   const strip = s => { const side = ['Left', 'Right', 'Top', 'Bottom'].map(k => [parseFloat(s[`border${k}Width`]) || 0, rgb(s[`border${k}Color`])]); return side.some(([w, c], i) => w >= 3 && !gray(c) && side.every(([o], j) => i === j || o === 0)); };
   const emoji = el => [...el.childNodes].some(t => t.nodeType === 3 && /\p{Extended_Pictographic}/u.test(t.textContent.replace(/[©®™]/g, '')));
   const boxes = el => [...el.children].filter(c => { const r = c.getBoundingClientRect(), s = getComputedStyle(c), edge = parseFloat(s.borderTopWidth) > 0 && parseFloat(s.borderLeftWidth) > 0; return r.width >= 100 && r.height >= 60 && parseFloat(s.borderTopLeftRadius) >= 6 && (rgb(s.backgroundColor).a > 0.1 || edge || s.boxShadow !== 'none'); }).length;
   const COMMON = {
     '그러데이션': s => /gradient/.test(s.backgroundImage),
     '유리 효과': s => s.backdropFilter !== 'none',
-    '한쪽 색 띠': s => strip(s), // 한쪽에만 두른 3px 이상의 색
+    '한쪽 색 띠': s => strip(s),
     '이모지': (s, el) => emoji(el),
     '카드 격자': (s, el) => boxes(el) >= 3,
   };

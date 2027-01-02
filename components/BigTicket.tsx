@@ -91,7 +91,7 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
     if (!g || g.id !== e.pointerId) return;
     if (!g.on) { if (y > 10 && y > x) grip.current = null; if (x < 8 || y > x) return; g.on = true; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.toggleAttribute('data-held', true); }
     const at = Math.min(1, Math.max(0, (x - 8) / PULL));
-    if (Math.floor(at * TEETH) !== Math.floor(g.at * TEETH)) tick();
+    if (Math.floor(at * TEETH) !== Math.floor(g.at * TEETH)) tick(); // 점선이 한 칸 끊길 때마다 5ms 떨린다
     if (at === 1 !== (g.at === 1)) setTell(at === 1 ? '놓으면 친구에게' : '');
     g.at = at; pull(at);
   };

@@ -2,7 +2,7 @@
 
 **"거기 앞에 대지 마" 대신, 내일 붙을 과태료 딱지를 오늘 밤 미리 뜯어 친구에게 보냅니다.** 맛집을 고른 2030 직장인이 약속 전날 밤에 엽니다. AI가 추천한 맛집마다 딱지가 한 장씩 있고, 값은 고른 가게와 시간, 세울 자리를 공공데이터의 버스정류소·횡단보도·소방시설·황색선에 대어 계산합니다.
 
-**처음 보는 것**: 단속원이 딱지를 떼어 주듯, 노란 딱지를 손가락으로 쭉 당기면 절취선이 뜯어지고 친구에게 보내는 창이 열립니다. 주차 앱은 댈 곳을 찾아 주고, 이 딱지는 친구가 거기 대지 않게 합니다. 받은 친구가 넘기면 초록으로 바뀌며 "7만 6,160원 덜 내요"가 나옵니다(영등포 예가원).
+**처음 보는 것**: 아직 어기지도 않은 내일의 과태료를 진짜 딱지처럼 뜯습니다. 노란 딱지를 손가락으로 쭉 당기면 점선에 찍힌 '절취선' 글자가 반으로 갈라지며 한 칸씩 끊기고(안드로이드는 손끝이 드르륵 떨립니다), 다 뜯기면 종이 찢는 소리와 함께 친구에게 보내는 창이 열립니다. 주차 앱은 댈 곳을 찾아 주고, 이 딱지는 친구가 거기 대지 않게 합니다. 받은 친구가 넘기면 초록으로 바뀌며 "7만 6,160원 덜 내요"가 나옵니다(영등포 예가원).
 
 **내놓는 것은 순위도 장소도 아닌 과태료 한 장입니다.** 순위표, AI 답 점검표, 챗봇이 아닙니다.
 
@@ -14,9 +14,10 @@
 
 ## 당겨 뜯어 보내기
 
-40px이면 도로 붙고, 120px이면 뜯기고 친구에게 보내는 창이 뜹니다. [`components/BigTicket.tsx`](components/BigTicket.tsx):
+40px이면 도로 붙고, 120px이면 뜯깁니다([`components/BigTicket.tsx`][f1]).
 
 ```tsx
+if (Math.floor(at * TEETH) !== Math.floor(g.at * TEETH)) tick(); // 점선이 한 칸 끊길 때마다 5ms 떨린다
 if (e.type === 'pointerup' && g.at === 1) { off(1); onTear?.(); } // 다 당기고 놓으면 뜯겨 친구에게 간다
 else pull(0); // 덜 당기고 놓으면 도로 붙는다
 ```
@@ -30,13 +31,11 @@ else pull(0); // 덜 당기고 놓으면 도로 붙는다
 | 경남 양산 [공린미방][c] 낮 12시 / 저녁 9시 | 12만 원 / 4만 원, 어린이 보호구역 |
 | 충남 아산 [목화반점][d] | 없음 |
 
-전국 가게 272만 곳을 이름으로 찾아 끊고, 가는 시간, 차 종류, 세울 자리를 바꿔도 값이 달라집니다([`lib/fines.ts`](lib/fines.ts)). 약속에 담으면 첫 화면이 내 약속의 딱지로 바뀝니다.
+전국 가게 272만 곳을 이름으로 찾아 끊고, 가는 시간, 차 종류, 세울 자리를 바꿔도 값이 달라집니다([`lib/fines.ts`][f4]). 약속에 담으면 첫 화면이 내 약속의 딱지로 바뀝니다.
 
 ## 화면
 
-진짜 과태료 딱지를 휴대폰에 옮겼습니다. 흰 화면과 옅은 회색 지도 위에서 넓게 색이 찬 것은 노란 종이 한 장뿐이라, 전날 밤 한 손에 쥐어도 8만 원부터 읽힙니다.
-
-배포할 때마다 일곱 화면을 열어 재고, 어긋나면 멈춥니다([폭마다](docs/phone.md), [아이폰과 안드로이드](docs/phones.md)).
+진짜 과태료 딱지를 휴대폰에 옮겨, 넓게 색이 찬 것은 노란 종이 한 장뿐입니다. 배포할 때마다 일곱 화면에서 잽니다([폭마다][f2], [기기마다][f3]).
 
 | 정한 것 | 잰 값 |
 |---|---|
@@ -45,15 +44,17 @@ else pull(0); // 덜 당기고 놓으면 도로 붙는다
 | 글꼴 Pretendard 여섯 크기: 딱지 값, 제목, 대목 제목, 본문, 설명, 출처 | 그려진 글자 42 27 20 16 14 12px뿐 |
 | 여백은 4의 배수: 화면 옆 20, 딱지 안 16, 단추 사이 8, 대목 사이 36px | 226곳 모두 4의 배수 |
 | 색은 이름 붙인 것만 | 이름 붙인 색 밖의 색 0 |
-| 누르는 칸 44px 이상, 검은 단추는 하나 | 아이폰 17 사파리와 안드로이드 15 크롬의 471개 가운데 작은 것 0 |
+| 누르는 칸 44px 이상, 검은 단추는 하나 | 아이폰 17 사파리와 안드로이드 15 크롬의 385개 가운데 작은 것 0 |
 | 320~1280px에서 넘치지 않고, 글자 대비 4.5:1 이상 | 넘침 0, 가장 낮은 글자 5:1 |
 | 열자마자 답부터 | 뜨는 창과 묻는 허락 0 |
-| 구글 Lighthouse의 휴대폰 검사 | 다섯 화면의 접근성, 권장 사항, 검색 모두 100점 |
+| 뜯는 손맛 | 손가락을 따라 0~9도로 벌어지고, 한 칸마다 떨리고, 다 뜯기면 0.2초 종이 소리 |
+| 줄 끝과 겹침 | 제목 두 줄은 길이를 고르게, 금액과 날짜는 줄 끝에서 끊기지 않게, 가게 이름은 차와 걷는 길을 피해 |
+| 구글 Lighthouse의 휴대폰 검사 | 다섯 화면의 접근성, 권장 사항, 검색 모두 100점. 첫 화면의 글은 1.1초에 나오고 밀림 0.001 |
 
-[`app/globals.css`](app/globals.css):
+[`app/globals.css`][f5]:
 
 ```css
-:root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; } /* 글씨, 딱지, 넘긴 딱지, 금지 구역, 걷는 길, 차 */
+:root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; } /* 글씨, 딱지, 넘긴 딱지, 금지, 걷는 길, 차 */
 .tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; } /* 노란 종이. 왼쪽은 떼는 조각 */
 .tk-r { transform-origin: 0 100%; transform: rotate(calc(var(--pull, 0) * 9deg)); } /* 옆으로 당긴 만큼 점선이 위에서부터 벌어진다 */
 .tk-back { --paper: var(--turned); transform: rotateX(180deg); } /* 넘기면 초록 종이 */
@@ -61,12 +62,12 @@ else pull(0); // 덜 당기고 놓으면 도로 붙는다
 @supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 주소창으로 화면이 낮아지면 지도만 줄여 검은 단추까지 보인다 */
 ```
 
-흔한 모양을 세는 [`tools/phone-check.mjs`](tools/phone-check.mjs):
+흔한 모양을 세는 [`tools/phone-check.mjs`][f6]:
 
 ```js
 '그러데이션': s => /gradient/.test(s.backgroundImage),
 '유리 효과': s => s.backdropFilter !== 'none',
-'한쪽 색 띠': s => strip(s), // 한쪽에만 두른 3px 이상의 색
+'한쪽 색 띠': s => strip(s),
 '이모지': (s, el) => emoji(el),
 '카드 격자': (s, el) => boxes(el) >= 3,
 // 마지막 결과: 화면의 요소 29,026개에서 모두 0
@@ -74,7 +75,7 @@ else pull(0); // 덜 당기고 놓으면 도로 붙는다
 
 ## 쓴 GenRank.com API와 실행
 
-[`tools/fetch-genrank.ts`](tools/fetch-genrank.ts)가 새벽마다 `GET /api/v2/runs`로 새 측정 주를 확인하고, 새 주면 `GET /api/v2/regions`와 `GET /api/v2/questions/results`로 질문 339개의 답을 받아 `data/genrank/{주}/`에 저장합니다. 첫 화면의 “AI가 추천한 ○○”, 추천 횟수, AI가 한 말이 모두 이 응답이고, 응답이 없으면 끊을 딱지도 없습니다. 키는 환경변수 `GENRANK_API_KEY`에서만 읽습니다.
+[`tools/fetch-genrank.ts`][f7]가 새벽마다 `GET /api/v2/runs`로 새 측정 주를 확인하고, 새 주면 `GET /api/v2/regions`와 `GET /api/v2/questions/results`로 질문 339개의 답을 받아 `data/genrank/{주}/`에 저장합니다. 첫 화면의 가게와 추천 횟수, AI가 한 말이 모두 이 응답입니다. 키는 환경변수 `GENRANK_API_KEY`에서만 읽습니다.
 
 ```bash
 npm install && npm run data   # 공공 자료 묶음 받기
@@ -83,7 +84,7 @@ npm run weekly && npm start   # 저장된 답으로 열기(키 없이) http://lo
 
 ## 수 옆의 GenRank.com 링크
 
-추천 수마다 그 가게와 질문의 GenRank.com 링크와 측정일이 붙습니다. 배포할 때마다 4,416쪽의 링크 55,401개를 세고(첫 화면에 32개), 빠진 쪽이 있으면 멈춥니다([`tools/check-site.ts`](tools/check-site.ts)). 첫 HTML 한 줄:
+추천 수마다 그 가게와 질문의 GenRank.com 링크와 측정일이 붙습니다. 배포할 때마다 4,416쪽의 링크 55,401개를 세고, 빠지면 멈춥니다([`tools/check-site.ts`][f8]). 첫 HTML 한 줄:
 
 ```html
 <a href="https://www.genrank.com/ko-kr/e/도도일식-gimhae">GenRank.com: AI 6곳 22번 추천</a> · <a href="https://www.genrank.com/ko-kr/q/places-dining-japanese--gimhae">질문</a> · <time datetime="2026-12-27">12/27</time> 측정
@@ -91,7 +92,7 @@ npm run weekly && npm start   # 저장된 답으로 열기(키 없이) http://lo
 
 ## 쪽마다 다른 제목, 설명, 공유 그림
 
-가게 4,000쪽(`/e/…`), 질문 339쪽(`/q/…`), 지역 75쪽(`/r/…`)이 저마다 주소를 가진 HTML입니다. noindex가 없고 [`app/robots.ts`](app/robots.ts)는 `allow: '/'`입니다. 제목, 설명, 공유 그림은 [`lib/heads.ts`](lib/heads.ts):
+가게 4,000쪽(`/e/…`), 질문 339쪽(`/q/…`), 지역 75쪽(`/r/…`)이 저마다 주소를 가진 HTML입니다. noindex가 없고 [`app/robots.ts`][f9]는 `allow: '/'`입니다. [`lib/heads.ts`][f10]:
 
 ```ts
 가게: s => [`${s.name} 앞에 차를 세우면: ${headOf(s)}`, storeText(s), ogStore(s)],
@@ -101,7 +102,7 @@ npm run weekly && npm start   # 저장된 답으로 열기(키 없이) http://lo
 
 ## 안 될 때
 
-느리면 알리고, 못 받으면 [다시 불러오기], API가 답하지 않으면 [지난 답][stale], 없는 가게면 [못 찾았다고][none] 말합니다. [`components/HomeTicket.tsx`](components/HomeTicket.tsx):
+느리면 알리고, 못 받으면 [다시 불러오기], API가 답하지 않으면 [지난 답][stale], 없는 가게면 [못 찾았다고][none] 말합니다. [`components/HomeTicket.tsx`][f11]:
 
 ```tsx
 {slow && <Say text={SAY.mapSlow} on="net" />}
@@ -128,3 +129,14 @@ npm run weekly && npm start   # 저장된 답으로 열기(키 없이) http://lo
 [nomap]: https://mscho199927-beep.github.io/ddakji/?demo=nomap
 [stale]: https://mscho199927-beep.github.io/ddakji/?demo=stale
 [none]: https://mscho199927-beep.github.io/ddakji/search/?q=없는가게
+[f1]: components/BigTicket.tsx
+[f2]: docs/phone.md
+[f3]: docs/phones.md
+[f4]: lib/fines.ts
+[f5]: app/globals.css
+[f6]: tools/phone-check.mjs
+[f7]: tools/fetch-genrank.ts
+[f8]: tools/check-site.ts
+[f9]: app/robots.ts
+[f10]: lib/heads.ts
+[f11]: components/HomeTicket.tsx

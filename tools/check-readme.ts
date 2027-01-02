@@ -16,11 +16,13 @@ const md = read('README.md'), doc = read('docs', 'details.md'), site = readJson<
 const flat = (h: string) => { try { return decodeURIComponent(h.replace(/%(?![0-9A-F]{2})/gi, '%25')); } catch { return h; } };
 const page = (path: string) => { const p = join(ROOT, 'out', ...flat(path).split('/').filter(Boolean), 'index.html'); return existsSync(p) ? readFileSync(p, 'utf8') : ''; };
 const bad: string[] = [], seen: string[] = [], same = (ok: boolean, what: string) => { if (!ok) bad.push(what); };
-const refs = new Map([...md.matchAll(/^\[(\w+)\]: (\S+)$/gm)].map(m => [m[1]!, flat(new URL(m[2]!).pathname.replace(/^\/ddakji/, ''))])), slugOf = (ref: string) => /^\/e\/([^/]+)\//.exec(refs.get(ref) ?? '')?.[1] ?? '';
+const files = new Map([...md.matchAll(/^\[(\w+)\]: ((?!https?:)\S+)$/gm)].map(m => [m[1]!, m[2]!]));                          // 저장소의 파일로 가는 링크. 주소는 글의 맨 아래에 모아 둔다
+const refs = new Map([...md.matchAll(/^\[(\w+)\]: (https?:\S+)$/gm)].map(m => [m[1]!, flat(new URL(m[2]!).pathname.replace(/^\/ddakji/, ''))])), slugOf = (ref: string) => /^\/e\/([^/]+)\//.exec(refs.get(ref) ?? '')?.[1] ?? '';
 
-// 코드: [`파일`](…): 바로 아래에 옮긴 줄이 그 파일에 글자 그대로 있는가. …는 줄인 자리다
+// 코드: [`파일`][f1]: 바로 아래에 옮긴 줄이 그 파일에 글자 그대로 있는가. …는 줄인 자리다
 let code = 0;
-for (const [, file, body] of md.matchAll(/\[`([\w/[\].-]+\.(?:ts|tsx|css|mjs))`\]\([^)]*\):\n\n```(?:ts|tsx|css|js)\n([\s\S]*?)\n```/g)) {
+for (const [, file, ref, body] of md.matchAll(/\[`([\w/[\].-]+\.(?:ts|tsx|css|mjs))`\]\[(\w+)\](?::|\)\.)\n\n```(?:ts|tsx|css|js)\n([\s\S]*?)\n```/g)) {
+  same(files.get(ref!) === file, `${file}로 가는 링크가 ${files.get(ref!)}로 간다`);
   const tidy = (l: string) => l.trim().replace(/ {2,}/g, ' '), src = read(file!).split('\n').map(tidy);
   for (const line of body!.split('\n').map(tidy).filter(l => l && l !== '…' && l !== '}' && !l.startsWith('// 마지막 결과'))) { code++; same(src.includes(line), `${file}에 그대로 있지 않은 줄: ${line}`); if (file!.endsWith('globals.css')) same(page('/').includes(line), `첫 HTML에 그대로 있지 않은 꾸밈: ${line}`); }
 }
@@ -31,20 +33,26 @@ type Told = { odd: number; sizes: number[]; fits: string[]; over: number; low: n
 const { layout, told: m } = readJson<{ layout: { name: string; top: number; w: number; h: number; font: string }[]; told: Told }>(join(RAW, 'phone.json')), gaps = readJson<{ gap: number }>(join(RAW, 'style.json')).gap, at = (name: string, as: 'box' | 'font') => { const o = layout.find(x => x.name === name)!; return `${o.top} ${{ '[딱지 보내기]': '보내기', '딱지 한 장': '딱지', '[딱지 넘기기]': '딱지 넘기기', '제목 두 줄': '제목', '설명 한 줄': '한 줄 설명', '가게를 넣는 칸': '가게 이름 넣는 칸' }[name] ?? name}(${as === 'font' ? `${parseInt(o.font)}px` : `${o.w}×${o.h}`}`; }, box = (name: string) => { const o = layout.find(x => x.name === name)!; return `${o.w}×${o.h}`; };
 const two = [...md.matchAll(/^\| ([^|]+) \| ([^|]+) \|$/gm)], cells = { get: (k: string) => two.find(c => c[1]!.startsWith(k))?.[2] }, pull = m.say.find(l => l.includes('당기기'))!.replace('- 손가락으로 당기기: ', '').replace('40px이면 도로 붙음', '40px이면 도로 붙고').replace('점선이 뜯기고', '뜯기고'), wants: Record<string, string> = {
   '열자마자': `뜨는 창과 묻는 허락 ${m.asks}`,
-  '순서: 얼마(제목), 왜(지도와 딱지), 보내기, 내 가게 넣기': `390×844에서 y ${at('제목 두 줄', 'font')}), ${at('설명 한 줄', 'font')}), ${at('지도', 'box')}), ${at('딱지 한 장', 'box')}, 값 ${parseInt(layout.find(x => x.name === '딱지에 적힌 값')!.font)}px), ${at('[딱지 넘기기]', 'box')}), ${at('[딱지 보내기]', 'box')})와 약속에 담기(${box('[약속에 담기]')}), ${at('가게를 넣는 칸', 'box')})`, '구글 Lighthouse의 휴대폰 검사': '다섯 화면의 접근성, 권장 사항, 검색 모두 100점', '보내기 단추까지 스크롤 없이': `${m.fits.join(', ').replaceAll('x', '×')} 모두`,
+  '순서: 얼마(제목), 왜(지도와 딱지), 보내기, 내 가게 넣기': `390×844에서 y ${at('제목 두 줄', 'font')}), ${at('설명 한 줄', 'font')}), ${at('지도', 'box')}), ${at('딱지 한 장', 'box')}, 값 ${parseInt(layout.find(x => x.name === '딱지에 적힌 값')!.font)}px), ${at('[딱지 넘기기]', 'box')}), ${at('[딱지 보내기]', 'box')})와 약속에 담기(${box('[약속에 담기]')}), ${at('가게를 넣는 칸', 'box')})`, '보내기 단추까지 스크롤 없이': `${m.fits.join(', ').replaceAll('x', '×')} 모두`,
   '색은 이름 붙인 것만': `이름 붙인 색 밖의 색 ${m.odd}`, '글꼴 Pretendard 여섯 크기': `그려진 글자 ${m.sizes.join(' ')}px뿐`, '여백은 4의 배수': `${gaps}곳 모두 4의 배수`, '320~1280px에서 넘치지 않고': `넘침 ${m.over}, 가장 낮은 글자 ${m.low}:1`,
 }, near = (a: string, b: string) => a.replace(/\d+/g, '#') === b.replace(/\d+/g, '#') && [...a.matchAll(/\d+/g)].every((x, i) => Math.abs(+x[0] - +[...b.matchAll(/\d+/g)][i]![0]) <= 1);      // 글자를 그리는 컴퓨터마다 자리가 1px까지 다르다
 for (const [k, want] of Object.entries(wants)) { const got = cells.get(k) ?? ''; same(got === want || (k.startsWith('순서') && near(got, want)), `화면의 표에서 ${k}: 잰 값은 "${want}"인데 README에는 "${got}"`); }
 const shapes = Object.entries(m.common), even = (s: string) => s.replace(/요소 [\d,]+개/, '요소 N개'), looked = /요소 [\d,]+개/.exec(m.say.join(' '))![0];      // 훑은 요소의 수는 그날 나오는 가게에 따라 조금씩 다르다
 same(shapes.every(([k, v]) => v === 0 && md.includes(`'${k}': `)) && even(md).includes('// 마지막 결과: 화면의 요소 N개에서 모두 0'), `흔한 모양: 잰 값은 "${shapes.map(([k, v]) => `${k} ${v}`).join(', ')}", ${looked}를 훑었다`);
-same(md.includes(pull.replace(/뜸$/, '뜹니다.')), `당겨 뜯기: 잰 값은 "${pull}"이다`);
+same(/40px이면 도로 붙고, 120px이면 뜯기고/.test(pull) && md.includes('40px이면 도로 붙고, 120px이면 뜯깁니다'), `당겨 뜯기: 잰 값은 "${pull}"이다`);
 const gapAt = /화면 옆 (\d+), 딱지 안 (\d+), 단추 사이 (\d+), 대목 사이 (\d+)px/.exec(md), css = read('app', 'globals.css');
 same(!!gapAt && [`--pad: ${gapAt[1]}px`, `min-width: 0; padding: ${gapAt[2]}px`, `1fr 104px; gap: ${gapAt[3]}px`, `.h-sec { font-size: 20px; font-weight: 800; line-height: 1.3; margin: ${gapAt[4]}px 0`].every(x => css.includes(x)), `여백 ${gapAt?.[0] ?? '적은 것 없음'}이 app/globals.css와 다르다`);
-seen.push(`잰 값 ${Object.keys(wants).length + 4}줄`);
+const feel = /손가락을 따라 0~(\d+)도로 벌어지고, 한 칸마다 떨리고, 다 뜯기면 ([\d.]+)초 종이 소리/.exec(cells.get('뜯는 손맛') ?? ''), knock = read('lib', 'knock.ts');
+same(!!feel && css.includes(`var(--pull, 0) * ${feel[1]}deg`) && knock.includes(`ctx.sampleRate * ${feel[2]})`) && /tick = .*vibrate\?\.\(5\)/.test(knock), `뜯는 손맛이 lib/knock.ts, app/globals.css와 다르다: ${cells.get('뜯는 손맛')}`);
+same(!!cells.get('줄 끝과 겹침') && /\.tdy-h \{[^}]*text-wrap: balance/.test(css), '제목 두 줄의 길이를 고르게 나누는 꾸밈이 없다');
+seen.push(`잰 값 ${Object.keys(wants).length + 6}줄`);
 // 실제 사파리와 크롬, Lighthouse에서 잰 값은 docs/phones.md 의 기록과 같아야 한다
 const log = readFileSync('docs/phones.md', 'utf8'), tap = /누르는 칸 가운데 44px보다 작은 것 \| (\d+)개 가운데 (\d+)개 \| (\d+)개 가운데 (\d+)개/.exec(log)!.slice(1).map(Number), score = [...log.matchAll(/^\| [^|]+ \| (\d+) \| (\d+) \| (\d+) \| \d+ \(/gm)];
 same(!!cells.get('누르는 칸')?.includes(`${tap[0]! + tap[2]!}개 가운데 작은 것 ${tap[1]! + tap[3]!}`) && /가로 넘침 \| 0px \| 0px/.test(log), `휴대폰 기록의 누르는 칸은 ${tap.join(', ')}이다`);
 same(score.length === 5 && score.every(r => r.slice(1).every(n => n === '100')), `Lighthouse 기록이 모두 100은 아니다: ${score.map(r => r.slice(1).join(' ')).join(', ')}`);
+
+const fast = /^\| 첫 화면 \|.*\| ([\d.]+)초 \| ([\d.]+)초 \| ([\d.]+) \|$/m.exec(log);
+same(!!fast && cells.get('구글 Lighthouse') === `다섯 화면의 접근성, 권장 사항, 검색 모두 100점. 첫 화면의 글은 ${fast[2]}초에 나오고 밀림 ${fast[3]}`, `첫 화면의 글은 ${fast?.[2]}초에 나오고 밀림은 ${fast?.[3]}이다`);
 
 // 고른 가게마다의 딱지
 const picks = [...md.matchAll(/^\| [^|]*\[([^\]]+)\]\[(\w+)\][^|]*\| ([^|,]+?)(?:, ([^|]+?))? \|$/gm)], short: Partial<Record<ZoneKind, string>> = { cross: '횡단보도' };
@@ -89,8 +97,9 @@ else console.log(`- README의 숫자는 지난 주의 것이다. 사이트는 ${
 const phones = read('docs', 'phones.md'), named = /(아이폰 \d+) 사파리와 (안드로이드 \d+) 크롬/.exec(md);
 if (md.includes('접근성·권장 사항·검색 모두 100')) for (const k of ['첫 화면', '가게', '질문']) same(phones.includes(`| ${k} | 100 | 100 | 100 |`), `${k}의 Lighthouse 점수가 100이 아니다`);
 same(!!named && phones.includes(named[1]!.replace('아이폰', 'iPhone')) && phones.includes(named[2]!), 'README의 휴대폰 이름이 docs/phones.md 와 다르다');
-const links = [...[...md.matchAll(/\]\((?!https?:|#)([^)\s]+)\)/g)].map(m => flat(m[1]!)), ...[doc, phones, read('docs', 'phone.md')].flatMap(x => [...x.matchAll(/\]\((?!https?:|#)([^)\s]+)\)/g)]).map(m => join('docs', flat(m[1]!)))];
+const links = [...files.values(), ...[...md.matchAll(/\]\((?!https?:|#)([^)\s]+)\)/g)].map(m => flat(m[1]!)), ...[doc, phones, read('docs', 'phone.md')].flatMap(x => [...x.matchAll(/\]\((?!https?:|#)([^)\s]+)\)/g)]).map(m => join('docs', flat(m[1]!)))];
 for (const l of links) same(existsSync(join(ROOT, l.split('#')[0]!)), `없는 파일로 가는 링크: ${l}`);
+for (const [, ref] of md.matchAll(/\]\[(\w+)\]/g)) same(files.has(ref!) || refs.has(ref!), `주소가 없는 링크: [${ref}]`);
 seen.push(`파일 링크 ${links.length}개`);
 
 console.log(`- README를 사이트와 맞춰 봤다: ${seen.join(', ')}`);
