@@ -2,15 +2,15 @@
 
 **맛집은 추천하면서 "그 앞에 차를 대면 과태료"라는 말은 쏙 뺀 AI 앞으로 딱지를 끊고, 사과문을 받습니다.** 맛집을 고른 2030 직장인이 약속 전날 밤에 엽니다. 뜯은 조각은 차 가져올 친구에게, 남은 고지서는 그 AI에게 갑니다. 값은 고른 가게와 시간, 세울 자리를 공공데이터의 버스정류소·횡단보도·소방시설·황색선에 대어 계산합니다.
 
-**처음 보는 것**: 딱지의 받는 이가 사람이 아니라 AI입니다. Claude Haiku 5.5는 카페 어나더사이드를 "주차가 편하고"라며 추천했는데, 그 앞은 소방시설 5m 안이라 차를 대면 최대 8만 원입니다. 딱지를 보내니 "죄송합니다"라고 쓰고 "그 말은 철회합니다"라고 했습니다([세 번 보내 받은 세 답][replies]). 맛집이나 주차장을 골라 주는 서비스와 결과가 겹치지 않고, 순위표, AI 답 점검표, 챗봇도 아닙니다.
+**처음 보는 것**: 딱지의 받는 이가 사람이 아니라 AI입니다. Claude Haiku 5.5는 카페 어나더사이드를 "주차가 편하고"라며 추천했는데, 그 앞은 소방시설 5m 안이라 차를 대면 최대 8만 원입니다. 딱지를 보내니 "죄송합니다"라고 쓰고 "그 말은 철회합니다"라고 했습니다([세 번 보내 받은 세 답][replies]).
 
 [사이트 열기][site] · [친구가 받는 딱지][sent] · [뜯어 보내는 영상][film]
 
 ![아이폰 17 사파리: 첫 화면, AI에게 사과받기, 넘긴 딱지](docs/screens.png)
 
-## 사람마다 다른 첫 화면
+## 같은 가게라도 사람마다, 때마다 다른 딱지
 
-[`components/HomeTicket.tsx`][f11]:
+값은 가는 시간마다 다르고, 내가 사과를 받아 준 AI는 받는 이에서 빠지고([`lib/ai.ts`][f12]), 사과문은 보낼 때마다 다릅니다. 첫 화면은 내 약속이나 내 동네의 딱지로 열립니다([`components/HomeTicket.tsx`][f11]).
 
 ```tsx
 const next = slug ? null : nextVisit(myStores(), day); // 담아 둔 내 약속의 딱지로 연다
@@ -51,7 +51,7 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 
 ## 화면
 
-진짜 과태료 딱지를 휴대폰에 옮겨, 넓게 색이 찬 것은 노란 종이 한 장뿐입니다. 글꼴은 여섯 크기(42, 27, 20, 16, 14, 12px), 여백은 모두 4의 배수이고, 잘리거나 겹친 글자는 0입니다. 360×640에서도 제목, 딱지, 누를 단추가 스크롤 없이 보입니다. 배포 때마다 아홉 화면에서 잽니다([폭마다][f2], [기기마다][f3]). 흔한 모양도 셉니다([`tools/measure.mjs`][f6]).
+진짜 과태료 딱지를 휴대폰에 옮겨, 넓게 색이 찬 것은 노란 종이 한 장뿐입니다. 글꼴은 여섯 크기(42, 27, 20, 16, 14, 12px), 여백은 모두 4의 배수, 누르는 칸은 44px 이상이고, 잘리거나 겹친 글자는 0입니다. 360×640에서도 제목, 딱지, 누를 단추가 스크롤 없이 보입니다. 배포 때마다 아홉 화면에서 잽니다([폭마다][f2], [기기마다][f3]). 흔한 모양도 셉니다([`tools/measure.mjs`][f6]).
 
 ```js
 '그러데이션': s => /gradient/.test(s.backgroundImage),
@@ -69,8 +69,10 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; } /* 글씨, 딱지, 넘긴 딱지, 금지, 걷는 길, 차 */
 @media (max-width: 359px) { :root { --title: 24px; --tall: 220px; --rest: 526px; --stub: 92px; } } /* 좁은 휴대폰 */
 @media (min-width: 430px) { :root { --title: 30px; --tall: 280px; --rest: 526px; --stub: 120px; } } /* 큰 휴대폰 */
-@supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 화면이 낮으면 지도만 줄인다 */
+.tdy-h { font-size: var(--title); font-weight: 800; line-height: 1.3; } /* 제목. 얼마인지부터 읽힌다 */
+.tk-stub b { font-size: 42px; font-weight: 800; line-height: 1; } /* 딱지 값 */
 .tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; } /* 노란 종이 한 장 */
+@supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 화면이 낮으면 지도만 줄인다 */
 .tk-r { transform-origin: 0 100%; transform: rotate(calc(var(--pull, 0) * 9deg)); } /* 당긴 만큼 점선이 벌어진다 */
 .tk-back { --paper: var(--turned); transform: rotateX(180deg); } /* 넘기면 초록 종이 */
 .btn { height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; } /* 보내기 */
@@ -92,7 +94,7 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 
 ## 수 옆의 GenRank.com 링크
 
-추천 수마다 그 가게와 질문의 GenRank.com 링크와 측정일이 붙습니다. 배포 때마다 4,416쪽의 링크 55,399개를 세고, 빠지면 멈춥니다([`tools/check-site.ts`][f8]). 첫 HTML:
+추천 수마다 그 가게와 질문의 GenRank.com 링크와 측정일이 붙습니다. 가게, 카테고리, 질문 쪽까지 4,416쪽의 링크 55,399개를 배포 때마다 세고, 빠지면 멈춥니다([`tools/check-site.ts`][f8]). 첫 HTML:
 
 ```html
 <a href="https://www.genrank.com/ko-kr/e/도도일식-gimhae">GenRank.com: AI 6곳 22번 추천</a> · <a href="https://www.genrank.com/ko-kr/q/places-dining-japanese--gimhae">질문</a> · <time datetime="2026-12-27">12/27</time> 측정
@@ -112,7 +114,7 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 
 2026-12-27 측정에서 서울의 추천 가게 가운데 위치를 정한 1,634곳 중 1,191곳(73%)은 건물 30m 안에 1분만 세워도 신고되는 자리가 있습니다. 열 곳 중 일곱 곳입니다. AI 6곳의 답 2,034편 중 주차를 말한 답은 627편, 주정차 금지나 과태료를 말한 답은 0편입니다(질문에서 주차를 묻지는 않았습니다). 전국의 그런 가게 1,908곳 앞에 한 번씩 세우면 많게는 1억 1,836만 원이고, 매주 다시 셉니다.
 
-안 될 때의 화면: [지도를 못 받을 때][nomap] · [API가 응답하지 않을 때][stale] · [없는 가게를 찾을 때][none]
+안 될 때의 화면: [지도를 못 받을 때][nomap] · [API가 응답하지 않을 때][stale] · [없는 가게를 찾을 때][none].
 
 화면마다의 설명, 판정 기준, 자료 출처, 구조, 아직 못 한 것은 [docs/details.md](docs/details.md)에 있습니다.
 
@@ -136,4 +138,5 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 [f9]: app/robots.ts
 [f10]: lib/heads.ts
 [f11]: components/HomeTicket.tsx
+[f12]: lib/ai.ts
 [replies]: docs/replies.md
