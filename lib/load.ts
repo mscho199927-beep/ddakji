@@ -17,7 +17,7 @@ export const SAY = {
   gone: '그 가게를 이번 주 자료에서 찾지 못했어요. 오늘의 가게 딱지를 보여 드려요.',
   noLot: '600m 안에 공공 자료에 있는 주차장이 없어요.',
   noLotData: '이 지역은 주차장 자료가 올라와 있지 않아요.',
-  stale: (week: string) => `GenRank.com의 새 측정을 아직 받지 못했어요. ${+week.slice(5, 7)}월 ${+week.slice(8, 10)}일에 받아 둔 답으로 보여 드려요.`,
+  stale: (week: string) => `GenRank.com의 새 측정을 아직 받지 못했어요. ${+week.slice(5, 7)}월\u00a0${+week.slice(8, 10)}일에 받아 둔 답으로 보여 드려요.`,
   crash: '화면을 그리다가 멈췄어요',
   again: '다시 불러오기',
 } as const;

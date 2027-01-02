@@ -51,7 +51,7 @@ ${process.env.NOTE ? `\n${process.env.NOTE}\n` : ''}
 | --- | --- | --- | --- | --- | --- | --- | --- |
 ${l.map(r => `| ${r.name} | ${r['접근성']} | ${r['권장 사항']} | ${r['검색']} | ${r['성능']} (${r.all.join(', ')}) | ${r.FCP.replace(/\s?s$/, '초')} | ${r.LCP.replace(/\s?s$/, '초')} | ${r.CLS} |`).join('\n')}
 
-글은 어느 화면이나 1초 안팎에 나오고 지도는 그 뒤에 얹습니다. ${process.env.GPU === 'no' ? '이번에는 그래픽 장치가 없는 컴퓨터에서 재어 지도를 그리는 시간이 빠져 있습니다. 성능은 실제 휴대폰보다 높게 나온 값이라 참고만 하고, 앞의 세 점수만 README에 적습니다.' : `성능은 지도를 그리는 첫 화면과 가게 화면에서 낮고, 재는 컴퓨터에 따라 크게 달라집니다(이번에도 ${Math.min(...perf)}에서 ${Math.max(...perf)}까지). 그래픽 장치가 없는 곳에서는 지도가 뜨지 않아 첫 화면도 99가 나오지만 그 값은 쓰지 않았습니다.`}
+글은 어느 화면이나 1초 안팎에 나오고 지도는 그 뒤에 얹습니다. ${process.env.GPU === 'no' ? '이번에는 그래픽 장치가 없는 컴퓨터에서 재어 지도를 그리는 시간이 빠져 있습니다. 성능은 실제 휴대폰보다 높게 나온 값이라 참고만 하고, README에는 앞의 세 점수와 첫 화면의 글이 나오는 때, 밀림만 적습니다.' : `성능은 지도를 그리는 첫 화면과 가게 화면에서 낮고, 재는 컴퓨터에 따라 크게 달라집니다(이번에도 ${Math.min(...perf)}에서 ${Math.max(...perf)}까지). 그래픽 장치가 없는 곳에서는 지도가 뜨지 않아 첫 화면도 99가 나오지만 그 값은 쓰지 않았습니다.`}
 `;
 writeFileSync(join(ROOT, 'docs', 'phones.md'), md); console.log(md);
 
@@ -64,11 +64,11 @@ const b = await chromium.launch({ ...(process.env.CHROME ? { executablePath: pro
 const draw = async (page, body, path) => { await page.setContent(body); await page.evaluate(() => Promise.all([...document.images].map(x => x.decode()))); await page.screenshot({ path: join(ROOT, 'docs', path) }); };
 await draw(p, html, 'phones.png');
 
-// README의 그림: 아이폰 사파리에서 찍은 네 장(첫 화면, 당기는 중, 친구가 받은 딱지, 넘긴 딱지). 검은 단추 아래와 주소 막대는 잘라 낸다. 한 장씩은 docs/screens/ 에 둔다
-const FOUR = [['first', 'iphone-open', '첫 화면'], ['tear', 'iphone-tear', '당기는 중'], ['sent', 'iphone-opensent', '친구가 받은 딱지'], ['turn', 'iphone-turn', '넘긴 딱지']], src = f => `data:image/png;base64,${readFileSync(join(DIR, `${f}.png`)).toString('base64')}`;
+// README의 그림: 아이폰 사파리에서 찍은 세 장(첫 화면, 당기는 중, 친구가 받은 딱지). 주소 막대부터 아래는 잘라 낸다. 한 장씩은 docs/screens/ 에 둔다
+const THREE = [['first', 'iphone-open', '첫 화면'], ['tear', 'iphone-tear', '당기는 중'], ['sent', 'iphone-opensent', '친구가 받은 딱지']], src = f => `data:image/png;base64,${readFileSync(join(DIR, `${f}.png`)).toString('base64')}`;
 const font = readFileSync(join(ROOT, 'node_modules', 'pretendard', 'dist', 'web', 'variable', 'woff2', 'PretendardVariable.woff2')).toString('base64');
-const four = await b.newPage({ viewport: { width: 1400, height: 666 }, deviceScaleFactor: 1.5 }), one = await b.newPage({ viewport: { width: 402, height: 874 } });
-await draw(four, `<!doctype html><meta charset="utf-8"><style>@font-face{font-family:P;src:url(data:font/woff2;base64,${font});font-weight:45 920}*{margin:0;box-sizing:border-box}body{width:1400px;height:666px;background:#f3f4f6;display:flex;justify-content:center;gap:36px;padding-top:28px;font:600 16px P;color:#0e0e10;text-align:center}
-i{display:block;width:304px;height:571px;margin-bottom:18px;border-radius:36px 36px 0 0;border:6px solid #0e0e10;border-bottom:0;overflow:hidden;background:#fff}img{display:block;width:292px}</style>${FOUR.map(([, f, say]) => `<div><i><img src="${src(f)}"></i>${say}</div>`).join('')}`, 'screens.png');
-for (const [name, f] of FOUR) await draw(one, `<!doctype html><style>*{margin:0}img{display:block;width:402px}</style><img src="${src(f)}">`, join('screens', `${name}.png`));
+const three = await b.newPage({ viewport: { width: 1240, height: 758 }, deviceScaleFactor: 1.7 }), one = await b.newPage({ viewport: { width: 402, height: 874 } });
+await draw(three, `<!doctype html><meta charset="utf-8"><style>@font-face{font-family:P;src:url(data:font/woff2;base64,${font});font-weight:45 920}*{margin:0;box-sizing:border-box}body{width:1240px;height:758px;background:#f3f4f6;display:flex;justify-content:center;gap:44px;padding-top:28px;font:600 18px P;color:#0e0e10;text-align:center}
+i{display:block;width:348px;height:667px;margin-bottom:18px;border-radius:40px 40px 0 0;border:6px solid #0e0e10;border-bottom:0;overflow:hidden;background:#fff}img{display:block;width:336px}</style>${THREE.map(([, f, say]) => `<div><i><img src="${src(f)}"></i>${say}</div>`).join('')}`, 'screens.png');
+for (const [name, f] of [...THREE, ['piece', 'iphone-tear-sheet'], ['turn', 'iphone-turn']]) await draw(one, `<!doctype html><style>*{margin:0}img{display:block;width:402px}</style><img src="${src(f)}">`, join('screens', `${name}.png`));
 await b.close();

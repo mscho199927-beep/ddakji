@@ -11,6 +11,7 @@ import { lotShort, type Lot } from '@/lib/judge';
 import { knock, rip, tick } from '@/lib/knock';
 import { SAY } from '@/lib/load';
 import { SLAP, weightOf } from '@/lib/slap';
+import { nb } from '@/lib/text';
 import { useSlap, type SlapState } from '@/lib/useSlap';
 import type { Verdict } from '@/lib/verdict';
 import { hoursText, type When } from '@/lib/when';
@@ -19,7 +20,6 @@ import { whyIcon } from './MiniMap';
 import { Icon } from './ui';
 
 export type Alt = { lot: Lot & { d: number }; open: boolean | null; text: string } | null;
-const nb = (s: string) => s.replace(/만 원/g, '만\u00a0원');                                  // 좁은 화면에서 "4만 / 원"으로 갈라지지 않게 붙인다
 export const feeText = (fee: number | null) => (fee === null ? '요금 확인 안 됨' : fee === 0 ? '무료' : `2시간 ${fee.toLocaleString()}원`);
 
 type Fly = { n: number; hit: number; to: 'over' | 'under' | 'hop'; high: number };       // 넘어가는 중 / 되넘어오는 중 / 들썩임, 뜨는 높이(px)
@@ -91,7 +91,7 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
     if (!g || g.id !== e.pointerId) return;
     if (!g.on) { if (y > 10 && y > x) grip.current = null; if (x < 8 || y > x) return; g.on = true; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.toggleAttribute('data-held', true); }
     const at = Math.min(1, Math.max(0, (x - 8) / PULL));
-    if (Math.floor(at * TEETH) !== Math.floor(g.at * TEETH)) tick();
+    if (Math.floor(at * TEETH) !== Math.floor(g.at * TEETH)) tick(); // 점선이 한 칸 끊길 때마다 5ms 떨린다
     if (at === 1 !== (g.at === 1)) setTell(at === 1 ? '놓으면 친구에게' : '');
     g.at = at; pull(at);
   };

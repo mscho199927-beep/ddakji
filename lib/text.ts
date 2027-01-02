@@ -17,6 +17,9 @@ export function moneyText(won: number) {
   return !rest ? `${man}만 원` : `${man ? `${man}만 ` : ''}${rest.toLocaleString()}원`;
 }
 
+// 줄 끝에서 "4만 / 원", "12월 / 27일"로 갈라지지 않게 붙인다
+export const nb = (s: string) => s.replace(/(\d억|\d만|\d월) (?=\d|원)/g, '$1\u00a0');
+
 // 2026-12-27 -> 12월 27일
 export function md(date: string) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);

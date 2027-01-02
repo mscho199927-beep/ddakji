@@ -246,6 +246,11 @@ details.fold > .rows .row:last-child { border-bottom: 0; }
 .text table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
 .text th, .text td { text-align: left; padding: 8px 4px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .text th { font-weight: 600; color: var(--ink); }
+.facts { margin-top: 12px; font-size: 14px; } /* 이름 한 줄, 값 한 줄. 좁은 표의 칸에서 이름과 날짜가 갈라지지 않게 쌓는다 */
+.facts div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; color: var(--sub); text-wrap: pretty; }
+.facts a { display: inline-block; padding: 12px 0; margin: -12px 0; text-decoration: underline; text-underline-offset: 2px; }
 .text table.nums th, .text table.nums td { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .text table.nums td:first-child { color: var(--ink); font-weight: 600; }
 .nums td a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }

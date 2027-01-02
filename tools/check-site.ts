@@ -102,7 +102,7 @@ for (const [what, re] of [['캘린더 링크', /href="https:\/\/calendar\.google
 const rules = /<style[^>]*>[^<]*폭마다 바뀌는 배치[\s\S]*?@media \(max-width: 359px\)/.exec(home);
 need(!!rules && rules.index < 1500 && rules.index < home.indexOf('<body'), '휴대폰 규칙(app/globals.css)이 맨 앞(head)에 없다');
 if (existsSync(join(RAW, 'site', 'scene.json'))) need(home.includes('<use href="#first-map"') && home.includes('<g id="first-map"><path'), '진짜 길로 그린 밑그림이 없다');
-for (const say of [SAY.mapSlow, SAY.mapFail, SAY.again, SAY.stale(site.week)]) need(homeText.includes(say), `안 될 때의 말이 없다: ${say}`);
+for (const say of [SAY.mapSlow, SAY.mapFail, SAY.again, SAY.stale(site.week)]) need(homeText.replace(/\u00a0/g, ' ').includes(say.replace(/\u00a0/g, ' ')), `안 될 때의 말이 없다: ${say}`);
 const findPage = readFileSync(join(OUT, 'search', 'index.html'), 'utf8');
 for (const say of [SAY.nearDenied, SAY.nearFail]) if (!findPage.includes(say)) fail(`찾기 화면에 안 될 때의 말이 없다: ${say}`);
 source('search', 1);
