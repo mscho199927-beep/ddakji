@@ -173,12 +173,12 @@ check('못 찾았을 때 안내', (await text('.results')).includes('‘없는�
 await page.goto(SITE + '/q/places-dining--seoul-seocho/', { waitUntil: 'load' }); await page.getByRole('button', { name: '주차장 싼 순' }).click(); await page.waitForTimeout(200);
 const fees = (await page.locator('.rows .row-end b').allInnerTexts()).map(t => t.replace(/[^\d]/g, '')).filter(Boolean).map(Number);
 check('목록을 주차장 싼 순으로 늘어놓기', fees.length > 5 && fees.every((f, i) => !i || f >= fees[i - 1]));
-// 주소창 때문에 화면이 낮은 휴대폰: 첫 화면은 [친구에게 딱지 보내기]까지, 가게 화면은 딱지까지 아래의 단추 줄에 가리지 않고 한 화면에 들어온다
-for (const [w, h] of [[360, 640], [375, 667], [390, 664], [412, 783], [390, 844]]) {
+// 주소창 때문에 화면이 낮은 휴대폰: 첫 화면은 [친구에게 딱지 보내기]까지(700px가 넘으면 그 아래 다시 여는 까닭 한 줄까지), 가게 화면은 딱지까지 아래의 단추 줄에 가리지 않고 한 화면에 들어온다
+for (const [w, h] of [[360, 640], [375, 667], [390, 664], [402, 714], [412, 783], [390, 844]]) {
   const c = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), p = await c.newPage(), edge = q => p.evaluate(q => document.querySelector(q)?.getBoundingClientRect().bottom ?? 1e4, q);
-  await p.goto(SITE + '/', { waitUntil: 'load' }); await p.addStyleTag({ content: '.net-fail { display: none !important; }' }); await p.waitForTimeout(500); const send = await edge('.tdy-do .btn');
+  await p.goto(SITE + '/', { waitUntil: 'load' }); await p.addStyleTag({ content: '.net-fail { display: none !important; }' }); await p.waitForTimeout(500); const send = await edge('.tdy-do .btn'), again = await edge('.tdy-again');
   await p.goto(SITE + `/e/${encodeURIComponent(site.front.slug)}/`, { waitUntil: 'load' }); await p.addStyleTag({ content: '.net-fail { display: none !important; }' }); await p.waitForTimeout(500); const tk = await edge('.tk'), bar = await p.evaluate(() => document.querySelector('.fixed > div').getBoundingClientRect().top), next = await edge('.tdy-next');
-  fits.push(`${w}x${h}`); check(`${w}x${h}에서 첫 화면은 보내기 단추까지, 가게 화면은 딱지까지 한 화면에 들어오기`, send <= h && tk <= bar && (h < 760 || next <= bar));
+  fits.push(`${w}x${h}`); check(`${w}x${h}에서 첫 화면은 보내기 단추까지, 가게 화면은 딱지까지 한 화면에 들어오기`, send <= h && (h < 700 || again <= h) && tk <= bar && (h < 760 || next <= bar));
   await c.close();
 }
 
