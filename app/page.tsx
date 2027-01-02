@@ -65,11 +65,7 @@ export default function Home() {
         <SumSource week={d.week} />
         <Reply r={reply} />
         <ul className="rows">{t.rows.slice(0, 3).map(s => <WeekRow key={s.slug} s={s} week={d.week} />)}</ul>
-        <details className="fold wk-more">
-          <summary className="fold-head"><span><b>세 곳 더 보기</b></span><Icon name="down" size={20} /></summary>
-          <ul className="rows">{t.rows.slice(3).map(s => <WeekRow key={s.slug} s={s} week={d.week} />)}</ul>
-          <Link className="more" href={`/w/${d.week}/`}><span>이번 주 딱지 모두 보기</span><Icon name="right" size={18} /></Link>
-        </details>
+        <Link className="more" href={`/w/${d.week}/`}><span>이번 주 딱지 모두 보기</span><Icon name="right" size={18} /></Link>
       </section>
 
       <section className="find">

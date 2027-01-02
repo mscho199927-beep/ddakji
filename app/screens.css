@@ -169,7 +169,8 @@ details.fold > .rows .row:last-child { border-bottom: 0; }
 .items > li:last-child { border-bottom: 0; }
 .items .ic { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--fill); display: inline-flex; align-items: center; justify-content: center; }
 .items b { display: block; font-size: 16px; }
-.items small { display: block; color: var(--dim); font-size: 14px; }
+.items small { color: var(--dim); font-size: 14px; }
+.items small:not(.dots) { display: block; }
 .items .end { margin-left: auto; flex: none; font-weight: 800; white-space: nowrap; align-self: center; }
 .items a.end { display: inline-flex; align-items: center; justify-content: flex-end; min-height: 44px; min-width: 44px; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; font-size: 14px; }
 .quote { padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -240,7 +241,7 @@ details.fold > .rows .row:last-child { border-bottom: 0; }
 .text ul { list-style: disc; padding-left: 20px; }
 .text .marks { list-style: none; padding-left: 0; margin-top: 12px; }
 .marks li { display: flex; align-items: center; gap: 16px; padding: 8px 0; }
-.marks b, .marks small { display: block; }
+.marks b, .marks small:not(.dots) { display: block; }
 .marks small { color: var(--dim); font-size: 14px; }
 .text table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
 .text th, .text td { text-align: left; padding: 8px 4px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }

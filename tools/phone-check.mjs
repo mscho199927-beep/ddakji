@@ -25,7 +25,7 @@ const bad = [], rows = [], css = readFileSync(join(ROOT, 'app', 'globals.css'), 
 const server = spawn(process.execPath, [join(ROOT, 'tools', 'serve-out.mjs'), String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
 process.on('exit', () => server.kill());
 await new Promise(ok => server.stdout.once('data', ok));
-const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--font-render-hinting=none'] });
+const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), args: ['--host-resolver-rules=MAP chatgpt.com ~NOTFOUND, MAP claude.ai ~NOTFOUND, MAP gemini.google.com ~NOTFOUND', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--font-render-hinting=none'] });
 
 for (const w of WIDTHS) for (const [title, path] of PAGES) {
   const phone = w < 700, ctx = await browser.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2, isMobile: phone, hasTouch: phone, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), page = await ctx.newPage(), errs = [];

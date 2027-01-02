@@ -6,7 +6,7 @@
 
 **찾은 사실**: AI 6곳의 답 2,034편 가운데 과태료를 말한 답은 0편입니다. 그래서 AI 앞으로 끊은 딱지가 이번 주 1,908장, 많게는 1억 1,836만 원입니다.
 
-맛집을 고른 사람에게 순위도 다른 가게도 아닌 과태료 한 장을 줍니다. 순위표, AI 답 점검표, 챗봇이 아닙니다.
+맛집이나 주차장을 골라 주는 서비스와 결과가 겹치지 않습니다. 맛집을 고른 사람이 받는 것은 과태료 한 장과 AI의 사과문입니다. 순위표, AI 답 점검표, 챗봇이 아닙니다.
 
 [사이트 열기][site] · [친구가 받는 딱지][sent] · [뜯어 보내는 영상][film]
 
@@ -52,7 +52,7 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 '한쪽 색 띠': s => strip(s),
 '이모지': (s, el) => emoji(el),
 '카드 격자': (s, el) => boxes(el) >= 3,
-// 마지막 결과: 화면의 요소 38,274개에서 모두 0
+// 마지막 결과: 화면의 요소 38,412개에서 모두 0
 ```
 
 폭마다 바뀌는 배치는 [`app/globals.css`][f5]:
@@ -84,7 +84,7 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 
 ## 수 옆의 GenRank.com 링크
 
-추천 수마다 그 가게와 질문의 GenRank.com 링크와 측정일이 붙습니다. 배포 때마다 4,416쪽의 링크 55,405개를 세고, 빠지면 멈춥니다([`tools/check-site.ts`][f8]). 첫 HTML:
+추천 수마다 그 가게와 질문의 GenRank.com 링크와 측정일이 붙습니다. 배포 때마다 4,416쪽의 링크 55,399개를 세고, 빠지면 멈춥니다([`tools/check-site.ts`][f8]). 첫 HTML:
 
 ```html
 <a href="https://www.genrank.com/ko-kr/e/도도일식-gimhae">GenRank.com: AI 6곳 22번 추천</a> · <a href="https://www.genrank.com/ko-kr/q/places-dining-japanese--gimhae">질문</a> · <time datetime="2026-12-27">12/27</time> 측정
