@@ -49,19 +49,27 @@ else pull(0); // 덜 당기고 놓으면 도로 붙는다
 | 320~1280px에서 넘치지 않고, 글자 대비 4.5:1 이상 | 넘침 0, 가장 낮은 글자 5:1 |
 | 열자마자 답부터 | 뜨는 창과 묻는 허락 0 |
 | 구글 Lighthouse의 휴대폰 검사 | 다섯 화면의 접근성, 권장 사항, 검색 모두 100점 |
-| 그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드 격자 없음(목록은 선으로 나눈 줄) | 요소 29,026개를 훑어 모두 0([검사](tools/phone-check.mjs)) |
 
 [`app/globals.css`](app/globals.css):
 
 ```css
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; } /* 글씨, 딱지, 넘긴 딱지, 금지 구역, 걷는 길, 차 */
 .tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; } /* 노란 종이. 왼쪽은 떼는 조각 */
-[data-cut] .tk-l::after { content: '절취선'; right: -8px; clip-path: inset(0 9px 0 0); } /* 글자의 반은 남는 조각에, 반은 떼는 조각에 */
 .tk-r { transform-origin: 0 100%; transform: rotate(calc(var(--pull, 0) * 9deg)); } /* 옆으로 당긴 만큼 점선이 위에서부터 벌어진다 */
 .tk-back { --paper: var(--turned); transform: rotateX(180deg); } /* 넘기면 초록 종이 */
 .btn { height: 56px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; } /* 보내기. 검은 단추는 화면에 하나 */
 @supports (height: 100svh) { :root { --map: clamp(172px, 100svh - var(--rest), var(--tall)); } } /* 주소창으로 화면이 낮아지면 지도만 줄여 검은 단추까지 보인다 */
-@media (max-width: 374px) { :root { --pad: 16px; --stub: 100px; } } /* 360px 휴대폰 */
+```
+
+흔한 모양을 세는 [`tools/phone-check.mjs`](tools/phone-check.mjs):
+
+```js
+'그러데이션': s => /gradient/.test(s.backgroundImage),
+'유리 효과': s => s.backdropFilter !== 'none',
+'한쪽 색 띠': s => strip(s), // 한쪽에만 두른 3px 이상의 색
+'이모지': (s, el) => emoji(el),
+'카드 격자': (s, el) => boxes(el) >= 3,
+// 마지막 결과: 화면의 요소 29,026개에서 모두 0
 ```
 
 ## 쓴 GenRank.com API와 실행

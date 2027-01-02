@@ -36,7 +36,7 @@ const two = [...md.matchAll(/^\| ([^|]+) \| ([^|]+) \|$/gm)], cells = { get: (k:
 }, near = (a: string, b: string) => a.replace(/\d+/g, '#') === b.replace(/\d+/g, '#') && [...a.matchAll(/\d+/g)].every((x, i) => Math.abs(+x[0] - +[...b.matchAll(/\d+/g)][i]![0]) <= 1);      // 글자를 그리는 컴퓨터마다 자리가 1px까지 다르다
 for (const [k, want] of Object.entries(wants)) { const got = cells.get(k) ?? ''; same(got === want || (k.startsWith('순서') && near(got, want)), `화면의 표에서 ${k}: 잰 값은 "${want}"인데 README에는 "${got}"`); }
 const shapes = Object.entries(m.common), even = (s: string) => s.replace(/요소 [\d,]+개/, '요소 N개'), looked = /요소 [\d,]+개/.exec(m.say.join(' '))![0];      // 훑은 요소의 수는 그날 나오는 가게에 따라 조금씩 다르다
-same(shapes.every(([k, v]) => v === 0 && md.includes(k)) && even(cells.get('그러데이션, 이모지') ?? '').startsWith(even(`${looked}를 훑어 모두 0`)), `화면의 표에서 흔한 모양: 잰 값은 "${shapes.map(([k, v]) => `${k} ${v}`).join(', ')}"`);
+same(shapes.every(([k, v]) => v === 0 && md.includes(`'${k}': `)) && even(md).includes('// 마지막 결과: 화면의 요소 N개에서 모두 0'), `흔한 모양: 잰 값은 "${shapes.map(([k, v]) => `${k} ${v}`).join(', ')}", ${looked}를 훑었다`);
 same(md.includes(pull.replace(/뜸$/, '뜹니다.')), `당겨 뜯기: 잰 값은 "${pull}"이다`);
 const gapAt = /화면 옆 (\d+), 딱지 안 (\d+), 단추 사이 (\d+), 대목 사이 (\d+)px/.exec(md), css = read('app', 'globals.css');
 same(!!gapAt && [`--pad: ${gapAt[1]}px`, `min-width: 0; padding: ${gapAt[2]}px`, `1fr 104px; gap: ${gapAt[3]}px`, `.h-sec { font-size: 20px; font-weight: 800; line-height: 1.3; margin: ${gapAt[4]}px 0`].every(x => css.includes(x)), `여백 ${gapAt?.[0] ?? '적은 것 없음'}이 app/globals.css와 다르다`);
