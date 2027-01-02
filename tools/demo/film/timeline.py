@@ -49,7 +49,7 @@ d0 = drop + 1.55; L['home'] = d0 + 0.75; stamp = L['home'] + at('home', '소방�
 L['early'] = e3 + 0.1; L['over'] = L['early'] + sec('early') + 0.3; k1 = L['over'] + at('over', '보면') + 0.05; q1, q2 = m('home', '누름'), m('home', '넘어감'); k2 = k1 + q2 - q1; play(k1 - 0.4, 'home', q1 - 0.4); play(k1, 'home', q1); play(k2, 'home', q2)
 t5 = max(k2 + 2.0, L['over'] + at('over', '주차장') - 0.1); q5 = m('home', '주차'); play(k2 + 0.62, 'home', q2 + 0.62); play(t5, 'home', q5); out5 = m('home', '내림'); t6 = t5 + 0.8; play(t6, 'home', out5 - 0.25); e4 = max(t6 + 1.5, L['over'] + sec('over') + 0.2); play(e4, 'home', out5 + e4 - t6 - 0.25)
 # 6. 보내기: 보내는 화면, 받은 친구의 화면
-z5 = e4 - 0.55; L['send'] = e4 + 0.05; t7 = L['send'] + at('send', '보내') - 0.05; q7 = m('send', '보내기'); play(e4 + 0.02, 'send', 0); play(t7, 'send', q7); L['got'] = L['send'] + sec('send') + 0.35; c7 = L['got'] - 0.3; play(c7, 'send', min(q7 + c7 - t7, marks['send']['sec']))
+z5 = e4 - 0.55; L['send'] = e4 + 0.05; t7 = L['send'] + at('send', '보내') - 0.05; qs, q7 = m('send', '손댐'), m('send', '보내기'); r7 = t7 + 0.5; ts = r7 - (q7 - qs); play(e4 + 0.02, 'send', 0); play(ts, 'send', qs); L['got'] = L['send'] + sec('send') + 0.35; c7 = L['got'] - 0.3; play(c7, 'send', min(q7 + c7 - r7, marks['send']['sec']))      # r7: 딱지가 뜯기는 때
 k3 = L['got'] + at('got', '넘기기만') + 0.1; a7, q8, q9 = m('sent', '딱지'), m('sent', '누름'), m('sent', '넘어감'); play(c7 + 0.01, 'sent', a7 + 0.5); play(k3 - 0.4, 'sent', q8 - 0.4); play(k3, 'sent', q8); k4 = k3 + q9 - q8; play(k4, 'sent', q9); play(k4 + 0.62, 'sent', q9 + 0.62)
 t8a = max(k4 + 1.9, L['got'] + at('got', '어디다') + 0.1); play(t8a, 'sent', m('sent', '주차')); e5 = max(t8a + 1.3, L['got'] + sec('got') + 0.3); play(e5, 'sent', min(m('sent', '주차') + e5 - t8a, marks['sent']['sec']))
 # 7. 이름으로 찾기
@@ -88,7 +88,7 @@ T = dict(end=end, bill_ticks=ticks, slap=slap, drop=drop, fact=F, bill=dict(B, s
     view=[dict(at=0, to='big'), dict(at=stamp - 1.2, to='card'), dict(at=L['early'] + at('early', '이건') - 0.3, to='big'), dict(at=z5, to='phone'), dict(at=e5 - 0.45, to='big'), dict(at=z6, to='map'), dict(at=z8, to='phone'), dict(at=e7 - 0.5, to='big')],
     play=P, ring=dict(at=L['data'] + at('data', '젠랭크') - 0.1, end=t16 - 0.1, box=marks['list']['boxes']['원본']), clips={k: round(v['sec'] * 30) for k, v in marks.items()},
     slaps=[], flips=[k2, k4], stand=dict(lay=z8 + 0.05, up=u12, over=u12 + 1.5),
-    taps=[k1, t7, k3, t8, t10, t11, t12, e6 + 0.02], stick=[stamp, u10, u11], lots=[t5, t8a], runs=[[h0, stamp], [k2 + 0.6, t5], [k4 + 0.6, t8a], [t11 + 0.25, u10], [t12 + 0.25, u11]], door=t6 + 0.9, lines=L)
+    pulls=[[ts + 0.16, ts + m('send', '다 당김') - qs, r7]], taps=[k1, ts, k3, t8, t10, t11, t12, e6 + 0.02], stick=[stamp, u10, u11], lots=[t5, t8a], runs=[[h0, stamp], [k2 + 0.6, t5], [k4 + 0.6, t8a], [t11 + 0.25, u10], [t12 + 0.25, u11]], door=t6 + 0.9, lines=L)
 R = lambda o: {k: R(v) for k, v in o.items()} if isinstance(o, dict) else [R(v) for v in o] if isinstance(o, list) else round(o, 3) if isinstance(o, float) else o
 bad = [(P[i], P[i + 1]) for i in range(len(P) - 1) if P[i + 1][0] < P[i][0]]; assert not bad, ('때가 거꾸로 간다', bad)
 json.dump(R(T), open(os.path.join(out, 'timeline.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

@@ -51,6 +51,12 @@ class Shot:
     def tap_on(s, loc, what='누름', dx=0.5):
         b = loc.bounding_box(); s.tap(b['x'] + b['width'] * dx, b['y'] + b['height'] / 2, what)
     def still(s, name): open(os.path.join(out, f'still-{name}.png'), 'wb').write(base64.b64decode(s.cdp.send('Page.captureScreenshot', {'format': 'png', 'clip': {'x': 0, 'y': s.js('scrollY'), 'width': W, 'height': H, 'scale': 2}})['data']))
+    def pull(s, loc, far, sec, what):                     # 손가락을 대고 옆으로 당겼다가 놓는다. 댄 때와 놓은 때를 적는다
+        b = loc.bounding_box(); x, y = b['x'] + 72, b['y'] + 64
+        def finger(kind, px=0): s.cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': x + px, 'y': y + px / 24}]}); s.js(f"window.__film.finger({x + px}, {y + px / 24}, {0 if kind == 'touchEnd' else 1})")
+        s.mark('손댐'); finger('touchStart'); s.roll(0.16); n = round(sec * FPS)
+        for i in range(1, n + 1): finger('touchMove', far * (i / n) ** 1.25); s.frame()
+        s.mark('다 당김'); s.roll(0.22); s.mark(what); finger('touchEnd')
     def hand(s, far, stop, seen, what):                   # 휴대폰을 내려친다. 센서 값만 넣고, 화면이 알아보고 움직인 때를 적는다
         s.js(f'window.__film.hand({far}, 0.19, {stop})'); s.until(f"!!document.querySelector('.tk-in[data-air=\"{seen}\"]')", 1.2, what)
     def until(s, code, most=8, what=None):                # 그 일이 일어날 때까지 찍는다
@@ -97,9 +103,9 @@ def store(b):                                              # 가게 화면: 차�
     s.js('window.__film.stand(20, 74, 1500)'); s.mark('세우기'); s.roll(3.4); s.still('tilt'); s.roll(1.4); s.end()
 
 def sent(b):                                               # 보내기 -> 받은 친구가 넘기는 딱지와 댈 곳
-    s = Shot(b, 'send'); s.open(FIRST, "!!document.querySelector('.tk-in[data-hit]')", 6)
+    s = Shot(b, 'send'); s.ctx.add_init_script('navigator.share = async () => {};'); s.open(FIRST, "!!document.querySelector('.tk-in[data-hit]')", 6)
     link = s.pg.locator('.tdy-do .btn').first.get_attribute('href'); s.roll(0.6)
-    s.tap_on(s.pg.locator('.tdy-do .btn').first, '보내기'); s.roll(1.6); s.end()
+    s.pull(s.pg.locator('.tk-front .tk-r'), 118, 1.0, '보내기'); s.roll(3.6); s.end()       # 딱지를 당겨 뜯어 보낸다
     path = '/e/' + link.split('/e/')[1]; s = Shot(b, 'sent'); s.start(path + ('&' + Q[1:] if Q else ''), CAR, '열기'); s.until("!!document.querySelector('.tk-in[data-hit]')", 9, '딱지'); s.roll(3.2)
     s.tap_on(s.pg.get_by_role('button', name='딱지 넘기기').last, '누름'); s.until("!!document.querySelector('.tk.back')", 1.2, '넘어감'); s.rate = 1.35; s.until(GONE, 1.5); s.until(LOT, 9, '주차'); s.rate = 1; s.roll(1.2); s.still('sent'); s.roll(3.0); s.end()
 

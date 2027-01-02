@@ -54,6 +54,12 @@
     stand(from, to, ms) { stand = { at: now(), from, to, ms }; },
     // 천천히 밀어 올리기
     scroll(to, ms, el) { const box = el ? document.querySelector(el) : document.scrollingElement, from = box.scrollTop, t0 = now(); const step = at => { const u = Math.min(1, (at - t0) / ms); box.scrollTop = from + (to - from) * ease(u); if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); },
+    // 대고 있는 손가락. on이 0이면 뗀다
+    finger(x, y, on) {
+      let d = document.getElementById('film-finger');
+      if (!d) { d = document.createElement('div'); d.id = 'film-finger'; d.style.cssText = 'position:fixed;z-index:99999;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(14,14,16,.2);border:2px solid rgba(14,14,16,.38);pointer-events:none'; document.body.append(d); }
+      if (on) { d.style.left = x + 'px'; d.style.top = y + 'px'; } d.style.display = on ? 'block' : 'none';
+    },
     // 손가락이 닿는 자리를 보여 주는 동그라미
     touch(x, y) {
       if (!dot) { dot = document.createElement('div'); dot.style.cssText = 'position:fixed;z-index:99999;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(14,14,16,.2);border:2px solid rgba(14,14,16,.38);pointer-events:none;opacity:0'; document.documentElement.append(dot); }
