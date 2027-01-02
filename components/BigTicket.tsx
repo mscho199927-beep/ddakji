@@ -46,9 +46,9 @@ function names(to: string) {
 
 // 딱지 아래의 한 줄. 처음에는 이 딱지를 본 사람이 할 일만 적는다(뜯는 법은 딱지가 스스로 말한다: 점선의 '절취선', 오른쪽 아래의 '당겨서 뜯기', 처음 한 번 슬쩍 벌어지는 모습). 한 번 넘겨 본 뒤에는, 휴대폰이 움직임을 읽으면 쳐서도 넘어간다고 적는다.
 //   아이폰은 허락이 있어야 움직임을 읽으므로, 이 말을 눌렀을 때만 묻는다(딱지를 넘길 때 물으면 묻는 창이 뒷면을 가린다)
-export function HitHint({ slap, rest, first, ai }: { slap: Slap | null; rest: string; first?: boolean; ai?: boolean }) {
+export function HitHint({ slap, rest, first }: { slap: Slap | null; rest: string; first?: boolean }) {
   const say = '휴대폰을 탁 내려쳐도 돼요';
-  if (first && !slap?.turned) return <>{`뜯은 조각은 친구에게, ${ai ? '남은 고지서는 AI에게' : '차는 다른 데로'}.`}</>;
+  if (first && !slap?.turned) return <>넘기면 댈 곳이 나오고, 뜯으면 친구에게 가요.</>;
   return <>넘기면 댈 곳이 나와요.{slap && ' '}{slap?.state === 'on' ? say : slap?.state === 'ask' ? <button className="tk-ask" onClick={slap.ask}>{say}</button> : slap && rest}</>;
 }
 

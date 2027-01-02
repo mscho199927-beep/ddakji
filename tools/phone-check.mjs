@@ -53,9 +53,9 @@ for (const w of WIDTHS) for (const [title, path] of PAGES) {
   await ctx.close();
 }
 
-const sight = await (async () => {                                                          // 자가 눈이 멀지 않았는지: 일부러 망친 쪽에서는 글줄의 여덟 가지를 모두 찾아내야 한다
+const sight = await (async () => {                                                          // 자가 눈이 멀지 않았는지: 일부러 망친 쪽에서는 글줄의 여덟 가지를 모두 찾아내야 한다. 글꼴의 폭에 기대지 않게 틀을 아주 좁힌다
   const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await p.setContent('<body style="font:16px/1.5 sans-serif"><p style="width:60px;overflow:hidden;white-space:nowrap">끝이 잘려 나간 긴 이름</p><p style="height:24px">밑에 깔린 글<span style="position:absolute;left:8px;top:58px">위에 얹힌 글</span></p><p>앞줄<br>끝</p><p style="width:44px">딱지 4만 원</p><p style="width:50px;word-break:keep-all">네 곳(28%)은</p><p style="width:52px">중구 · 소방시설</p><p style="width:14px;word-break:break-all">세로로</p><p><b style="display:inline-block;width:40px;background:#eee;white-space:nowrap">틀보다 긴 이름표</b></p>');
+  await p.setContent('<body style="font:16px/1.5 sans-serif"><p style="width:60px;overflow:hidden;white-space:nowrap">끝이 잘려 나간 긴 이름</p><p style="height:24px">밑에 깔린 글<span style="position:absolute;left:8px;top:58px">위에 얹힌 글</span></p><p>앞줄<br>끝</p><p style="width:2px;word-break:keep-all">딱지 4만 원</p><p style="width:2px;word-break:keep-all">네 곳(28%)<wbr>은</p><p style="width:2px;word-break:keep-all">중구 · 소방시설</p><p style="width:14px;word-break:break-all">세로로</p><p><b style="display:inline-block;width:40px;background:#eee;white-space:nowrap">틀보다 긴 이름표</b></p>');
   const m = await p.evaluate(measure); await p.close(); const blind = Object.keys(m.lines).filter(k => !m.lines[k].length); if (blind.length) console.log(`- 자가 못 찾은 것: ${blind.join(', ')}`); return !blind.length;
 })();
 

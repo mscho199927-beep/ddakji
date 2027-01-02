@@ -36,7 +36,7 @@ export function dueOf(ai: Ai | null | undefined, v: Pick<Verdict, 'tone'>, off: 
 }
 
 // 제목 아래의 한 줄: 딱지를 누구 앞으로 끊었는가
-export const dueSay = (d: Due) => (d.many ? `그 말은 쏙 뺀 AI ${d.many}곳 앞으로 끊은 딱지예요.` : 'AI는 사과하고 빠졌어요. 이제 받는 이는 차 주인이에요.');
+export const dueSay = (d: Due) => (d.many ? `그 말은 쏙 뺀 AI ${d.many}곳 앞으로 끊었어요.` : 'AI는 사과하고 빠졌어요. 이제 받는 이는 차 주인이에요.');
 
 // AI에게 보내는 고지서. 그때 한 말과 빠뜨린 말, 무엇에 답하면 취소해 주는지를 적는다. AI가 사람이 받은 진짜 고지서로 알지 않게 그렇지 않다고도 적는다
 const quote = (say: string) => {                                                                                             // 주차를 말한 문장이 있으면 그 문장을 옮긴다

@@ -48,7 +48,7 @@ export default function Home() {
   return (<>
     <style href="phone" precedence="first">{css()}</style>
     <main className="page page-home">
-      <div className="top"><Logo /><MineLink /></div>
+      <div className="top"><Logo /><p className="what">AI 앞으로 끊는 과태료</p><MineLink /></div>
 
       <HomeTicket data={fromPage(one, d.models, d.shopsAsOf)} first={{ day: addDays(t.day, 1), hour: t.hour }} builtDay={t.day} weekend={t.weekend} scene={'slug' in drawn ? drawn : null} reply={reply} />
 
@@ -95,7 +95,7 @@ export default function Home() {
       </section>
 
       <section className="again">
-        <h2 className="h-sec">퇴근하고 만날 약속이 생길 때마다<br />전날 밤에 열어 보세요</h2>
+        <h2 className="h-sec">퇴근 후 약속이 잦은 직장인이라면<br />약속 전날 밤마다 열어 보세요</h2>
         <ul className="rows">
           <li className="row"><span className="row-main"><Icon name="calendar" /><span className="row-text"><b>약속에 담으면 전날 저녁 8시에 알려 드려요</b><small>다시 열면 그 가게의 딱지부터 보여요</small></span></span></li>
           <li className="row"><Link href="/r/" className="row-main"><Icon name="pin" /><span className="row-text"><b>우리 동네 딱지가 날마다 새로 붙어요</b><small>동네를 한 번만 고르면 돼요</small></span><Icon name="right" size={18} /></Link></li>
