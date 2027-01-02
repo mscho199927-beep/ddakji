@@ -13,7 +13,7 @@ import { leanOk } from '@/lib/lean';
 import { HOME } from '@/lib/look';
 import { SAY, SLOW_MS, isStale } from '@/lib/load';
 import { absolute, calendar, kakaoMap, kakaoRoute, sentPath } from '@/lib/links';
-import { getCond, getPin, getRegions, getStores, getWon, keepStore, nextVisit, winTicket } from '@/lib/local';
+import { getCond, getPin, myRegions, myStores, getWon, keepStore, nextVisit, winTicket } from '@/lib/local';
 import { siteJson } from '@/lib/pack';
 import { sendTicket, ticketText, TORN } from '@/lib/send';
 import type { Hoods } from '@/lib/site';
@@ -69,8 +69,8 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene, repl
   useEffect(() => {
     setBase(getCond()); setMany(getWon().length);
     const slug = new URLSearchParams(location.search).get('e'), day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
-    const next = slug ? null : nextVisit(getStores(), day);                                // 담아 둔 내 약속이 있으면 그 가게의 딱지로 연다
-    const hood = slug || next ? undefined : getRegions()[0];                               // 없으면 내가 고른 동네의 오늘 딱지로 연다
+    const next = slug ? null : nextVisit(myStores(), day);                                // 담아 둔 내 약속이 있으면 그 가게의 딱지로 연다
+    const hood = slug || next ? undefined : myRegions()[0];                               // 없으면 내가 고른 동네의 오늘 딱지로 연다
     if (slug) loadAiStore(slug).then(d => (d ? setGuest(d) : setGone(true))).catch(() => setGone(true));
     if (next) loadPath(next.path).then(d => { if (!d) { setGone(true); return; } setMine({ data: d, day: next.day }); if (next.day) setWhen({ day: next.day, hour: next.hour ?? 19 }); }).catch(() => setGone(true));
     if (hood) siteJson<Hoods>('today.json').then(t => {                                    // 사흘치 가운데 오늘 것

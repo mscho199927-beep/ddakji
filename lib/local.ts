@@ -16,15 +16,15 @@ function write(key: string, value: unknown) {
 export const getCond = () => read<Cond>('cond', DEFAULT_COND);
 export const setCond = (c: Cond) => write('cond', c);
 
-export const getStores = () => read<SavedStore[]>('stores', []);
-export const isSaved = (key: string) => getStores().some(s => s.key === key);
+export const myStores = () => read<SavedStore[]>('stores', []);
+export const isSaved = (key: string) => myStores().some(s => s.key === key);
 export function toggleStore(s: SavedStore) {
-  const all = getStores(), had = all.some(x => x.key === s.key);
+  const all = myStores(), had = all.some(x => x.key === s.key);
   write('stores', had ? all.filter(x => x.key !== s.key) : [s, ...all].slice(0, 100));
   return !had;
 }
 // 약속에 담기: 이미 저장한 가게면 날짜만 바꾸고 맨 앞으로 올린다
-export function keepStore(s: SavedStore) { write('stores', [s, ...getStores().filter(x => x.key !== s.key)].slice(0, 100)); }
+export function keepStore(s: SavedStore) { write('stores', [s, ...myStores().filter(x => x.key !== s.key)].slice(0, 100)); }
 // 첫 화면에 먼저 보여 줄 가게: 다가오는 약속이 먼저, 약속이 없으면 마지막에 저장한 가게. 지난 약속은 건너뛴다.
 export function nextVisit(all: SavedStore[], today: string): SavedStore | null {
   const coming = all.filter(s => s.day && s.day >= today).sort((a, b) => a.day!.localeCompare(b.day!) || (a.hour ?? 0) - (b.hour ?? 0));
@@ -45,9 +45,9 @@ export type SentBill = { key: string; name: string; path: string; to: string; wo
 export const getBills = () => read<SentBill[]>('bills', []);
 export function setBill(b: SentBill) { const all = [b, ...getBills().filter(x => x.key !== b.key || x.to !== b.to)].slice(0, 200); write('bills', all); return all; }
 
-export const getRegions = () => read<SavedRegion[]>('regions', []);
+export const myRegions = () => read<SavedRegion[]>('regions', []);
 export function toggleRegion(r: SavedRegion) {
-  const all = getRegions(), had = all.some(x => x.slug === r.slug);
+  const all = myRegions(), had = all.some(x => x.slug === r.slug);
   write('regions', had ? all.filter(x => x.slug !== r.slug) : [r, ...all].slice(0, 30));
   return !had;
 }

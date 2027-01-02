@@ -17,8 +17,8 @@
 [`components/HomeTicket.tsx`][f11]:
 
 ```tsx
-const next = slug ? null : nextVisit(getStores(), day); // 담아 둔 내 약속이 있으면 그 가게의 딱지로 연다
-const hood = slug || next ? undefined : getRegions()[0]; // 없으면 내가 고른 동네의 오늘 딱지로 연다
+const next = slug ? null : nextVisit(myStores(), day); // 담아 둔 내 약속이 있으면 그 가게의 딱지로 연다
+const hood = slug || next ? undefined : myRegions()[0]; // 없으면 내가 고른 동네의 오늘 딱지로 연다
 ```
 
 ## 쓴 GenRank.com API와 실행

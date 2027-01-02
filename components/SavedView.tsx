@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { lotShort } from '@/lib/judge';
 import { genrankEntity, rPath } from '@/lib/links';
-import { getBills, getRegions, getStores, getWon, toggleRegion, toggleStore, type SavedRegion, type SavedStore, type SentBill, type WonTicket } from '@/lib/local';
+import { getBills, myRegions, myStores, getWon, toggleRegion, toggleStore, type SavedRegion, type SavedStore, type SentBill, type WonTicket } from '@/lib/local';
 import { moneyText } from '@/lib/text';
 import { dateText, hourText } from '@/lib/when';
 import { Dots, Icon, ListSource, LogoMark, Ticket } from './ui';
@@ -21,7 +21,7 @@ export default function SavedView({ week }: { week: string }) {
   const [regions, setRegions] = useState<SavedRegion[]>([]);
   const [won, setWon] = useState<WonTicket[]>([]), [bills, setBills] = useState<SentBill[]>([]);       // bills: AI에게 보낸 딱지
   const [ready, setReady] = useState(false);
-  const refresh = () => { setStores(getStores()); setRegions(getRegions()); setWon(getWon()); setBills(getBills()); };
+  const refresh = () => { setStores(myStores()); setRegions(myRegions()); setWon(getWon()); setBills(getBills()); };
   useEffect(() => { refresh(); setReady(true); }, []);
   const less = won.reduce((n, t) => n + (t.fee === null ? 0 : Math.max(0, t.won * 10000 - t.fee)), 0);       // 주차장 값을 아는 딱지만 더한다
   return (
