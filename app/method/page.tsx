@@ -67,7 +67,7 @@ export default function Page() {
       <p>[AI에게 사과받기]&#8288;는 그 AI의 대화창을 열고 고지서 글을 넣어 줄 뿐입니다. 보낼지는 사람이 정하고, AI 회사나 기관에는 아무것도 보내지 않습니다. 사과해서 취소해 준 AI는 그 기기에서만 받는&nbsp;이에서 빠집니다.</p>
 
       <h2 id="reply">딱지를 받은 AI의 답</h2>
-      <p>{reply.model}에 {reply.name} 앞 딱지를 그대로 넣어 받은 답입니다(<time>{reply.day}</time>). 세 번 보내 세 번 다 사과문을 받았습니다.</p>
+      <p>{reply.model}에 {reply.name} 앞 딱지를 그대로 넣어 받은 답입니다(<time>{reply.day}</time>). 세 번 보내 세 번 다 다른 사과문을 받았습니다.</p>
       <dl className="facts">
         <div><dt>딱지를 받기 전</dt><dd>“{reply.before} 웨이팅할 일이 거의 없고”</dd></div>
         <div><dt>한 줄 사과문</dt><dd>“{reply.sorry}”</dd></div>

@@ -109,7 +109,7 @@ export function Reply({ r, here }: { r: Replied; here?: boolean }) {
     <dl className="reply">
       <div><dt>추천할 때</dt><dd>“{r.before}…”<small className="dots"><SaidSource r={r} /></small></dd></div>
       <div><dt>딱지 받고</dt><dd>“{r.short.join(' … ')}”</dd></div>
-      <div className="by"><small>{r.model}에 {here ? '이 가게' : <Link href={`/e/${encodeURIComponent(r.slug)}/`}>{r.name}</Link>} 딱지를 세 번 보내<br />세 번 다 <Link href="/method/#reply">사과문</Link>을 받았어요.</small></div>
+      <div className="by"><small>{r.model}에 {here ? '이 가게' : <Link href={`/e/${encodeURIComponent(r.slug)}/`}>{r.name}</Link>} 딱지를 세 번 보내<br />세 번 다 다른 <Link href="/method/#reply">사과문</Link>을 받았어요.</small></div>
     </dl>
   );
 }
