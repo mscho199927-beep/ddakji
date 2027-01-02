@@ -48,13 +48,13 @@ export default function Home() {
   return (<>
     <style href="phone" precedence="first">{css()}</style>
     <main className="page page-home">
-      <div className="top"><Logo /><p className="what">AI 앞으로 끊는 과태료</p><MineLink /></div>
+      <div className="top"><Logo /><p className="what">맛집 앞 과태료를 AI에게</p><MineLink /></div>
 
       <HomeTicket data={fromPage(one, d.models, d.shopsAsOf)} first={{ day: addDays(t.day, 1), hour: t.hour }} builtDay={t.day} weekend={t.weekend} scene={'slug' in drawn ? drawn : null} reply={reply} />
 
       <section className="ask" aria-label="내가 갈 가게">
         <Link href="/search/" className="search"><Icon name="search" size={20} /><span>내가 갈 가게도 한 장 떼어 볼까요?<span className="sr"> 가게 이름 넣기</span></span></Link>
-        <p className="pills scroll tries">{t.tries.map(s => <Link key={s.slug} className="pill" href={`/e/${encodeURIComponent(s.slug)}/`}>{s.name} <b>{s.won ? `${s.won}만 원` : '없음'}</b></Link>)}</p>
+        <p className="pills tries">{t.tries.map(s => <Link key={s.slug} className="pill" href={`/e/${encodeURIComponent(s.slug)}/`}>{s.name} <b>{!s.won ? '없음' : s.night ? `낮 ${s.won}만 원, 밤 ${s.night}만 원` : `${s.won}만 원`}</b></Link>)}</p>
         <p className="sum-src dots"><Dots of={[...t.tries.map((x, i) => <>{i === 0 && '원본 GenRank.com: '}<a href={genrankEntity(x.slug)} target="_blank" rel="noopener">{x.name}<NewTab /></a></>), <><time dateTime={d.week}>{+d.week.slice(5, 7)}/{+d.week.slice(8, 10)}</time> 측정</>]} /></p>
       </section>
 

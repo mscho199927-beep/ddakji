@@ -2,7 +2,7 @@
 // 오늘의 가게는 날마다 바뀐다. 비싼 딱지, 여러 AI가 추천한 가게, 금지 구역이 가까운 가게부터 하루에 한 곳씩 돌린다. 굽는 날의 날짜로 정하므로 같은 날에는 누가 열어도 같은 가게다.
 //   딱지를 넘기면 싼 값이 나와야 하므로, 그 시간에 여는 가장 가까운 주차장의 2시간 요금이 1만 원을 넘지 않는 가게만 돌린다. 요금을 모르는 곳도 뺀다.
 import { dueOf } from '../lib/ai';
-import { ONE_MINUTE, ZONE_WHY, type ZoneKind } from '../lib/fines';
+import { DEFAULT_COND, ONE_MINUTE, ZONE_WHY, amount, type ZoneKind } from '../lib/fines';
 import type { Front, FrontRow, Hoods, StorePage } from '../lib/site';
 import { fitsHead } from '../lib/verdict';
 import { addDays, lotFor, weekendKey, type Weekend } from '../lib/when';
@@ -57,7 +57,7 @@ export function pickFront(all: StorePage[], day: string, table: Weekend, pool: S
   }
   const weekend: Weekend = {};
   for (const l of one.lots) { const e = table[weekendKey(l)]; if (e) weekend[weekendKey(l)] = e; }
-  // 찾기 칸 아래에 놓는 보기: 8만 원, 4만 원, 없음 하나씩. 여러 AI가 추천한 가게부터
-  const tries = [8, 4, 0].flatMap(won => pages.find(s => s.slug !== one.slug && s.place && s.door.amount === won && !(won === 0 && s.door.curb) && s.name.length <= 5) ?? []).map(s => ({ slug: s.slug, name: s.name, won: s.door.amount ?? 0 }));
+  // 찾기 칸 아래에 놓는 보기: 8만 원, 없음, 낮과 밤이 다른 어린이 보호구역 12만 원 하나씩. 여러 AI가 추천한 가게부터
+  const tries = [8, 0, 12].flatMap(won => pages.find(s => s.slug !== one.slug && s.place && s.door.amount === won && !(won === 0 && s.door.curb) && s.name.length <= 5) ?? []).map(s => ({ slug: s.slug, name: s.name, won: s.door.amount ?? 0, ...(s.door.kind === 'school' ? { night: amount('school', { ...DEFAULT_COND, time: 'night' }) } : {}) }));
   return { slug: one.slug, day, hour: hourFor(one, day, table, MOST) ?? hourFor(one, day, table) ?? 19, weekend, pool: pool.length, rows, said, tries };
 }

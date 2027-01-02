@@ -62,7 +62,7 @@ export type Front = {
   pool: number;                                                         // 오늘의 가게가 될 수 있는 가게 수
   rows: FrontRow[];                                                     // 이번 주 딱지: AI가 많이 추천했고 앞에 1분 단속 구역이 있는 가게
   said: FrontRow[];                                                     // AI가 주차를 말하며 추천했는데 앞에 1분 단속 구역이 있는 가게
-  tries: { slug: string; name: string; won: number }[];                 // 찾기 칸 아래의 보기: 딱지가 8만 원, 4만 원, 없음인 가게 하나씩
+  tries: { slug: string; name: string; won: number; night?: number }[]; // 찾기 칸 아래의 보기: 딱지가 8만 원, 없음, 낮과 밤이 다른 12만 원인 가게 하나씩
 };
 
 export type Hoods = { day: string; hoods: Record<string, string[]> };      // 동네마다 그날부터 사흘치의 가게(slug). 첫 화면에 동네를 정해 둔 사람에게 나온다

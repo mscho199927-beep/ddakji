@@ -52,7 +52,7 @@ npm run weekly && npm start # 키 없이 http://localhost:4173
 '한쪽 색 띠': s => strip(s),
 '이모지': (s, el) => emoji(el),
 '카드 격자': (s, el) => boxes(el) >= 3,
-// 마지막 결과: 화면의 요소 38,412개에서 모두 0
+// 마지막 결과: 화면의 요소 38,032개에서 모두 0
 ```
 
 폭마다 바뀌는 배치는 [`app/globals.css`][f5]:
