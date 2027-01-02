@@ -162,9 +162,10 @@ const TUG = { short: 40, far: 120 };
   const half = await drag(TUG.short, 2); check(`딱지를 옆으로 ${TUG.short}px 당기면 점선이 벌어졌다가, 놓으면 도로 붙기`, half > 0.2 && half < 1 && await still() && (await sent()).length === 0);
   const full = await drag(TUG.far, 4), one1 = (await sent())[0]; check(`${TUG.far}px 당겼다 놓으면 딱지가 뜯기고, 친구에게 보내는 창이 받은 딱지의 주소로 뜨기`, full === 1 && await still() && (await sent()).length === 1 && one1.can && /[?&]sent=1&d=\d{4}-\d{2}-\d{2}T\d{2}/.test(one1.url) && one1.text.includes('딱지') && (await p.locator('.tdy-next').innerText()).includes('보냈어요'));
   await p.locator('.tdy-do .btn').click(); await p.waitForTimeout(1700); check('[친구에게 딱지 보내기]를 눌러도 똑같이 뜯겨 보내지기', (await sent()).length === 2 && (await sent())[1].url === one1.url);
+  await p.locator('.tk-front .tk-pull').tap(); await p.waitForTimeout(1700); check('딱지 위의 작은 [당겨서 뜯기]를 눌러도 넘어가지 않고 뜯겨 보내지기', (await sent()).length === 3 && (await sent())[2].url === one1.url && await still());
   await p.evaluate(() => { window.refuse = true; }); await drag(TUG.far, 4); const piece = p.locator('.low'), asks = await piece.count() === 1 && (await piece.innerText()).includes('누구에게 보낼까요?') && (await piece.locator('.low-torn').innerText()).includes('딱지');     // 아이폰 사파리는 당긴 손짓만으로는 보내기 창을 띄워 주지 않는다
-  if (asks) await piece.locator('.btn').click(); await p.waitForTimeout(600); check('당긴 손짓으로는 보내기 창을 못 띄우는 브라우저에서는 뜯은 조각을 든 창이 올라오고, 한 번 누르면 보내지기', asks && await piece.count() === 0 && (await sent()).length === 3 && (await sent())[2].url === one1.url);
-  const top = await p.evaluate(() => scrollY); await drag(3, -160); check('딱지에 손을 대고 위로 밀면 뜯기지 않고 화면이 넘어가기', await p.evaluate(() => scrollY) > top + 40 && (await sent()).length === 3 && await still());
+  if (asks) await piece.locator('.btn').click(); await p.waitForTimeout(600); check('당긴 손짓으로는 보내기 창을 못 띄우는 브라우저에서는 뜯은 조각을 든 창이 올라오고, 한 번 누르면 보내지기', asks && await piece.count() === 0 && (await sent()).length === 4 && (await sent())[3].url === one1.url);
+  const top = await p.evaluate(() => scrollY); await drag(3, -160); check('딱지에 손을 대고 위로 밀면 뜯기지 않고 화면이 넘어가기', await p.evaluate(() => scrollY) > top + 40 && (await sent()).length === 4 && await still());
   await c.close();
 }
 
