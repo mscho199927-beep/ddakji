@@ -121,8 +121,8 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 
 /* ---- 딱지 한 장 ----
    종이 딱지처럼 통째로 노랗고, 넘기면 통째로 초록이 된다. 왼쪽은 떼어 내는 조각(값), 오른쪽은 이유. [딱지 넘기기]를 누르거나 휴대폰을 탁 내려치면 넘어간다. */
-.tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; } /* 앞면. 왼쪽은 떼는 조각 */
-.tk-back { --paper: var(--turned); transform: rotateX(180deg); } /* 넘긴 면 */
+.tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; } /* 노란 종이. 왼쪽은 떼는 조각 */
+.tk-back { --paper: var(--turned); transform: rotateX(180deg); } /* 넘기면 초록 종이 */
 /* 종이: 검은 종이 위에 2px 작은 노란 종이를 얹어 테두리를 만들고, 둘 다 떼는 줄의 위아래를 반달로 뚫는다. 뚫린 자리로 지도가 비친다 */
 .tk-edge, .tk-paper { position: absolute; inset: 0; border-radius: 16px; background: var(--ink); --hole: transparent var(--r), var(--ink) calc(var(--r) + 0.6px); --r: 8px; --x: var(--stub); --y: 0px;
   -webkit-mask: radial-gradient(circle at var(--x) var(--y), var(--hole)) top / 100% 51% no-repeat, radial-gradient(circle at var(--x) calc(100% - var(--y)), var(--hole)) bottom / 100% 51% no-repeat;
@@ -142,14 +142,14 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .tk-r { transition: transform 0.28s cubic-bezier(0.3, 1.5, 0.5, 1); } /* 덜 당기고 놓으면 도로 붙는다 */
 [data-held] .tk-r { transition: none; animation: none; }
 .tk-teeth { position: absolute; top: 12px; width: 6px; height: calc(100% - 24px); }
-.tk-teeth line { stroke: var(--paper); stroke-width: 6px; stroke-dasharray: 4 3; }
+.tk-teeth line { stroke: var(--paper); stroke-width: 6px; stroke-dasharray: 4 3; } /* 뜯긴 자리의 톱니 */
 .tk-l > .tk-teeth { right: -3px; }
 .tk-r > .tk-teeth { left: -3px; }
 .tk-r > .tk-teeth line { stroke-dashoffset: 3.5px; }
 .tk-r > .tk-tear { left: -1px; }
 /* 점선 가운데에 찍힌 '절취선'. 왼쪽 절반은 왼쪽 조각이, 오른쪽 절반은 오른쪽 조각이 그려 뜯으면 글자도 갈라진다 */
 .tk-cut, [data-cut] .tk-l::after { position: absolute; top: 50%; width: 16px; padding: 4px 0; translate: 0 -50%; background: var(--paper); font-size: 12px; font-weight: 600; line-height: 1.3; text-align: center; writing-mode: vertical-rl; }
-[data-cut] .tk-l::after { content: '절취선'; right: -8px; clip-path: inset(0 9px 0 0); } /* 글자의 왼쪽 반은 남는 조각에, 오른쪽 반은 떼는 조각에 */
+[data-cut] .tk-l::after { content: '절취선'; right: -8px; clip-path: inset(0 9px 0 0); } /* 글자의 반은 남는 조각에, 반은 떼는 조각에 */
 .tk-cut { left: -8px; clip-path: inset(0 0 0 7px); }
 [data-cut] .tk-teeth { clip-path: polygon(0 0, 100% 0, 100% calc(50% - 26px), 0 calc(50% - 26px), 0 calc(50% + 26px), 100% calc(50% + 26px), 100% 100%, 0 100%); } /* 글자가 찍힌 자리에는 톱니를 두지 않는다 */
 [data-peek] .tk-r { animation: tk-peek 0.9s ease-in-out 1.6s; } /* 처음 한 번, 뜯을 수 있다는 것을 슬쩍 보인다 */
@@ -202,6 +202,8 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 .tk-body p { color: var(--sub); font-size: 14px; margin-top: 4px; }
 .tk-foot { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-top: auto; padding-top: 8px; }
 .tk-foot small { color: var(--sub); font-size: 12px; white-space: nowrap; }
+.tk-pull { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -4px 0; font-size: 12px; font-weight: 600; white-space: nowrap; } /* 뜯는 쪽을 가리킨다. 눌러도 뜯기고, 당기는 동안에는 '놓으면 친구에게'로 바뀐다 */
+.tk-pull svg { pointer-events: none; }
 .wide { font-style: normal; }
 .pair { display: flex; white-space: nowrap; } /* 주차장 이름과 걷는 시간. 이름이 길면 이름의 끝만 줄인다 */
 .one { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -315,7 +317,7 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
   .tk-turn span { padding: 0 8px; }
   .tk-stub b i { font-size: 14px; }
   .wk-src, .said-q { padding-left: 0; }
-  .wide { display: none; } /* 한 줄에 들어오게 덜 중요한 말은 뺀다 */
+  .wide, .tk-pull svg { display: none; } /* 한 줄에 들어오게 덜 중요한 말은 뺀다 */
 }
 @media (min-width: 430px) {
   .tdy-sub { font-size: 16px; }
