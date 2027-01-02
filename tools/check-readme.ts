@@ -26,20 +26,21 @@ for (const [, file, body] of md.matchAll(/\[`([\w/[\].-]+\.(?:ts|tsx|css|mjs))`\
 }
 same(code >= 10, `README에 옮긴 코드가 ${code}줄뿐이다`); seen.push(`옮긴 코드 ${code}줄`);
 
-// 화면의 표: 정한 것마다 브라우저가 잰 값(npm run check:phone)과 꾸밈 파일에서 센 값(npm run check:style)이 그대로인가
-type Told = { widths: number[]; fits: string[]; over: number; short: number; low: number; odd: number; sizes: number[]; common: Record<string, number> };
-const { layout, told: m } = readJson<{ layout: { name: string; top: number }[]; told: Told }>(join(RAW, 'phone.json')), gaps = readJson<{ gap: number }>(join(RAW, 'style.json')).gap, top = (name: string) => layout.find(x => x.name === name)!.top;
-const cells = new Map([...md.matchAll(/^\| ([^|]+) \| [^|]+ \| ([^|]+) \|$/gm)].map(c => [c[1]!, c[2]!])), wants: Record<string, string> = {
-  '순서': `390×844에서 y ${top('제목 두 줄')} 제목, ${top('지도')} 지도, ${top('딱지 한 장')} 딱지, ${top('[딱지 보내기]')} 보내기, ${top('가게를 넣는 칸')} 가게 이름 넣는 칸`,
-  '한 화면': `${m.fits.map(x => x.replace('x', '×')).join(', ')} 모두`, '색': `이름 붙인 색 밖의 색 ${m.odd}`, '글꼴': `그려진 글자 ${m.sizes.join(' ')}px뿐`, '여백': `${gaps}곳 모두 4의 배수`, '누르는 칸': `가장 낮은 것 ${m.short}px`,
-  '폭, 대비': `넘침 ${m.over}, 가장 낮은 글자 ${m.low}:1`,
-}, near = (a: string, b: string) => a.replace(/\d+/g, '#') === b.replace(/\d+/g, '#') && [...a.matchAll(/\d+/g)].every((x, i) => Math.abs(+x[0] - +[...b.matchAll(/\d+/g)][i]![0]) <= 1);      // 글자를 그리는 컴퓨터마다 자리가 1px까지 다르다
-for (const [k, want] of Object.entries(wants)) { const got = cells.get(k) ?? ''; same(got === want || (k === '순서' && near(got, want)), `화면의 표에서 ${k}: 잰 값은 "${want}"인데 README에는 "${got}"`); }
-const none = Object.entries(m.common).map(([k, n]) => `${k} ${n}`).join(' · '); same(md.includes(`// 마지막 결과: ${none}\n`) && Object.values(m.common).every(n => n === 0), `흔한 모양의 수가 다르다: ${none}`);
-same(md.includes(`여섯 폭(${m.widths[0]}~${m.widths.at(-1)}px)`) && m.widths.length === 6, `잰 폭이 다르다: ${m.widths.join(', ')}`); seen.push(`잰 값 ${Object.keys(wants).length}줄`);
+// 화면 대목: 첫 화면의 자리 그림, 정한 것마다 잰 값, 시험이 찍은 줄이 방금 잰 것(npm run check:phone, check:style)과 같은가
+type Spot = { name: string; top: number; w: number; h: number; font: string };
+type Told = { odd: number; sizes: number[]; say: string[] };
+const { layout, told: m } = readJson<{ layout: Spot[]; told: Told }>(join(RAW, 'phone.json')), gaps = readJson<{ gap: number }>(join(RAW, 'style.json')).gap, at = (name: string) => layout.find(x => x.name === name)!, font = (name: string) => parseFloat(at(name).font);
+const [title, map, paper, price, send, keep, ask] = ['제목 두 줄', '지도', '딱지 한 장', '딱지에 적힌 값', '[딱지 보내기]', '[약속에 담기]', '가게를 넣는 칸'].map(at) as [Spot, Spot, Spot, Spot, Spot, Spot, Spot];
+const spots = [title.top, font(title.name), map.top, map.w, map.h, paper.top, paper.w, paper.h, font(price.name), send.top, send.w, send.h, keep.w, keep.h, ask.top, ask.w, ask.h], wire = /브라우저로 잰 자리:\n\n```\n([\s\S]*?)\n```/.exec(md)?.[1] ?? '', drawn = [...wire.replace(/\d+만 원/g, '').matchAll(/\d+/g)].map(x => +x[0]);
+same(drawn.length === spots.length && drawn.every((n, i) => Math.abs(n - spots[i]!) <= 1), `첫 화면의 자리: 잰 값은 ${spots.join(' ')}인데 README에는 ${drawn.join(' ')}`);      // 글자를 그리는 컴퓨터마다 자리가 1px까지 다르다
+const cells = new Map([...md.matchAll(/^\| ([^|]+) \| [^|]+ \| ([^|]+) \|$/gm)].map(c => [c[1]!, c[2]!])), wants: Record<string, string> = { '색': `이름 붙인 색 밖의 색 ${m.odd}`, '글꼴': `그려진 글자 ${m.sizes.join(' ')}px뿐`, '여백': `${gaps}곳 모두 4의 배수` };
+for (const [k, want] of Object.entries(wants)) same(cells.get(k) === want, `화면의 표에서 ${k}: 잰 값은 "${want}"인데 README에는 "${cells.get(k) ?? ''}"`);
+const ran = /\$ npm run check:phone\n([\s\S]*?)\n```/.exec(md)?.[1]?.split('\n') ?? [], even = (s: string) => s.replace(/요소 [\d,]+개/, '요소 N개');      // 훑은 요소의 수는 그날 나오는 가게에 따라 조금씩 다르다
+same(ran.length === m.say.length && m.say.every((l, i) => even(l) === even(ran[i]!)), `시험이 찍은 줄이 다르다: ${m.say.filter((l, i) => even(l) !== even(ran[i] ?? '')).join(' / ')}`);
+seen.push(`잰 자리 ${spots.length}개, 잰 값 ${Object.keys(wants).length + 1}줄, 시험이 찍은 줄 ${ran.length}개`);
 // 실제 사파리와 크롬, Lighthouse에서 잰 값은 docs/phones.md 의 기록과 같아야 한다
 const log = readFileSync('docs/phones.md', 'utf8'), tap = /누르는 칸 가운데 44px보다 작은 것 \| (\d+)개 가운데 (\d+)개 \| (\d+)개 가운데 (\d+)개/.exec(log)!.slice(1).map(Number), score = [...log.matchAll(/^\| [^|]+ \| (\d+) \| (\d+) \| (\d+) \| \d+ \(/gm)];
-same(md.includes(`누르는 칸 ${tap[0]! + tap[2]!}개 가운데 44px보다 작은 것 ${tap[1]! + tap[3]!}입니다`) && /가로 넘침 \| 0px \| 0px/.test(log), `휴대폰 기록의 누르는 칸은 ${tap.join(', ')}이다`);
+same(!!cells.get('누르는 칸')?.includes(`${tap[0]! + tap[2]!}개 가운데 작은 것 ${tap[1]! + tap[3]!}(`) && /가로 넘침 \| 0px \| 0px/.test(log), `휴대폰 기록의 누르는 칸은 ${tap.join(', ')}이다`);
 same(score.length === 5 && score.every(r => r.slice(1).every(n => n === '100')), `Lighthouse 기록이 모두 100은 아니다: ${score.map(r => r.slice(1).join(' ')).join(', ')}`);
 
 // 고른 가게마다의 딱지

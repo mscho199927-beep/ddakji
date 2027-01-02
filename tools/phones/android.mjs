@@ -69,5 +69,11 @@ try {
   for (; lean < 1.35; lean += 0.05) await hold(160, () => 0); await hold(6000, () => 0);
   saw.tilt = await run('return new Promise(ok => addEventListener("deviceorientation", e => ok([e.alpha, e.beta, e.gamma].map(v => v && Math.round(v))), { once: true }))'); say('  세웠을 때의 기울기', JSON.stringify(saw.tilt)); saw.front.tilt = await shot('tilt'); lean = 50 * Math.PI / 180;
   await go('/search/?q=' + encodeURIComponent('을지로'), 'search', 4000); await go('/saved/', 'saved', 3000); await go('/q/places-dining--seoul-seocho/', 'question', 3000);
+  // 딱지를 손가락으로 옆으로 당겨 뜯는다. 다 당긴 채로 한 번 찍고, 놓은 뒤에 안드로이드의 보내기 창이 떴는지 맨 앞의 창 이름으로 본다
+  await go('/', 'tear0'); delete saw.pages.tear0;
+  const r = await run('const b = document.querySelector(".tk-front .tk-r").getBoundingClientRect(); return [b.left + 60, b.top + 60]'), touch = (type, x, y) => cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await touch('touchStart', ...r); for (let i = 1; i <= 24; i++) { await touch('touchMove', r[0] + i * 5, r[1] + i * 0.3); await nap(16); } await nap(1200);
+  const pull = await run('return document.querySelector(".tk-front .tk-r").style.getPropertyValue("--pull")'); saw.front.tear = await shot('tear');
+  await touch('touchEnd'); await nap(3500); const sheet = front(); writeFileSync(join(OUT, 'android-tear-sheet.png'), adb('exec-out', 'screencap', '-p')); saw.tear = { pull, sheet, said: await run('return document.querySelector(".tdy-next").textContent').catch(e => String(e).slice(0, 120)) }; say('  당겨 뜯기', JSON.stringify(saw.tear)); sh('input', 'keyevent', 'BACK');
 } catch (e) { say('! 눌러 보기 실패:', e); saw.error = String(e).slice(0, 1500); }
 writeFileSync(join(OUT, 'android.json'), JSON.stringify(saw, null, 1)); ws.close(); tel.end(); process.exit(0);

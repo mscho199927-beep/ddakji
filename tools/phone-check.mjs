@@ -2,6 +2,7 @@
 //   가로 넘침 0px · 단추와 누르는 줄 44px 이상 · 입력 글자 16px 이상 · 그려진 글자가 정해 둔 여섯 크기뿐 · 글자와 바탕의 대비 4.5:1 이상 · 화면 오류 0개
 //   그려진 색이 app/globals.css 맨 위에 이름 붙인 색뿐인지, 흔한 모양(그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드 격자)이 하나도 없는지도 화면의 요소를 모두 훑어 센다.
 //   첫 화면에서는 위에서 몇 px에 무엇이 오는지도 재고, 딱지 넘기기, 내 딱지로 모으기, 시간 바꾸기, 지도 실패 안내가 되는지 눌러 본다.
+//   손가락으로 딱지를 옆으로 당겨, 조금 당기면 도로 붙고 다 당기면 뜯겨 보내기 창이 뜨는지 본다.
 //   휴대폰의 움직임 센서 값을 흉내 내어 넣고, 내려칠 때만 딱지가 넘어가는지도 본다. 실제 휴대폰을 친 것은 아니다.
 // 쓰는 법: npm run check:phone [-- --write]       (빌드한 뒤에 돌린다. --write 를 붙이면 docs/phone.md 를 새로 쓴다)
 //          npm run check:phone -- --map          (지도까지 뜨는 곳에서: 차가 달려와 서고 딱지가 붙는지도 본다)
@@ -44,9 +45,10 @@ const measure = () => {
     if (ratio < low) { low = ratio; lowAt = t.textContent.trim().slice(0, 20); }
   }
   // 흔한 모양 세기: 그러데이션 배경, 그림 글자(이모지), 유리 효과, 한쪽에만 두른 색 띠, 카드나 숫자 상자가 셋 이상 늘어선 격자
-  const common = { '그러데이션': 0, '이모지': 0, '유리 효과': 0, '한쪽 색 띠': 0, '카드 격자': 0 }, gray = c => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 24;
+  const common = { '그러데이션': 0, '이모지': 0, '유리 효과': 0, '한쪽 색 띠': 0, '카드 격자': 0 }, gray = c => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 24; let looked = 0;
   for (const el of document.body.querySelectorAll('*')) {
     if (el.closest('script,style,.maplibregl-map')) continue;
+    looked++;
     for (const s of [getComputedStyle(el), getComputedStyle(el, '::before'), getComputedStyle(el, '::after')]) {
       if (/gradient/.test(s.backgroundImage)) common['그러데이션']++;
       if (s.backdropFilter && s.backdropFilter !== 'none') common['유리 효과']++;
@@ -63,7 +65,7 @@ const measure = () => {
     if (boxed.length >= 3) common['카드 격자']++;
     if ([...el.childNodes].some(t => t.nodeType === 3 && /\p{Extended_Pictographic}/u.test(t.textContent.replace(/[©®™]/g, '')))) common['이모지']++;
   }
-  return { common, over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight, taps: taps.length, small, short: Math.round(Math.min(...taps.map(el => area(el).height))), inputs, sizes, inks, low: +low.toFixed(1), lowAt };
+  return { common, looked, over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight, taps: taps.length, small, short: Math.round(Math.min(...taps.map(el => area(el).height))), inputs, sizes, inks, low: +low.toFixed(1), lowAt };
 };
 
 for (const w of WIDTHS) for (const [title, path] of PAGES) {
@@ -138,6 +140,22 @@ for (const [w, h] of [[360, 640], [375, 667], [390, 664], [412, 783], [390, 844]
   await p.goto(SITE + '/', { waitUntil: 'load' }); await p.addStyleTag({ content: '.net-fail { display: none !important; }' }); await p.waitForTimeout(500); const send = await edge('.tdy-do .btn');
   await p.goto(SITE + `/e/${encodeURIComponent(site.front.slug)}/`, { waitUntil: 'load' }); await p.addStyleTag({ content: '.net-fail { display: none !important; }' }); await p.waitForTimeout(500); const tk = await edge('.tk'), bar = await p.evaluate(() => document.querySelector('.fixed > div').getBoundingClientRect().top), next = await edge('.tdy-next');
   fits.push(`${w}x${h}`); check(`${w}x${h}에서 첫 화면은 보내기 단추까지, 가게 화면은 딱지까지 한 화면에 들어오기`, send <= h && tk <= bar && (h < 760 || next <= bar));
+  await c.close();
+}
+
+// 당겨 뜯기: 손가락을 딱지에 대고 옆으로 끈다. 보내기 창은 컴퓨터의 브라우저에 없어서, 불렀는지와 무엇을 넘겼는지를 적어 두는 것으로 바꿔 끼운다
+const TUG = { short: 40, far: 120 };
+{
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' }), p = await c.newPage(), cdp = await c.newCDPSession(p);
+  await p.addInitScript(() => { window.sent = []; navigator.share = async d => { window.sent.push({ ...d, can: navigator.userActivation.isActive }); }; });
+  await p.goto(SITE + '/?demo=nomap', { waitUntil: 'load' }); await p.waitForTimeout(3600);                                     // 차가 서고 딱지가 찍힌 뒤
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }), box = await p.locator('.tk-front .tk-r').boundingBox();
+  const drag = async (dx, dy) => { const x = box.x + 60, y = box.y + 60; await touch('touchStart', x, y); for (let i = 1; i <= 12; i++) { await touch('touchMove', x + dx * i / 12, y + dy * i / 12); await p.waitForTimeout(16); } const open = await p.evaluate(() => +getComputedStyle(document.querySelector('.tk-front .tk-r')).getPropertyValue('--pull')); await touch('touchEnd'); await p.waitForTimeout(1700); return open; };
+  const sent = () => p.evaluate(() => window.sent), still = async () => await p.locator('.tk.back').count() === 0 && +(await p.evaluate(() => document.querySelector('.tk-front .tk-r').style.getPropertyValue('--pull'))) === 0;
+  const half = await drag(TUG.short, 2); check(`딱지를 옆으로 ${TUG.short}px 당기면 점선이 벌어졌다가, 놓으면 도로 붙기`, half > 0.2 && half < 1 && await still() && (await sent()).length === 0);
+  const full = await drag(TUG.far, 4), one1 = (await sent())[0]; check(`${TUG.far}px 당겼다 놓으면 딱지가 뜯기고, 친구에게 보내는 창이 받은 딱지의 주소로 뜨기`, full === 1 && await still() && (await sent()).length === 1 && one1.can && /[?&]sent=1&d=\d{4}-\d{2}-\d{2}T\d{2}/.test(one1.url) && one1.text.includes('딱지') && (await p.locator('.tdy-next').innerText()).includes('보냈어요'));
+  await p.locator('.tdy-do .btn').click(); await p.waitForTimeout(1700); check('[친구에게 딱지 보내기]를 눌러도 똑같이 뜯겨 보내지기', (await sent()).length === 2 && (await sent())[1].url === one1.url);
+  const top = await p.evaluate(() => scrollY); await drag(3, -160); check('딱지에 손을 대고 위로 밀면 뜯기지 않고 화면이 넘어가기', await p.evaluate(() => scrollY) > top + 40 && (await sent()).length === 2 && await still());
   await c.close();
 }
 
@@ -217,10 +235,15 @@ const inks = new Set(rows.flatMap(r => Object.keys(r.inks))), told = {          
   widths: WIDTHS, screens: PAGES.length, fits, over: rows.filter(r => r.over > 0).length, short: Math.min(...rows.map(r => r.short)), low: Math.min(...rows.map(r => r.low)), inks: [...inks], odd: [...inks].filter(c => !INKS.has(c)).length,
   motion, sizes: [...new Set(rows.filter(r => r.w === 390).flatMap(r => Object.keys(r.sizes).map(Number)))].sort((a, b) => b - a), common: Object.fromEntries(Object.keys(rows[0].common).map(k => [k, sum(r => r.common[k])])),
 };
+told.say = [                                                                                // 마지막에 찍는 줄. README에 그대로 옮긴다
+  `- 폭 ${told.widths.length}가지 × 화면 ${told.screens}개: 가로 넘침 ${told.over}곳, 가장 낮은 누르는 칸 ${told.short}px, 가장 낮은 글자 대비 ${told.low}:1, 이름 없는 색 ${told.odd}, 눌림 ${motion.press}초, 넘김 ${motion.flip}초`,
+  `- 훑은 요소 ${sum(r => r.looked).toLocaleString()}개: ${Object.entries(told.common).map(([k, n]) => `${k} ${n}`).join(', ')}`,
+  `- 보내기 단추까지 한 화면: ${told.fits.join(', ').replace(/x/g, '×')}`,
+  `- 손가락으로 당기기: ${TUG.short}px이면 도로 붙음, ${TUG.far}px이면 점선이 뜯기고 친구에게 보내는 창이 뜸`,
+];
 writeFileSync(join(ROOT, 'raw', 'phone.json'), JSON.stringify({ layout, tried, told }));                  // README에 적은 자리가 맞는지 tools/check-readme.ts 가 견준다
 if (write) { writeFileSync(join(ROOT, 'docs', 'phone.md'), md); console.log('docs/phone.md 를 새로 썼다'); }
-console.log(`- 폭 ${told.widths.length}가지 × 화면 ${told.screens}개: 가로 넘침 ${told.over}곳, 가장 낮은 누르는 칸 ${told.short}px, 가장 낮은 대비 ${told.low}:1, 글자 ${told.sizes.join(' ')}px, 쓰인 색 ${told.inks.length}가지에 이름 없는 색 ${told.odd}, ${Object.entries(told.common).map(([k, n]) => `${k} ${n}`).join(', ')}, 눌림 ${motion.press}초, 넘김 ${motion.flip}초`);
-console.log(`- 보내기 단추까지 한 화면: ${told.fits.join(', ')}`);
+told.say.forEach(l => console.log(l));
 for (const [what, ok] of tried) console.log(`- ${ok ? '됨' : '안 됨'}: ${what}`);
 if (bad.length) { console.log(`- 어긋난 곳 ${bad.length}건`); bad.slice(0, 30).forEach(b => console.log(`  - ${b}`)); process.exit(1); }
 console.log('- 휴대폰 시험을 모두 지났다');

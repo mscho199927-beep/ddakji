@@ -20,3 +20,19 @@ export function knock(power: number, won: number) {
     hum.connect(low).connect(ctx.destination); hum.start(t); hum.stop(t + long);
   } catch { /* 소리를 못 내는 브라우저에서는 딱지만 넘어간다 */ }
 }
+
+// 점선이 한 마디씩 끊기는 떨림. 아이폰은 떨림을 내어 주지 않아 조용히 넘어간다
+export const tick = () => { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(5); };
+// 딱지를 뜯는 '북' 소리: 점선의 마디처럼 잘게 끊기는 잡음 0.2초. 밤에 여는 화면이라 작게 낸다
+export function rip() {
+  if (!navigator.userActivation?.hasBeenActive) return;
+  navigator.vibrate?.(14);
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => undefined);
+    const noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.2), ctx.sampleRate), data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) { const at = i / data.length; data[i] = (Math.random() * 2 - 1) * (0.35 + 0.65 * (Math.sin(at * 90) > 0.2 ? 1 : 0)) * Math.sin(Math.PI * at ** 0.6); }
+    const paper = new AudioBufferSourceNode(ctx, { buffer: noise }), band = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 3400, Q: 0.7 }), gain = new GainNode(ctx, { gain: 0.16 });
+    paper.connect(band).connect(gain).connect(ctx.destination); paper.start();
+  } catch { /* 소리를 못 내는 브라우저에서는 딱지만 뜯긴다 */ }
+}

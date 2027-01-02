@@ -31,10 +31,10 @@ export function lotLines(alt: { lot: { n: string; fee: number | null }; open: bo
   if (alt.open === false) return [`${name}은`, '그 시간에 문을 닫아요'];
   return [`${name}에 대면`, fee === null ? '딱지가 안 붙어요' : less > 0 ? `${moneyText(less)} 덜 내요` : fee === 0 ? '2시간에 0원' : `2시간에 ${fee.toLocaleString()}원`];
 }
-// 전날 저녁 캘린더에 뜨는 말: 제목은 그 앞이 얼마짜리 자리인지, 설명은 까닭과 제대로 댔을 때의 값
-export const remindText = (name: string, v: Verdict, when: string, lot: { name: string; min: number; fee: number | null } | null): [string, string] => [
+// 전날 저녁 캘린더에 뜨는 말: 제목은 그 앞이 얼마짜리 자리인지, 설명은 까닭. 댈 곳과 값은 딱지를 넘긴 뒤에 담을 때만 적는다(넘기기 전에는 어디에도 적지 않는다)
+export const remindText = (name: string, v: Verdict, when: string, lot: { name: string; min: number; fee: number | null } | null | false): [string, string] => [
   `${name} 가는 날: ${v.tone === 'fine' ? `그 앞은 딱지 ${wonText(v)}` : '주차할 곳 확인'}`,
-  `${when}. ${v.short}.${lot ? ` ${lot.name}에 대면 ${lot.fee === null ? '딱지가 안 붙어요' : lot.fee === 0 ? '2시간에 0원' : `2시간에 ${lot.fee.toLocaleString()}원`}(걸어서 ${lot.min}분).` : ''}`,
+  `${when}. ${v.short}.${lot ? ` ${lot.name}에 대면 ${lot.fee === null ? '딱지가 안 붙어요' : lot.fee === 0 ? '2시간에 0원' : `2시간에 ${lot.fee.toLocaleString()}원`}(걸어서 ${lot.min}분).` : ' 댈 곳은 딱지를 넘기면 나와요.'}`,
 ];
 export type Facts = {
   known: boolean; wait: boolean; pos: Pos | null; hit: Hit | null;
