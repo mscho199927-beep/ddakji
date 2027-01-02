@@ -40,6 +40,11 @@ export function winTicket(t: WonTicket) {
   return getWon().length;
 }
 
+// AI에게 보낸 딱지. 사과해서 취소해 주었으면 off다. 가게와 AI마다 한 줄씩 이 기기에만 둔다
+export type SentBill = { key: string; name: string; path: string; to: string; won: number; day: string; off: boolean };   // to: 대화창 이름(ChatGPT, Gemini, Claude), won: 만 원
+export const getBills = () => read<SentBill[]>('bills', []);
+export function setBill(b: SentBill) { const all = [b, ...getBills().filter(x => x.key !== b.key || x.to !== b.to)].slice(0, 200); write('bills', all); return all; }
+
 export const getRegions = () => read<SavedRegion[]>('regions', []);
 export function toggleRegion(r: SavedRegion) {
   const all = getRegions(), had = all.some(x => x.slug === r.slug);

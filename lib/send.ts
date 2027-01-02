@@ -2,10 +2,10 @@
 import type { Verdict } from './verdict';
 
 // 글은 보내는 사람의 말투로 적는다. 얼마로 바뀌는지는 적지 않는다: 딱지를 쳐서 넘겨야 나온다.
-export type Sent = { name: string; v: Verdict; when: string; url: string };                 // when: "내일 저녁 7시"
-export function ticketText({ name, v, when }: Omit<Sent, 'url'>): string {
+export type Sent = { name: string; v: Verdict; when: string; url: string; ai?: boolean };   // when: "내일 저녁 7시", ai: 추천한 AI가 과태료라는 말은 하지 않은 가게인가
+export function ticketText({ name, v, when, ai }: Omit<Sent, 'url'>): string {
   const top = v.tone === 'fine' ? `앞에 차 대면 딱지 ${v.won}만 원이래.` : v.tone === 'maybe' ? `근처가 어린이 보호구역이라 구역 안에 대면 딱지 ${v.won}만 원이래.` : '차 어디에 댈지 미리 봐 둬.';
-  return `${when} ${name}, ${top} 탁 쳐서 넘기면 값이 바뀐대.`;
+  return `${when} ${name}, ${top}${ai ? ' 추천한 AI는 그 말은 쏙 뺐더라.' : ''} 넘기면 값이 바뀐대.`;
 }
 // 받은 사람이 돌려주는 말
 export const replyText = (lot: string) => (lot ? `딱지 넘겼어. ${lot}에 댈게.` : '딱지 넘겼어. 근처 주차장 찾아서 댈게.');

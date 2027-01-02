@@ -3,7 +3,9 @@
 // 맛집을 고른 사람이 전날 밤에 열어, 차를 가져오는 친구에게 떼어 보낸다. 약속에 담아 둔 가게가 있으면 그 가게가 먼저, 동네를 정해 두었으면 그 동네의 오늘 딱지가, 없으면 빌드 때 고른 오늘의 가게가 나온다. 글과 링크는 빌드 때 HTML에 들어가고 지도는 그 뒤에 얹는다.
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { dueSay, noticeText } from '@/lib/ai';
+import { carText } from '@/lib/carText';
 import { DEFAULT_COND, ONE_MINUTE, type Cond } from '@/lib/fines';
 import { walkMin, type LngLat } from '@/lib/geo';
 import { lotName } from '@/lib/judge';
@@ -17,9 +19,11 @@ import { sendTicket, ticketText, TORN } from '@/lib/send';
 import type { Hoods } from '@/lib/site';
 import { loadAiStore, loadPath } from '@/lib/storeData';
 import { useAppoint } from '@/lib/useAppoint';
+import { heardSay, sentSay, useDue } from '@/lib/useDue';
 import { askLines, lotLines, remindText } from '@/lib/verdict';
 import { useAround } from '@/lib/useAround';
 import { condAt, dayText, dayWord, formatWhen, hoursText, lotFor, remind, whenText, type Weekend, type When } from '@/lib/when';
+import AiSheet from './AiSheet';
 import BigTicket, { HitHint, type Slap } from './BigTicket';
 import FirstMap, { type Drawn } from './FirstMap';
 import type { MapApi } from './DoorMap';
@@ -31,7 +35,7 @@ import { Icon, Legend, Origin, Say, curbsNear } from './ui';
 
 const DoorMap = dynamic(() => import('./DoorMap'), { ssr: false });
 
-export default function HomeTicket({ data, first, builtDay, weekend, scene }: { data: StoreData; first: When; builtDay: string; weekend: Weekend; scene: Drawn | null }) {
+export default function HomeTicket({ data, first, builtDay, weekend, scene, reply }: { data: StoreData; first: When; builtDay: string; weekend: Weekend; scene: Drawn | null; reply: { to: string; before: string } }) {      // reply: 이 딱지를 먼저 받아 본 AI와, 그 AI가 거둬들인 말(data/replies.json)
   const [mine, setMine] = useState<{ data: StoreData; day?: string; hood?: string } | null>(null);        // 약속에 담아 둔 가게. hood가 있으면 그 동네의 오늘 딱지
   const [guest, setGuest] = useState<StoreData | null>(null);                             // 주소에 ?e={slug} 가 있으면 그 가게로 첫 화면을 연다
   const [other, setOther] = useState(false);                                              // 내 것 대신 오늘의 가게를 보고 있는가
@@ -51,13 +55,14 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
   const [sensor, setSensor] = useState(false);
   const [back, setBack] = useState(false);
   const [hit, setHit] = useState(0);
-  const [sheet, setSheet] = useState(false), [torn, setTorn] = useState(false);                              // torn: 뜯은 딱지를 들고 보낼 친구를 고르는 중
-  const [said, setSaid] = useState('');
+  const [sheet, setSheet] = useState(false), [torn, setTorn] = useState(false), [box, setBox] = useState(false);                              // torn: 뜯은 딱지를 들고 보낼 친구를 고르는 중, box: 고지서를 보낼 AI를 고르는 중
+  const [said, setSaid] = useState(''), [carSay, setCarSay] = useState('');                  // carSay: 지도에서 차를 옮겨 세운 자리가 어떤 곳인지
   const [slap, setSlap] = useState<Slap | null>(null);                                    // 휴대폰이 움직임을 읽는가
   const [many, setMany] = useState(0);                                                    // 넘겨서 내 것이 된 딱지 수
 
-  const cur = guest ?? (mine && !other ? mine.data : data), when = asked ?? first, cond = condAt(base, when);
-  const a = useAround(cur, pin, cond, on), { v, center } = a, alt = lotFor(a.lots, when, table);
+  const cur = guest ?? (mine && !other ? mine.data : data), when = asked ?? first, cond = useMemo(() => condAt(base, when), [base, when.day, when.hour]);      // 값이 같으면 같은 것을 넘긴다. 지도가 그때마다 다시 그리지 않게
+ 
+  const a = useAround(cur, pin, cond, on), { v, center } = a, alt = lotFor(a.lots, when, table), { due, toAi, billed, put } = useDue(cur, v, today);      // due: 받는 이(추천만 하고 과태료라는 말은 하지 않은 AI), toAi: 그 가운데 고지서를 보낼 대화창이 있는 곳이 있는가
 
   const drawn = scene && !pin && cur.key === data.key ? scene : null, live = ready && !fail && (!drawn || (parked && placed));       // 밑그림이 있으면 그 차가 다 선 뒤에 실제 지도를 겹쳐 띄운다
 
@@ -103,10 +108,10 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
   const lotSay = alt ? `${lotName(alt.lot.n)}, 걸어서 ${walkMin(alt.lot.d)}분` : '', hours = alt ? hoursText(alt, when) : '';
   const cal = calendar(...remindText(cur.name, v, whenText(when, today), back && alt && { name: lotName(alt.lot.n), min: walkMin(alt.lot.d), fee: alt.lot.fee }), absolute(cur.path), remind(when, now).at, now);
   const keep = () => { keepStore({ key: cur.key, name: cur.name, path: cur.path, where: cur.sub, door: v.won, at: Date.now(), day: when.day, hour: when.hour }); setSaid('이 휴대폰에 담아 뒀어요. 다음에 열면 맨 위에 나와요'); };
-  const sent = absolute(sentPath(cur.path, formatWhen(when))), card = { name: cur.name, v, when: whenText(when, today), url: sent };
+  const sent = absolute(sentPath(cur.path, formatWhen(when))), card = { name: cur.name, v, when: whenText(when, today), url: sent, ai: !!due?.many };
   const send = async (pulled = false) => { setTorn(false); const r = await sendTicket(card, pulled); if (r === TORN) setTorn(true); else setSaid(r); };
   const flip = (power?: number) => {                                                       // 딱지치기처럼, 넘긴 딱지는 내 것이 된다
-    const over = !back; setBack(over);
+    const over = !back; setBack(over); setCarSay(''); if (over && alt) { setTilt(false); setSensor(false); }      // 댈 곳까지의 길은 평면에서 가게와 함께 보인다
     if (over && v.tone === 'fine') setMany(winTicket({ key: cur.key, name: cur.name, path: cur.path, won: v.won, fee: alt && alt.open !== false ? alt.lot.fee : null, day: today, ...(alt && alt.open !== false ? { lot: lotName(alt.lot.n), min: walkMin(alt.lot.d) } : {}), ...(cur.ai ? { slug: cur.ai.slug, ai: cur.ai.ai, week: cur.ai.week } : {}) }));
     setSaid(!over ? '' : `${power ? `${power.toFixed(1)}m/s로 쳐서 ` : ''}${v.tone === 'fine' ? '내 딱지가 됐어요' : '넘겼어요'}`);
   };
@@ -116,34 +121,37 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene }: { 
   return (
     <section className="tdy" aria-label={own ? '내 약속의 딱지' : near ? '우리 동네의 오늘 딱지' : '오늘의 딱지'}>
       <h1 className="tdy-h">{head[0]}<br />{head[1]}</h1>
-      <p className="tdy-sub">{near ? `${mine!.hood}의 오늘 딱지예요.` : '어기기 전날 밤, 차 가져올 친구에게 먼저 보내는 과태료예요.'}{mine && <> <button onClick={() => setOther(o => !o)}>{!other ? '다른 딱지 보기' : mine.hood ? '우리 동네 딱지 보기' : '내 약속 보기'}</button></>}</p>
+      <p className="tdy-sub">{near ? `${mine!.hood}의 오늘 딱지예요.` : due ? dueSay(due) : '어기기 전날 밤, 차 가져올 친구에게 먼저 보내는 과태료예요.'}{mine && <> <button onClick={() => setOther(o => !o)}>{!other ? '다른 딱지 보기' : mine.hood ? '우리 동네 딱지 보기' : '내 약속 보기'}</button></>}</p>
       {cur.ai ? <Origin of={cur.ai} /> : <p className="tdy-src">AI 추천 목록에는 없는 가게예요.</p>}
 
-      <div className="tdy-stage">
+      <div className="tdy-stage" data-back={back || undefined}>
       <div className={`map-wrap tdy-map${live ? ' live' : ''}`}>
         {drawn ? <FirstMap s={drawn} name={cur.name} won={v.won} why={v.title} back={back} onPark={() => { setParked(true); setHit(h => h + 1); }} /> : <MiniMap name={cur.name} won={v.tone === 'fine' ? v.won : 0} why={v.title} />}
         {on && !fail && center && !a.loading && (
-          <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={HOME} lift={(tk.current?.offsetHeight ?? 134) + 8} bare
-            arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} stand={drawn?.stand} onArrive={() => (drawn ? setPlaced(true) : setHit(h => h + 1))} onReady={() => setReady(true)} onFail={() => setFail(true)} api={x => { api.current = x; }} />
+          <DoorMap key={`${cur.key}:${turn}`} center={center} name={cur.name} zones={a.mapZones} lots={a.mapLots} lines={a.mapLines} range={a.range} cond={cond} tilt={tilt} sensor={sensor} pin={pin} view={HOME} lift={(tk.current?.offsetHeight ?? 134) + 8} bare told
+            arrive={a.doorHit && ONE_MINUTE.includes(a.doorHit.k) ? a.doorHit.p : null} stand={drawn?.stand} onArrive={() => (drawn ? setPlaced(true) : setHit(h => h + 1))} onReady={() => setReady(true)} onFail={() => setFail(true)} onCar={c => { setCarSay(c.mine ? carText(c, cond) : ''); if (c.mine) setSaid(''); }} api={x => { api.current = x; }} />
         )}
         <div className="map-ui l"><button className="chip" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="clock" size={18} />{whenText(when, today)}</button></div>
-        <div className="map-ui r" hidden={!live}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name={tilt ? 'flat' : 'cube'} size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
-        {slow && <Say text={SAY.mapSlow} on="net" />}
+        <div className="map-ui r" hidden={!live || (back && !!alt)}><button className="chip" onClick={stand} aria-pressed={tilt}><Icon name={tilt ? 'flat' : 'cube'} size={18} />{tilt ? '평면으로 보기' : '입체로 보기'}</button></div>
+        {slow && <Say text={SAY.mapSlow} on="net" />}{/* 3초 넘게 느리면 */}
       </div>
-      <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} onSlap={setSlap} onTear={() => send(true)} tear={tear} /></div>
+      <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} to={due?.to} onSlap={setSlap} onTear={() => send(true)} tear={tear} /></div>
       </div>
-      {fail && <Say text={SAY.mapFail} more={SAY.mapFailMore} again={again} />}
-      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : <HitHint slap={slap} first rest="지도를 누르면 차가 그리로 가요" />}</p>
+      {fail && <Say text={SAY.mapFail} more={SAY.mapFailMore} again={again} />}{/* 요청이 실패하면 [다시 불러오기] */}
+      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : carSay || <HitHint slap={slap} first ai={toAi} rest="지도를 누르면 차가 그리로 가요" />}</p>
       <Legend curbs={drawn && !a.mapLines.length ? drawn.curbs : curbsNear(center, a.mapLines)} back={back && !!alt} />
-      {gone && <Say text={SAY.gone} />}
-      {old && data.ai && <Say text={SAY.stale(data.ai.week)} />}
+      {gone && <Say text={SAY.gone} />}{/* 찾는 가게가 자료에 없으면 */}
+      {old && data.ai && <Say text={SAY.stale(data.ai.week)} />}{/* GenRank.com API가 응답하지 않으면 지난 답 */}
 
       <div className="tdy-do">
-        <a className="btn" href={sent} onClick={e => { e.preventDefault(); tear.current?.(); send(); }}>친구에게 딱지 보내기</a>
-        {!back ? <a className="act" href={cal.google} target="_blank" rel="noopener" onClick={e => { e.preventDefault(); setSheet(true); }}><Icon name="calendar" size={20} />약속에 담기</a>
-          : <a className="act" href={alt ? kakaoRoute(lotName(alt.lot.n), alt.lot.p[0], alt.lot.p[1]) : center ? kakaoMap(cur.name, center[0], center[1]) : cur.path} target="_blank" rel="noopener"><Icon name="route" size={20} />{!alt ? '주차장 찾기' : alt.open === false ? '여기 위치 보기' : '여기로 길찾기'}</a>}
+        <a className="btn" href={sent} onClick={e => { e.preventDefault(); tear.current?.(); send(); }}>친구에게 보내기</a>
+        {!back && toAi ? <button className="btn soft" onClick={() => setBox(true)} aria-haspopup="dialog">AI에게 사과받기</button>
+          : !back ? <a className="btn soft" href={cal.google} target="_blank" rel="noopener" onClick={e => { e.preventDefault(); setSheet(true); }}>약속에 담기</a>
+          : <a className="btn soft" href={alt ? kakaoRoute(lotName(alt.lot.n), alt.lot.p[0], alt.lot.p[1]) : center ? kakaoMap(cur.name, center[0], center[1]) : cur.path} target="_blank" rel="noopener">{!alt ? '주차장 찾기' : alt.open === false ? '여기 위치 보기' : '여기로 길찾기'}</a>}
       </div>
-      <p className="tdy-again">날마다 새 딱지가 붙어요. {back ? '넘긴 딱지는 내 딱지에 모여요.' : '약속에 담으면 전날 저녁 8시에 알려 드려요.'}</p>
+      <p className="tdy-again">{back ? '날마다 새 딱지가 붙어요. 넘긴 딱지는 내 딱지에 모여요.' : due?.many ? <>먼저 딱지를 받은 {reply.to}는 “{reply.before.split(' ').slice(0, 2).join(' ')}”{'\u2060'}라던 말을 <Link href="/method/#reply">철회했어요</Link>.</> : '날마다 새 딱지가 붙어요. 약속에 담으면 전날 저녁 8시에 알려 드려요.'}</p>
+      {(back || toAi) && <a className="row-main tdy-keep" href={cal.google} target="_blank" rel="noopener" onClick={e => { e.preventDefault(); setSheet(true); }}><Icon name="calendar" /><span className="row-text"><b>약속에 담기</b><small>전날 저녁 8시에 이 딱지를 다시 알려 드려요</small></span><Icon name="right" size={18} /></a>}
+      {box && due && <AiSheet boxes={due.boxes} name={cur.name} v={v} text={to => noticeText(to, { name: cur.name, where: cur.sub.split(' · ').pop() ?? '', v, when: whenText(when, today), week: cur.ai!.week })} sent={billed} onSent={to => { put(to, false); setSaid(sentSay(to)); }} onHeard={(to, off) => { put(to, off); setSaid(heardSay(to, off)); setBox(false); setHit(h => h + 1); }} onClose={() => setBox(false)} />}
       {torn && <SendSheet name={cur.name} text={ticketText(card)} onSend={() => send()} onClose={() => setTorn(false)} />}
       {sheet && <WhenSheet when={when} today={today} now={now} v={v} spot={[lotSay, hours].filter(Boolean).join(' · ')} cal={cal} name={cur.name} onPick={setWhen} onKeep={keep} onClose={() => setSheet(false)} />}
     </section>

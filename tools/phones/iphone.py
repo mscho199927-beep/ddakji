@@ -98,6 +98,8 @@ try:
     saw['pages']['turn'] = run(MEASURE); shot('turn')
     say('  넘김:', saw['pages']['turn']['back'], '| 센서:', saw['pages']['turn']['slap'], '|', saw['pages']['turn']['text'][:260].replace('\n', ' / '))
     go('/e/' + quote('오구반점-seoul-jung') + '/?sent=1', 'sent'); go('/e/' + quote('오구반점-seoul-jung') + '/', 'store'); go('/search/?q=' + quote('을지로'), 'search', 4); go('/saved/', 'saved', 3); go('/q/places-dining--seoul-seocho/', 'question', 3)
+    # [AI에게 사과받기]를 누르면 올라오는 창
+    go('/', 'ai0'); saw['pages'].pop('ai0'); run('document.querySelector(".tdy-do .soft").click()'); time.sleep(3); shot('ai')
     # 딱지를 손가락으로 옆으로 당겨 뜯는다. 다 당긴 채로 몇 초 멈춘 사이에 찍고, 놓은 뒤에 아이폰의 보내기 창이 떴는지 찍어 본다
     go('/', 'tear0'); saw['pages'].pop('tear0'); import threading
     x, y = run('const b = document.querySelector(".tk-front .tk-r").getBoundingClientRect(); return [Math.round(b.left + 60), Math.round(b.top + 60)]')

@@ -56,20 +56,20 @@ ${l.map(r => `| ${r.name} | ${r['접근성']} | ${r['권장 사항']} | ${r['검
 `;
 writeFileSync(join(ROOT, 'docs', 'phones.md'), md); console.log(md);
 
-// 그림: 아이폰 첫 화면, 안드로이드에서 손가락으로 당긴 딱지, 아이폰에서 받은 딱지, 안드로이드에서 쳐서 넘긴 딱지, 내 딱지. 안드로이드의 상태 표시줄은 뺀다
+// 그림: 아이폰 첫 화면과 사과받기 창, 안드로이드에서 손가락으로 당긴 딱지, 아이폰에서 받은 딱지, 안드로이드에서 쳐서 넘긴 딱지. 안드로이드의 상태 표시줄은 뺀다
 const pic = f => `<i class="${f.split('-')[0]}"><img src="data:image/png;base64,${readFileSync(shotOf(f)).toString('base64')}"></i>`, W = 1960, H = 800;
 const html = `<!doctype html><meta charset="utf-8"><style>*{margin:0;box-sizing:border-box}body{width:${W}px;height:${H}px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;gap:30px}
 i{display:block;width:350px;height:718px;border-radius:40px;border:7px solid #0e0e10;overflow:hidden;background:#fff;box-shadow:0 20px 50px rgba(14,14,16,.13)}img{display:block;width:336px}.android img{margin-top:-42px}</style>
-${['iphone-open', 'android-tear', 'iphone-opensent', 'android-slap', 'android-saved'].map(pic).join('')}`;
+${['iphone-open', 'iphone-ai', 'android-tear', 'iphone-opensent', 'android-slap'].map(pic).join('')}`;
 const b = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }) }), p = await b.newPage({ viewport: { width: W, height: H } });
 const draw = async (page, body, path) => { await page.setContent(body); await page.evaluate(() => Promise.all([...document.images].map(x => x.decode()))); await page.screenshot({ path: join(ROOT, 'docs', path) }); };
 await draw(p, html, 'phones.png');
 
-// README의 그림: 아이폰 사파리에서 찍은 세 장(첫 화면, 당기는 중, 친구가 받은 딱지). 주소 막대부터 아래는 잘라 낸다. 한 장씩은 docs/screens/ 에 둔다
-const THREE = [['first', 'iphone-open', '첫 화면'], ['tear', 'iphone-tear', '당기는 중'], ['sent', 'iphone-opensent', '친구가 받은 딱지']], src = f => `data:image/png;base64,${readFileSync(shotOf(f)).toString('base64')}`;
+// README의 그림: 아이폰 사파리에서 찍은 세 장(첫 화면, AI에게 사과받기, 넘긴 딱지). 주소 막대부터 아래는 잘라 낸다. 한 장씩은 docs/screens/ 에 둔다
+const THREE = [['first', 'iphone-open', '첫 화면'], ['ai', 'iphone-ai', 'AI에게 사과받기'], ['turn', 'iphone-turn', '넘긴 딱지']], src = f => `data:image/png;base64,${readFileSync(shotOf(f)).toString('base64')}`;
 const font = readFileSync(join(ROOT, 'node_modules', 'pretendard', 'dist', 'web', 'variable', 'woff2', 'PretendardVariable.woff2')).toString('base64');
 const three = await b.newPage({ viewport: { width: 1240, height: 758 }, deviceScaleFactor: 1.7 }), one = await b.newPage({ viewport: { width: 402, height: 874 } });
 await draw(three, `<!doctype html><meta charset="utf-8"><style>@font-face{font-family:P;src:url(data:font/woff2;base64,${font});font-weight:45 920}*{margin:0;box-sizing:border-box}body{width:1240px;height:758px;background:#f3f4f6;display:flex;justify-content:center;gap:44px;padding-top:28px;font:600 18px P;color:#0e0e10;text-align:center}
 i{display:block;width:348px;height:667px;margin-bottom:18px;border-radius:40px 40px 0 0;border:6px solid #0e0e10;border-bottom:0;overflow:hidden;background:#fff}img{display:block;width:336px}</style>${THREE.map(([, f, say]) => `<div><i><img src="${src(f)}"></i>${say}</div>`).join('')}`, 'screens.png');
-for (const [name, f] of [...THREE, ['piece', 'iphone-tear-sheet'], ['turn', 'iphone-turn']]) await draw(one, `<!doctype html><style>*{margin:0}img{display:block;width:402px}</style><img src="${src(f)}">`, join('screens', `${name}.png`));
+for (const [name, f] of [...THREE, ['tear', 'iphone-tear'], ['piece', 'iphone-tear-sheet'], ['sent', 'iphone-opensent']]) await draw(one, `<!doctype html><style>*{margin:0}img{display:block;width:402px}</style><img src="${src(f)}">`, join('screens', `${name}.png`));
 await b.close();

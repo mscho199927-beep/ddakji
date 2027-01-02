@@ -11,6 +11,7 @@ export type Verdict = {
   most?: boolean;                                                 // 빨간 선이나 표지가 있어야 이 금액인 자리(소방시설). 값 앞에 '최대'를 붙인다
   head: [string, string]; why: string; short: string;
   tone: Tone; title: string; rule: string; note: string;          // 딱지에 적는 세 줄: 어떤 자리인가, 규칙, 조건
+  brief?: string;                                                 // 받는 이가 적힌 딱지에는 규칙과 조건을 이 한 줄로 적는다. 없으면 규칙만 적는다
 };
 // 화면 제목 두 줄: "오구반점 앞에 / 내일 차 대면 딱지 최대 8만 원". 첫 화면과 가게 화면이 함께 쓴다. "앞에"까지 한 줄에 안 들어가게 긴 이름은 "앞에"를 아랫줄로 내려 세 줄이 되지 않게 한다
 const ASK: Record<Exclude<Tone, 'fine'>, string> = { maybe: '앞이 어린이 보호구역일 수 있어요', none: '앞에 금지 구역이 안 보여요', ask: '위치를 아직 찾지 못했어요', wait: '앞을 살펴보는 중이에요' };
@@ -58,7 +59,7 @@ export function verdict(f: Facts): Verdict {
       tone: 'maybe', title: '어린이 보호구역 근처', rule: '가게 앞이 구역 안이면 이 금액이에요.', note: cond.time === 'day' ? '8~20시에는 과태료가 세 배예요.' : '20~8시에는 일반 금액이에요.',
     };
     const note = hit.k === 'hydrant' ? hydrantNote(won) : '';
-    return { won, most: hit.k === 'hydrant', head: [`${where}에`, `과태료 ${won}만 원 자리가 있어요`], why: [ZONE_RULE[hit.k], note].filter(Boolean).join(' '), short: `${where} ${ZONE_NAME[hit.k]} 구역, 과태료 ${won}만 원`, tone: 'fine', title: ZONE_WHY[hit.k as ZoneKind], rule: '1분만 세워도 신고 대상이에요.', note };
+    return { won, most: hit.k === 'hydrant', head: [`${where}에`, `과태료 ${won}만 원 자리가 있어요`], why: [ZONE_RULE[hit.k], note].filter(Boolean).join(' '), short: `${where} ${ZONE_NAME[hit.k]} 구역, 과태료 ${won}만 원`, tone: 'fine', title: ZONE_WHY[hit.k as ZoneKind], rule: '1분만 세워도 신고 대상이에요.', note, ...(hit.k === 'hydrant' ? { brief: `1분이면 신고, 빨간 선 없으면 ${won - 4}만 원` } : {}) };
   }
   if (line) {
     const won = lineAmount(cond), at = f.when ? `${f.when}에 ` : '';

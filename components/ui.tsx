@@ -1,4 +1,5 @@
 // 여러 화면이 함께 쓰는 작은 조각들: 아이콘, 로고, 딱지 표식, 출처 줄, 가게 한 줄.
+import { Fragment, type ReactNode } from 'react';
 import Link from 'next/link';
 import { LINE_NAME, LINE_RULE, lineAmount, type CurbKind, type CurbLine } from '@/lib/curb';
 import type { ZoneKind } from '@/lib/fines';
@@ -16,6 +17,11 @@ export function Icon({ name, size = 24, className }: { name: IconName; size?: nu
       dangerouslySetInnerHTML={{ __html: ICONS[name] }} />
   );
 }
+
+// 가운뎃점으로 잇는 짧은 말들. 말 하나는 중간에서 갈라지지 않고, 점은 말과 말 사이에만 보인다(app/globals.css의 .dots 안에 쓴다)
+export const Dots = ({ of }: { of: ReactNode[] }) => <>{of.filter(Boolean).map((x, i) => <span key={i}>{i > 0 && <i className="mid"> · </i>}{x}</span>)}</>;
+// 쉼표로 늘어놓는 이름들. 이름 하나가 두 줄로 갈라지지 않는다
+export const Names = ({ of }: { of: string[] }) => <>{of.map((x, i) => <Fragment key={x}>{i > 0 && ', '}<span className="keep">{x}</span></Fragment>)}</>;
 
 export function LogoMark({ size = 32 }: { size?: number }) {
   return (
@@ -37,7 +43,7 @@ export function Logo() {
   );
 }
 
-// 가게 목록 앞머리의 딱지. 값이 있으면 노랑에 "4만", 없으면 회색에 "없음", 위치를 아직 못 찾았으면 점선에 "확인 전"
+// 가게 목록 앞머리의 딱지. 값이 있으면 노랑에 "4만", 없으면 회색에 "없음", 위치를 아직 못 찾았으면 점선에 "?"
 // maybe: 근처에 어린이 보호구역이 있을 뿐 가게 앞이 구역 안인지는 모르는 가게. 점선 테두리로 구별한다.
 // curb: 1분 단속 구역은 없지만 가게 옆 길가에 황색선이 있는 가게. 황색선 길가의 과태료를 적는다.
 const SHAPE = 'M8 1.5h40A6.5 6.5 0 0 1 54.5 8v7a6 6 0 0 0 0 12v7a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 34v-7a6 6 0 0 0 0-12V8A6.5 6.5 0 0 1 8 1.5z';
@@ -50,7 +56,7 @@ export const Tens = ({ on }: { on: number }) => (
 export function Ticket({ door, small, maybe, curb, turned }: { door: number | null; small?: boolean; maybe?: boolean; curb?: CurbKind; turned?: boolean }) {     // turned: 넘겨서 내 것이 된 딱지는 초록이다
   const line = door === 0 && curb ? lineAmount() : 0;
   const kind = door === null ? 'ask' : door > 0 ? (maybe ? 'maybe' : door > 5 ? 'has' : 'low') : line ? 'low' : 'none';            // 4만 원 자리는 옅은 노랑이라 8만 원 자리와 훑어만 봐도 다르다
-  const label = door === null ? '확인 전' : door > 0 ? `${door}만` : line ? `${line}만` : '없음';
+  const label = door === null ? '?' : door > 0 ? `${door}만` : line ? `${line}만` : '없음';
   const say = door === null ? '위치 확인 안 됨' : door > 0 ? (maybe ? `근처에 어린이 보호구역. 구역 안이면 과태료 ${door}만 원` : `예상 과태료 ${door}만 원`) : line && curb === 3 ? `가게 옆 길이 주정차 금지 구간. 과태료 ${line}만 원` : line && curb ? `가게 옆 길가에 ${LINE_NAME[curb]}(${LINE_RULE[curb]}). 과태료 ${line}만 원` : '가까운 금지 구역 없음';
   return (
     <span className={`ticket ticket-${kind}${small ? ' ticket-small' : ''}${turned ? ' ticket-turned' : ''}`} role="img" aria-label={say}>
@@ -74,7 +80,7 @@ export function Origin({ of: s }: { of: Named }) {
 
 // 합친 숫자 바로 아래의 원본 링크: 그 숫자를 센 지역 질문들의 GenRank.com 목록과 측정 날짜
 export function SumSource({ week }: { week: string }) {
-  return <p className="sum-src">원본 GenRank.com: <a href={genrankRegional('places-dining')} target="_blank" rel="noopener">지역별 식당<NewTab /></a> · <a href={genrankRegional('places-cafes')} target="_blank" rel="noopener">지역별 카페<NewTab /></a> · <time dateTime={week}>{week}</time> 측정</p>;
+  return <p className="sum-src dots"><Dots of={[<>원본 GenRank.com: <a href={genrankRegional('places-dining')} target="_blank" rel="noopener">지역별 식당<NewTab /></a></>, <a href={genrankRegional('places-cafes')} target="_blank" rel="noopener">지역별 카페<NewTab /></a>, <><time dateTime={week}>{week}</time> 측정</>]} /></p>;
 }
 
 // 목록의 제목 바로 아래에 두는 원본 링크. 추천 수가 나온 GenRank.com의 그 질문이나 지역 목록과 측정 날짜
@@ -86,14 +92,23 @@ export function ListSource({ question, week, label }: { question?: { slug: strin
 
 export function SourceLine({ entity, question, place, regions, week, note }: { entity?: string; question?: string; place?: [leaf: string, region: string]; regions?: boolean; week: string; note?: string }) {
   return (
-    <p className="source">
-      출처 <a href={GENRANK} target="_blank" rel="noopener">GenRank.com</a>
-      {entity && <> · <a href={genrankEntity(entity)} target="_blank" rel="noopener">이 가게</a></>}
-      {question && <> · <a href={genrankQuestion(question)} target="_blank" rel="noopener">이 질문</a></>}
-      {place && <> · <a href={genrankPlace(...place)} target="_blank" rel="noopener">이 지역 순위</a></>}
-      {regions && <> · <a href={GENRANK_REGIONS} target="_blank" rel="noopener">지역 지수</a></>}
-      {' · '}<time dateTime={week}>{week}</time> 측정{note ? ` · ${note}` : ''}
+    <p className="source dots">
+      <Dots of={[<>출처 <a href={GENRANK} target="_blank" rel="noopener">GenRank.com</a></>, entity && <a href={genrankEntity(entity)} target="_blank" rel="noopener">이 가게</a>, question && <a href={genrankQuestion(question)} target="_blank" rel="noopener">이 질문</a>,
+        place && <a href={genrankPlace(...place)} target="_blank" rel="noopener">이 지역 순위</a>, regions && <a href={GENRANK_REGIONS} target="_blank" rel="noopener">지역 지수</a>, <><time dateTime={week}>{week}</time> 측정</>]} />
+      {note && <span className="full">{note}</span>}
     </p>
+  );
+}
+
+// 딱지를 받은 AI가 추천할 때 한 말과, 받고 나서 한 말(data/replies.json). here: 그 가게의 화면이면 가게 이름을 링크로 달지 않는다
+type Replied = { slug: string; name: string; model: string; before: string; short: string[] };
+export function Reply({ r, here }: { r: Replied; here?: boolean }) {
+  return (
+    <dl className="reply">
+      <div><dt>추천할 때</dt><dd>“{r.before}…”</dd></div>
+      <div><dt>딱지 받고</dt><dd>“{r.short.join(' … ')}”</dd></div>
+      <div className="by"><small>{r.model}에 {here ? '이 가게' : <Link href={`/e/${encodeURIComponent(r.slug)}/`}>{r.name}</Link>} 딱지를 세 번 보내<br />세 번 다 <Link href="/method/#reply">사과문</Link>을 받았어요.</small></div>
+    </dl>
   );
 }
 
@@ -126,7 +141,7 @@ export function StoreRow({ s, sub, plain, often }: { s: StoreLine; sub?: string;
         {!plain && <Ticket door={s.door} maybe={s.kind === 'school'} curb={s.curb} />}
         <span className="row-text">
           <Link href={storePath(s)} className="row-go"><b>{s.name}</b></Link>
-          <small>{(sub ?? s.where) && `${sub ?? s.where} · `}<a href={genrankEntity(s.slug)} target="_blank" rel="noopener" title={`GenRank.com에서 ${s.name} 보기`}>AI {s.ai}곳{often && <i className="wide">이 {s.m4}번</i>} 추천</a></small>
+          <small className="dots"><Dots of={[sub ?? s.where, <a href={genrankEntity(s.slug)} target="_blank" rel="noopener" title={`GenRank.com에서 ${s.name} 보기`}>AI {s.ai}곳{often && <i className="wide">이 {s.m4}번</i>} 추천</a>]} /></small>
         </span>
         {lot ? <span className="row-end"><b><i>P</i>{lot[1] === null ? '요금 확인' : lot[1] ? `${lot[1].toLocaleString()}원` : '무료'}</b><small>걸어서 {lot[0]}분</small></span>
           : lot === null ? <span className="row-end none"><b><i>P</i>자료 없음</b></span> : <Icon name="right" size={18} />}

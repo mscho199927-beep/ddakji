@@ -39,7 +39,7 @@ function verdictOf(s: StorePage) {
   return `${what}.${lot}`;
 }
 
-const storeText = (s: StorePage) => `${s.where || s.region.name} ${s.name}(${LEAF_NAME[s.leaf] ?? ''}). AI ${s.total}곳 중 ${s.ai}곳이 추천한 가게. ${verdictOf(s)} 출처 GenRank.com, ${s.week} 측정.`;
+const storeText = (s: StorePage) => `${s.where || s.region.name} ${s.name}(${LEAF_NAME[s.leaf] ?? ''}). ${verdictOf(s)} AI ${s.total}곳 중 ${s.ai}곳이 추천했지만 ${s.qs.some(q => q.by.some(b => b.ban)) ? '과태료까지 말한 것은 일부뿐입니다' : '과태료라는 말은 하지 않았습니다'}. 출처 GenRank.com, ${s.week} 측정.`;
 function questionText(q: QPage) {
   const has = q.stores.filter(s => (s.door ?? 0) > 0 || s.curb).length;
   return `AI ${q.models.length}곳이 “${q.text}”라는 질문에 추천한 가게 ${q.stores.length}곳 가운데 ${has}곳은 건물 둘레에 주정차 금지 구역이나 황색선 길가가 있습니다. AI가 주차를 말한 것은 ${q.park}번. 출처 GenRank.com, ${q.week} 측정.`;

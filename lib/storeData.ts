@@ -1,5 +1,6 @@
 // 가게 화면에 넘기는 자료를 만든다. 정적 페이지는 빌드 때, /s/ 는 브라우저에서 같은 모양으로 만든다.
 import type { StoreData } from '@/components/StoreView';
+import { withBan } from './ai';
 import { meters, type LngLat } from './geo';
 import { shopPath, storePath } from './links';
 import { siteJson, packJson } from './pack';
@@ -41,7 +42,7 @@ export async function loadAiStore(slug: string): Promise<StoreData | null> {
     center: lng !== null && lat !== null ? [lng, lat] : null, how: lng === null ? null : flags & F_DOOR ? 'door' : flags & F_ADDR ? 'addr' : 'name', big: !!(flags & F_BIG),
     zones: [], lots: [], cover: null, asOf: {}, shopsAsOf: regionsJson?.asOf ?? '', cands: lng === null ? me?.cands ?? [] : [],
     ai: { slug, ai, total: index.models, m4, t4: me?.t4 ?? 0, week: index.week, from4: q?.from4 ?? index.week, naver: me?.naver, mates, models: q?.models ?? [],
-      qs: me && q ? [{ slug: q.slug, text: q.text, leaf: q.leaf, by: me.by, park: me.park ?? [] }] : [] },
+      qs: me && q ? [{ slug: q.slug, text: q.text, leaf: q.leaf, by: withBan(q, me.by), park: me.park ?? [] }] : [] },
   };
 }
 

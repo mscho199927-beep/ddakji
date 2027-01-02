@@ -1,7 +1,7 @@
 'use client';
 // 언제 가세요? 하나만 묻는다. 고르면 딱지의 값과 댈 곳이 그 시간의 것으로 바뀌고, 그대로 캘린더에 담을 수 있다.
 import { remind, formatWhen, parseWhen, quickWhens, whenText, type When } from '@/lib/when';
-import type { Verdict } from '@/lib/verdict';
+import { wonText, type Verdict } from '@/lib/verdict';
 import Low from './Low';
 
 export default function WhenSheet({ when, today, now, v, spot, cal, name, onPick, onKeep, onClose }: {
@@ -13,7 +13,7 @@ export default function WhenSheet({ when, today, now, v, spot, cal, name, onPick
     <Low ask="언제 가세요?" label="가는 때 고르기" onClose={onClose}>
       <div className="low-quick">{quickWhens(today).map(o => <button key={o.label} className="pill" aria-pressed={formatWhen(o.when) === value} onClick={() => onPick(o.when)}>{o.label}</button>)}</div>
       <label className="low-pick"><span>다른 때</span><input type="datetime-local" step={3600} value={`${value}:00`} onChange={e => { const w = parseWhen(e.target.value); if (w) onPick(w); }} /></label>
-      <p className="low-sum" aria-live="polite"><b>{text}</b><span>{v.won ? `${v.title}, ${v.tone === 'maybe' ? '구역 안이면 ' : ''}${v.won}만 원` : v.title}</span>{spot && <span>{spot}</span>}</p>
+      <p className="low-sum" aria-live="polite"><b>{text}</b><span>{v.won ? `${v.title}, ${v.tone === 'maybe' ? '구역 안이면 ' : ''}${wonText(v)}` : v.title}</span>{spot && <span>{spot}</span>}</p>
       <p className="label">{remind(when, now).text}에 이 딱지를 다시 알려 드려요</p>
       <div className="low-cal">
         <a className="btn" href={cal.google} target="_blank" rel="noopener" onClick={onKeep}>구글 캘린더에 담기</a>

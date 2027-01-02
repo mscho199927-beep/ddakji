@@ -69,6 +69,7 @@ try {
   for (; lean < 1.35; lean += 0.05) await hold(160, () => 0); await hold(6000, () => 0);
   saw.tilt = await run('return new Promise(ok => addEventListener("deviceorientation", e => ok([e.alpha, e.beta, e.gamma].map(v => v && Math.round(v))), { once: true }))'); say('  세웠을 때의 기울기', JSON.stringify(saw.tilt)); saw.front.tilt = await shot('tilt'); lean = 50 * Math.PI / 180;
   await go('/search/?q=' + encodeURIComponent('을지로'), 'search', 4000); await go('/saved/', 'saved', 3000); await go('/q/places-dining--seoul-seocho/', 'question', 3000);
+  await go('/', 'ai0'); delete saw.pages.ai0; await run('document.querySelector(".tdy-do .soft").click()'); await nap(2000); saw.front.ai = await shot('ai');                    // [AI에게 사과받기]를 누르면 올라오는 창
   // 딱지를 손가락으로 옆으로 당겨 뜯는다. 다 당긴 채로 한 번 찍고, 놓은 뒤에 안드로이드의 보내기 창이 떴는지 맨 앞의 창 이름으로 본다
   await go('/', 'tear0'); delete saw.pages.tear0;
   const r = await run('const b = document.querySelector(".tk-front .tk-r").getBoundingClientRect(); return [b.left + 60, b.top + 60]'), touch = (type, x, y) => cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });

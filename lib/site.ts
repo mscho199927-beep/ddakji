@@ -19,7 +19,7 @@ export type StorePage = {
   slug: string; name: string; region: { slug: string; name: string }; leaf: string; where: string;
   place?: Place; cands?: Cand[];
   ai: number; total: number; m4: number; t4: number; from4: string; week: string;
-  qs: { slug: string; text: string; leaf: string; by: { model: string; rank: number; say: string }[]; park: string[] }[];
+  qs: { slug: string; text: string; leaf: string; by: { model: string; rank: number; say: string; ban?: 1 }[]; park: string[] }[];      // ban: 그 답에서 주정차 금지나 과태료를 말했다. 말한 AI의 딱지는 취소한다
   naver?: string;
   door: { amount: number | null; kind: ZoneKind | null; gap?: number; school?: boolean; curb?: CurbKind; when?: string };   // curb: 가게 옆 길가의 황색선이나 금지 구간(1분 단속 구역이 있어도 적어 둔다). when: 금지 구간의 금지 시간
   cover: Cover[string];
@@ -47,6 +47,7 @@ export type Facts = {
   week: string; measured: string[]; questions: number; answers: number; park: number; ban: number; models: string[];
   stores: number; placed: number; near: number; nearByKind: Record<string, number>;
   bill?: { most: number; least: number };                               // 그런 가게 앞에 한 번씩 세웠을 때의 과태료 합계(만 원). least는 소방시설에 빨간 선이 하나도 없다고 쳤을 때
+  due?: { tickets: number; freed: number };                             // AI 앞으로 끊은 딱지 수(그런 가게 수)와, 추천한 AI가 모두 과태료를 말해 취소한 수
   seoul: { placed: number; near: number };
   parkSaid: { stores: number; placed: number; near: number; list: StoreLine[] };
   many: StoreLine[]; manyCount: { ai4: number; ai5: number; one: number };

@@ -1,6 +1,7 @@
 // 첫 화면에 놓을 것을 고른다: 오늘의 가게 하나, 이번 주 딱지 여섯, AI가 주차를 말했지만 과태료는 말하지 않은 보기 셋.
 // 오늘의 가게는 날마다 바뀐다. 비싼 딱지, 여러 AI가 추천한 가게, 금지 구역이 가까운 가게부터 하루에 한 곳씩 돌린다. 굽는 날의 날짜로 정하므로 같은 날에는 누가 열어도 같은 가게다.
 //   딱지를 넘기면 싼 값이 나와야 하므로, 그 시간에 여는 가장 가까운 주차장의 2시간 요금이 1만 원을 넘지 않는 가게만 돌린다. 요금을 모르는 곳도 뺀다.
+import { dueOf } from '../lib/ai';
 import { ONE_MINUTE, ZONE_WHY, type ZoneKind } from '../lib/fines';
 import type { Front, FrontRow, Hoods, StorePage } from '../lib/site';
 import { fitsHead } from '../lib/verdict';
@@ -34,10 +35,11 @@ const row = (s: StorePage, say?: string): FrontRow => {
 const GOOD = /주차(도|가|장이|장도)?\s?(가능|편|무료|됩|돼|있)/;    // "주차도 가능합니다", "주차가 편하고", "주차장이 있고"
 const by = (a: StorePage, b: StorePage) => b.ai - a.ai || b.m4 - a.m4 || a.slug.localeCompare(b.slug);
 export const turnOf = (day: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${FIRST}T00:00:00Z`)) / 86400000);      // 돌리기 시작한 날부터 며칠째인가
-// 오늘의 가게가 될 수 있는 가게를 차례대로. 제목 첫 줄에 이름이 들어가는 가게만 둔다("AI가 추천한 ○○ 앞에")
+// 오늘의 가게가 될 수 있는 가게를 차례대로. 제목 첫 줄에 이름이 들어가고("AI가 추천한 ○○ 앞에"), 추천한 AI 가운데 고지서를 받을 대화창이 있는 곳이 있는 가게만 둔다. 비싼 딱지, ChatGPT가 받을 딱지부터다
 export function frontPool(all: StorePage[], day: string, table: Weekend): StorePage[] {
   const week = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(day, i)), open = (s: StorePage) => week.every(d => hourFor(s, d, table, MOST) !== null);      // 요일에 따라 후보가 들쭉날쭉하면 같은 가게가 잇달아 나온다
-  return all.filter(s => s.page && s.ai >= 2 && fitsHead(`AI가 추천한 ${s.name}`) && sure(s, GAP) && open(s)).sort((a, b) => b.door.amount! - a.door.amount! || b.ai - a.ai || b.m4 - a.m4 || (a.door.gap ?? 99) - (b.door.gap ?? 99) || a.slug.localeCompare(b.slug));
+  const boxes = new Map(all.map(s => [s.slug, dueOf({ qs: s.qs, models: [] }, { tone: 'fine' })?.boxes.map(b => b.name) ?? []])), gpt = (s: StorePage) => +boxes.get(s.slug)!.includes('ChatGPT'), many = (s: StorePage) => boxes.get(s.slug)!.length;       // 고지서를 보낼 대화창이 있는 AI
+  return all.filter(s => s.page && s.ai >= 2 && many(s) > 0 && fitsHead(`AI가 추천한 ${s.name}`) && sure(s, GAP) && open(s)).sort((a, b) => b.door.amount! - a.door.amount! || gpt(b) - gpt(a) || many(b) - many(a) || b.ai - a.ai || b.m4 - a.m4 || (a.door.gap ?? 99) - (b.door.gap ?? 99) || a.slug.localeCompare(b.slug));
 }
 // pool: 실제 길로 보아 차가 설 자리가 있는 가게만 차례대로 추린 것(bake-ai.ts). 날마다 그다음 가게로 넘어간다
 export function pickFront(all: StorePage[], day: string, table: Weekend, pool: StorePage[] = frontPool(all, day, table)): Front {

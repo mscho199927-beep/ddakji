@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Back } from '@/components/Back';
 import { Icon, ListSource, Notice, Row, SourceLine } from '@/components/ui';
+import { parkLine } from '@/lib/text';
 import { plainSlug, site } from '@/lib/data';
 import { fullRegion, regionGroups } from '@/lib/groups';
 import { leafHead } from '@/lib/heads';
@@ -37,7 +38,7 @@ export default async function Page({ params }: Props) {
       <ul className="rows gap">
         {qs.map(q => <Row key={q.slug} href={qPath(q.slug)} title={regions.has(q.region.slug) ? fullRegion(regions.get(q.region.slug)!) : q.region.name} sub={`추천 가게 ${q.stores.length}곳`} />)}
       </ul>
-      <SourceLine week={d.week} note={`질문 ${f.questions}개에 AI가 추천한 ${f.answers.toLocaleString()}번 가운데 ${f.park}번은 주차를 말했고, 주차 금지 구역을 알려 준 것은 ${f.ban}번이에요`} />
+      <SourceLine week={d.week} note={`질문 ${f.questions}개를 물은 ${parkLine(f.answers, f.park, f.ban)}`} />
       <Notice>업종은 GenRank.com이 지역 질문을 나눈 묶음입니다. <a href={`https://www.genrank.com/ko-kr/c/${key}`} target="_blank" rel="noopener">GenRank.com에서 이 업종 보기</a></Notice>
     </main>
   );
