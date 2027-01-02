@@ -53,7 +53,7 @@
 .sheet-in { max-width: 480px; margin: 0 auto; padding: 0 var(--pad) 40px; }
 
 /* 목록의 한 줄 */
-.rows { border-top: 1px solid var(--line); }
+.rows { border-top: 1px solid var(--line); } /* 목록은 카드가 아니라 선으로 나눈 줄 */
 .rows:empty { display: none; }
 .tdy-src + .rows { margin-top: 12px; }
 .row { position: relative; border-bottom: 1px solid var(--line); }

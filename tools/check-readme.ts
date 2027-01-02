@@ -7,7 +7,7 @@ import { ZONE_WHY, type ZoneKind } from '../lib/fines';
 import { walkMin } from '../lib/geo';
 import { lotName } from '../lib/judge';
 import type { SiteData } from '../lib/site';
-import { bigWon } from '../lib/text';
+import { bigWon, moneyText } from '../lib/text';
 import { lotFor, type Weekend } from '../lib/when';
 import { RAW, ROOT, fmt, readJson } from './lib';
 
@@ -32,12 +32,13 @@ const { layout, told: m } = readJson<{ layout: { name: string; top: number }[]; 
 const cells = new Map([...md.matchAll(/^\| ([^|]+) \| [^|]+ \| ([^|]+) \|$/gm)].map(c => [c[1]!, c[2]!])), pull = m.say.find(l => l.includes('당기기'))!.replace('- 손가락으로 당기기: ', '').replace('40px이면 도로 붙음', '40px이면 도로 붙고').replace('점선이 뜯기고', '뜯기고'), wants: Record<string, string> = {
   '열자마자': `뜨는 창과 묻는 허락 ${m.asks}`,
   '순서': `390×844에서 y ${top('제목 두 줄')} 제목, ${top('지도')} 지도, ${top('딱지 한 장')} 딱지, ${top('[딱지 보내기]')} 보내기, ${top('가게를 넣는 칸')} 가게 이름 넣는 칸`, '한 화면': `${m.fits.join(', ').replaceAll('x', '×')} 모두`,
-  '색': `이름 붙인 색 밖의 색 ${m.odd}`, '글꼴': `그려진 글자 ${m.sizes.join(' ')}px뿐`, '여백': `${gaps}곳 모두 4의 배수`, '당겨 뜯기': pull, '폭, 대비': `넘침 ${m.over}, 가장 낮은 글자 ${m.low}:1`,
+  '색': `이름 붙인 색 밖의 색 ${m.odd}`, '글꼴': `그려진 글자 ${m.sizes.join(' ')}px뿐`, '여백': `${gaps}곳 모두 4의 배수`, '폭, 대비': `넘침 ${m.over}, 가장 낮은 글자 ${m.low}:1`,
 }, near = (a: string, b: string) => a.replace(/\d+/g, '#') === b.replace(/\d+/g, '#') && [...a.matchAll(/\d+/g)].every((x, i) => Math.abs(+x[0] - +[...b.matchAll(/\d+/g)][i]![0]) <= 1);      // 글자를 그리는 컴퓨터마다 자리가 1px까지 다르다
 for (const [k, want] of Object.entries(wants)) { const got = cells.get(k) ?? ''; same(got === want || (k === '순서' && near(got, want)), `화면의 표에서 ${k}: 잰 값은 "${want}"인데 README에는 "${got}"`); }
 const shapes = Object.entries(m.common), even = (s: string) => s.replace(/요소 [\d,]+개/, '요소 N개'), looked = /요소 [\d,]+개/.exec(m.say.join(' '))![0];      // 훑은 요소의 수는 그날 나오는 가게에 따라 조금씩 다르다
 same(shapes.every(([k, v]) => v === 0 && md.includes(k)) && even(cells.get('흔한 모양') ?? '') === even(`${looked}를 훑어 모두 0`), `화면의 표에서 흔한 모양: 잰 값은 "${shapes.map(([k, v]) => `${k} ${v}`).join(', ')}"`);
-seen.push(`잰 값 ${Object.keys(wants).length + 2}줄`);
+same(md.includes(pull.replace(/뜸$/, '뜹니다.')), `당겨 뜯기: 잰 값은 "${pull}"이다`);
+seen.push(`잰 값 ${Object.keys(wants).length + 3}줄`);
 // 실제 사파리와 크롬, Lighthouse에서 잰 값은 docs/phones.md 의 기록과 같아야 한다
 const log = readFileSync('docs/phones.md', 'utf8'), tap = /누르는 칸 가운데 44px보다 작은 것 \| (\d+)개 가운데 (\d+)개 \| (\d+)개 가운데 (\d+)개/.exec(log)!.slice(1).map(Number), score = [...log.matchAll(/^\| [^|]+ \| (\d+) \| (\d+) \| (\d+) \| \d+ \(/gm)];
 same(!!cells.get('누르는 칸')?.includes(`${tap[0]! + tap[2]!}개 가운데 작은 것 ${tap[1]! + tap[3]!}(`) && /가로 넘침 \| 0px \| 0px/.test(log), `휴대폰 기록의 누르는 칸은 ${tap.join(', ')}이다`);
@@ -52,9 +53,9 @@ for (const [, name, ref, won, why] of picks) {
   same(why === (!a ? '30m 안에 금지 구역이 안 보임' : k === 'school' ? '어린이 보호구역 근처' : ZONE_WHY[k!]), `${name}의 까닭이 다르다: ${k ? ZONE_WHY[k] : '없음'}`);
 }
 same(picks.length >= 4, `README에 적은 가게가 ${picks.length}곳뿐이다`); seen.push(`가게 ${picks.length}곳`);
-const give = /넘기면 (\d+)만 원이 ([\d,]+)원으로 바뀝니다\((?:\S+ )?(\S+) 앞/.exec(md), who = site.stores[slugOf('sent')], table = readJson<Weekend>(join(ROOT, 'data', 'lots-weekend.json'));       // 친구가 받는 딱지의 보기. 평일, 토요일, 일요일 어느 날에 열어도 같은 값이어야 한다
+const give = /넘기면 초록으로 바뀌며 "([^"]+) 덜 내요"가 나옵니다\((?:\S+ )?([^)\s]+)\)/.exec(md), who = site.stores[slugOf('sent')], table = readJson<Weekend>(join(ROOT, 'data', 'lots-weekend.json'));       // 친구가 받는 딱지의 보기. 평일, 토요일, 일요일 어느 날에 열어도 같은 값이어야 한다
 const spots3 = ['2027-01-08', '2027-01-09', '2027-01-10'].map(day => who && lotFor(who.lots, { day, hour: 19 }, table)), lot = spots3[0]?.lot;
-same(!!give && !!lot && who!.name === give[3] && who!.door.amount === +give[1]! && spots3.every(o => o?.open && o.lot.n === lot.n) && lot.fee === +give[2]!.replace(/,/g, ''), `친구가 받는 딱지의 보기가 다르다: ${lot ? `${lotName(lot.n)} ${lot.fee}원 ${walkMin(lot.d)}분` : '주차장 없음'}`);
+same(!!give && !!lot && who!.name === give[2] && spots3.every(o => o?.open && o.lot.n === lot.n) && moneyText(who!.door.amount! * 10000 - lot.fee!) === give[1], `친구가 받는 딱지의 보기가 다르다: ${lot ? `${lotName(lot.n)} ${lot.fee}원 ${walkMin(lot.d)}분` : '주차장 없음'}`);
 
 const told = /"([^"]+)"라며 추천한 (\S+) 앞도 (.+?), (최대 )?(\d+)만 원/.exec(md), said = site.front.said.find(r => r.name === told?.[2]);       // AI가 주차가 된다고 한 가게의 딱지
 same(!!said && said.say!.includes(told![1]!) && said.why === told![3] && said.won === +told![5]!, `AI가 한 말의 보기가 다르다: ${told?.[0] ?? '없음'}`);
