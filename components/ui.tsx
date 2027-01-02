@@ -4,6 +4,7 @@ import { LINE_NAME, LINE_RULE, lineAmount, type CurbKind, type CurbLine } from '
 import type { ZoneKind } from '@/lib/fines';
 import { toXY, type LngLat } from '@/lib/geo';
 import { NEARBY } from '@/lib/look';
+import { SAY } from '@/lib/load';
 import { GENRANK, GENRANK_REGIONS, genrankEntity, genrankPlace, genrankQuestion, genrankRegional, storePath } from '@/lib/links';
 import { within } from '@/lib/roads';
 import type { StoreLine } from '@/lib/site';
@@ -149,6 +150,12 @@ export function Row({ href, title, sub }: { href: string; title: string; sub?: s
 // 검색엔진과 AI 검색이 읽는 구조화 자료(JSON-LD)
 export function Ld({ data }: { data: Record<string, unknown> }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', ...data }).replace(/</g, '\\u003c') }} />;
+}
+
+// 안 될 때 화면에 나오는 말 한 줄. again을 주면 [다시 불러오기]가 붙는다. 말은 lib/load.ts 에 모아 두었다
+export function Say({ text, more, again, on = 'old' }: { text: string; more?: string; again?: () => void; on?: 'old' | 'net' }) {
+  if (again) return <div className="net-fail" role="alert"><span><b>{text}</b> {more}</span><button className="pill" onClick={again}>{SAY.again}</button></div>;
+  return <p className={on} role="status">{text}</p>;
 }
 
 export function Notice({ children }: { children: React.ReactNode }) {

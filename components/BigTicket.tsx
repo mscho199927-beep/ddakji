@@ -38,11 +38,11 @@ export type Slap = { state: SlapState; ask: () => void; turned: boolean };      
 // 주차장 이름과 걷는 시간을 한 줄에. 이름이 길면 이름의 끝만 줄이고 걷는 시간은 남긴다
 export const LotWalk = ({ name, walk }: { name: string; walk: string }) => <span className="pair"><span className="one">{name}</span><span> · {walk}</span></span>;
 
-// 딱지 아래의 한 줄. 처음에는 넘기면 무엇이 나오는지만 적는다. 한 번 넘겨 본 뒤에는, 휴대폰이 움직임을 읽으면 쳐서도 넘어간다고 적는다.
+// 딱지 아래의 한 줄. 처음에는 쓰는 법을 늘어놓지 않고 이 딱지를 본 사람이 할 일만 적는다(뜯을 수 있다는 것은 점선의 '절취선'과 처음 한 번 슬쩍 벌어지는 모습이 말한다). 한 번 넘겨 본 뒤에는, 휴대폰이 움직임을 읽으면 쳐서도 넘어간다고 적는다.
 //   아이폰은 허락이 있어야 움직임을 읽으므로, 이 말을 눌렀을 때만 묻는다(딱지를 넘길 때 물으면 묻는 창이 뒷면을 가린다)
 export function HitHint({ slap, rest, first }: { slap: Slap | null; rest: string; first?: boolean }) {
   const say = '휴대폰을 탁 내려쳐도 돼요';
-  if (first && !slap?.turned) return <>뜯으면 친구에게 가고, 넘기면 낼 값과 길찾기가 나와요.</>;
+  if (first && !slap?.turned) return <>뜯은 조각은 친구에게, 차는 다른 데로.</>;
   return <>넘기면 댈 곳이 나와요.{slap && ' '}{slap?.state === 'on' ? say : slap?.state === 'ask' ? <button className="tk-ask" onClick={slap.ask}>{say}</button> : slap && rest}</>;
 }
 
@@ -97,7 +97,8 @@ export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, 
   const drop = (e: PointerEvent<HTMLDivElement>) => {
     const g = grip.current; if (!g || g.id !== e.pointerId || !g.on) return;
     e.currentTarget.toggleAttribute('data-held', false); setTell('');
-    if (e.type === 'pointerup' && g.at === 1) { off(1); onTear?.(); } else pull(0);        // 덜 당기고 놓으면 도로 붙는다
+    if (e.type === 'pointerup' && g.at === 1) { off(1); onTear?.(); } // 다 당기고 놓으면 뜯겨 친구에게 간다
+    else pull(0); // 덜 당기고 놓으면 도로 붙는다
     setTimeout(() => { if (grip.current === g) grip.current = null; });                     // 손을 뗀 뒤에 따라오는 click 은 넘기지 않는다
   };
 

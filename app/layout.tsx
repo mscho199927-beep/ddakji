@@ -5,7 +5,7 @@ import { ogHome, share } from '@/lib/share';
 import './screens.css';
 
 const title = '딱지 값 · 내일 갈 맛집 앞 과태료 딱지, 미리 뜯어 친구에게 보내기';
-const description = 'AI가 추천한 맛집 앞에 차를 대면 붙을 과태료 딱지를 약속 전날 밤에 미리 뜯어, 차 가져올 친구에게 보냅니다. 친구가 딱지를 넘기면 8만 원이 제대로 댔을 때의 2시간 값으로 바뀌고 길찾기가 나옵니다.';
+const description = 'AI가 추천한 맛집 앞에 차를 대면 붙을 과태료 딱지를 약속 전날 밤에 미리 뜯어, 차 가져올 친구에게 보냅니다. 받은 친구가 딱지를 넘기면 얼마나 덜 내는지가 나옵니다.';
 
 const { alternates: _own, ...shared } = share(title, description, '/', ogHome, '이번 주 딱지 값과 8만 원짜리 딱지 한 장');      // 정식 주소(canonical)는 페이지마다 따로 단다
 export const metadata: Metadata = {

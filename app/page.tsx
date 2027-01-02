@@ -106,7 +106,7 @@ export default function Home() {
         <div className="how">
           <p><b>지도가 늦으면</b> “{SAY.mapSlow}”<br />딱지는 그동안에도 넘길 수 있어요.</p>
           <p><b>지도를 못 받으면</b> “{SAY.mapFail} {SAY.mapFailMore}”<br />[{SAY.again}]를 누르면 다시 받아요.</p>
-          <p><b>찾는 가게가 없으면</b> “{SAY.none('○○')}”<br />지역을 골라 다시 찾거나 지도에서 자리를 고를 수 있어요.</p>
+          <p><b>찾는 가게가 없으면</b> 넣은 이름과 함께 “{SAY.none('').slice(3)}”<br />지역을 골라 다시 찾거나 지도에서 자리를 고를 수 있어요.</p>
           <p><b>GenRank.com API가 응답하지 않거나 늦으면</b> “{SAY.stale(d.week)}”</p>
         </div>
       </details>
