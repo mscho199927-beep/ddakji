@@ -47,7 +47,9 @@ const gapAt = /화면 옆 (\d+), 딱지 안 (\d+), 단추 사이 (\d+), 대목 �
 same(!!gapAt && [`--pad: ${gapAt[1]}px`, `min-width: 0; padding: ${gapAt[2]}px`, `1fr 104px; gap: ${gapAt[3]}px`, `.h-sec { font-size: 20px; font-weight: 800; line-height: 1.3; margin: ${gapAt[4]}px 0`].every(x => css.includes(x)), `여백 ${gapAt?.[0] ?? '적은 것 없음'}이 app/globals.css와 다르다`);
 const feel = /손가락을 따라 0~(\d+)도로 벌어지고, 한 칸마다 떨리고, 다 뜯기면 ([\d.]+)초 종이 소리\. 단추는 ([\d.]+)초에 눌리고 딱지는 ([\d.]+)초에 넘어감/.exec(cells.get('뜯고 넘기는 손맛') ?? ''), knock = read('lib', 'knock.ts');
 same(!!feel && css.includes(`var(--pull, 0) * ${feel[1]}deg`) && knock.includes(`ctx.sampleRate * ${feel[2]})`) && /tick = .*vibrate\?\.\(5\)/.test(knock) && +feel[3]! === m.motion.press && +feel[4]! === m.motion.flip, `손맛이 lib/knock.ts, app/globals.css, 잰 빠르기와 다르다: ${cells.get('뜯고 넘기는 손맛')}`);
-seen.push(`잰 값 ${Object.keys(wants).length + 6}줄`);
+const form = /검은 테두리 (\d+)px, 위아래 반달 홈 (\d+)px, 세로로 찍힌 '절취선' (\d+)px/.exec(cells.get('딱지의 모양') ?? '');
+same(!!form && css.includes(`.tk-paper { inset: ${form[1]}px;`) && css.includes(`--r: ${+form[2]! / 2}px; --x: var(--stub)`) && new RegExp(`\\.tk-cut,.*font-size: ${form[3]}px;.*writing-mode: vertical-rl`).test(css), `딱지의 모양이 app/globals.css와 다르다: ${cells.get('딱지의 모양')}`);
+seen.push(`잰 값 ${Object.keys(wants).length + 7}줄`);
 // 실제 사파리와 크롬, Lighthouse에서 잰 값은 docs/phones.md 의 기록과 같아야 한다
 const log = readFileSync('docs/phones.md', 'utf8'), tap = /누르는 칸 가운데 44px보다 작은 것 \| (\d+)개 가운데 (\d+)개 \| (\d+)개 가운데 (\d+)개/.exec(log)!.slice(1).map(Number), score = [...log.matchAll(/^\| [^|]+ \| (\d+) \| (\d+) \| (\d+) \| \d+ \(/gm)];
 same(!!cells.get('누르는 칸')?.includes(`${tap[0]! + tap[2]!}개 가운데 작은 것 ${tap[1]! + tap[3]!}`) && /가로 넘침 \| 0px \| 0px/.test(log), `휴대폰 기록의 누르는 칸은 ${tap.join(', ')}이다`);
