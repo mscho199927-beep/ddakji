@@ -5,6 +5,7 @@
    색: 흰 바탕에 검정 글자. 채운 색은 딱지 한 장뿐이고 넘기면 노랑이 초록이 된다. 빨강은 세우면 안 되는 길가, 파랑은 차.
    누르는 칸은 44 이상, 큰 단추는 56. 목록은 선으로 나눈 한 줄씩 둔다. 그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드나 숫자 상자의 격자는 쓰지 않는다. */
 :root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; } /* 글씨, 딱지, 넘긴 딱지, 금지, 걷는 길, 차 */
+body { font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; } /* 글꼴은 하나 */
 :root { --pad: 20px; --title: 27px; --tall: 236px; --rest: 510px; --stub: 112px; } /* 화면 옆, 제목, 지도, 지도 말고 검은 단추 아래의 한 줄까지, 떼는 조각 */
 @media (max-width: 389px) { :root { --stub: 104px; } }
 @media (max-width: 374px) { :root { --pad: 16px; --stub: 100px; } } /* 360px 휴대폰 */
@@ -18,7 +19,6 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: #fff; color: var(--ink); font-size: 16px; line-height: 1.5; word-break: keep-all;
-  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
   letter-spacing: -0.02em; overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased;
 }

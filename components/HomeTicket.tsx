@@ -110,13 +110,13 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene, repl
   };
   const lotSay = alt ? `${lotName(alt.lot.n)}, 걸어서 ${walkMin(alt.lot.d)}분` : '', hours = alt ? hoursText(alt, when) : '';
   const cal = calendar(...remindText(cur.name, v, whenText(when, today), back && alt && { name: lotName(alt.lot.n), min: walkMin(alt.lot.d), fee: alt.lot.fee }), absolute(cur.path), remind(when, now).at, now);
-  const keep = () => { keepStore({ key: cur.key, name: cur.name, path: cur.path, where: cur.sub, door: v.won, at: Date.now(), day: when.day, hour: when.hour }); setSaid('이 휴대폰에 담아 뒀어요. 다음에 열면 맨 위에 나와요'); };
+  const keep = () => { keepStore({ key: cur.key, name: cur.name, path: cur.path, where: cur.sub, door: v.won, at: Date.now(), day: when.day, hour: when.hour }); setSaid('이 휴대폰에 담아 뒀어요. 다음에 열면 맨 위에 나와요.'); };
   const sent = absolute(sentPath(cur.path, formatWhen(when))), card = { name: cur.name, v, when: whenText(when, today), url: sent, ai: !!due?.many };
   const send = async (pulled = false) => { setTorn(false); const r = await sendTicket(card, pulled); if (r === TORN) setTorn(true); else setSaid(r); };
   const flip = (power?: number) => {                                                       // 딱지치기처럼, 넘긴 딱지는 내 것이 된다
     const over = !back; setBack(over); setCarSay(''); if (over && alt) { setTilt(false); setSensor(false); }      // 댈 곳까지의 길은 평면에서 가게와 함께 보인다
     if (over && v.tone === 'fine') setMany(winTicket({ key: cur.key, name: cur.name, path: cur.path, won: v.won, fee: alt && alt.open !== false ? alt.lot.fee : null, day: today, ...(alt && alt.open !== false ? { lot: lotName(alt.lot.n), min: walkMin(alt.lot.d) } : {}), ...(cur.ai ? { slug: cur.ai.slug, ai: cur.ai.ai, week: cur.ai.week } : {}) }));
-    setSaid(!over ? '' : `${power ? `${power.toFixed(1)}m/s로 쳐서 ` : ''}${v.tone === 'fine' ? '내 딱지가 됐어요' : '넘겼어요'}`);
+    setSaid(!over ? '' : `${power ? `${power.toFixed(1)}m/s로 쳐서 ` : ''}${v.tone === 'fine' ? '내 딱지가 됐어요' : '넘겼어요.'}`);
   };
 
   const near = !!mine?.hood && !other && !guest, own = !!mine && !mine.hood && !other && !guest;
@@ -141,7 +141,7 @@ export default function HomeTicket({ data, first, builtDay, weekend, scene, repl
       <div ref={tk}><BigTicket v={v} alt={alt} when={when} back={back} onFlip={flip} hit={hit} noLot={!!a.cover && !a.cover.lot} to={due?.to} onSlap={setSlap} onTear={() => send(true)} tear={tear} /></div>
       </div>
       {fail && <Say text={SAY.mapFail} more={SAY.mapFailMore} again={again} />}{/* 요청이 실패하면 [다시 불러오기] */}
-      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : carSay || <HitHint slap={slap} near={nearSay(alt, a.loading ? '' : a.cover && !a.cover.lot ? SAY.noLotData : SAY.noLot)} rest="지도를 누르면 차가 그리로 가요" />}</p>
+      <p className="tdy-next" role="status">{said ? <>{said}{back && many > 0 && !said.endsWith('.') && <> · <Link href="/saved/">모두 {many}장</Link></>}</> : carSay || <HitHint slap={slap} near={nearSay(alt, a.loading ? '' : a.cover && !a.cover.lot ? SAY.noLotData : SAY.noLot)} rest="지도를 누르면 차가 그리로 가요." />}</p>
       <Legend curbs={drawn && !a.mapLines.length ? drawn.curbs : curbsNear(center, a.mapLines)} back={back && !!alt && live} />
       {gone && <Say text={SAY.gone} />}{/* 찾는 가게가 자료에 없으면 */}
       {old && data.ai && <Say text={SAY.stale(data.ai.week)} />}{/* GenRank.com API가 응답하지 않으면 지난 답 */}

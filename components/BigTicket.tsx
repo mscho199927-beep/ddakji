@@ -50,7 +50,7 @@ export const nearSay = (alt: Alt, none: string) => (!alt ? none : alt.open === f
 export function HitHint({ slap, rest, near }: { slap: Slap | null; rest: string; near?: string }) {
   const say = '휴대폰을 탁 내려쳐도 돼요';
   if (near && !slap?.turned) return <>{near}</>;
-  return <>넘기면 댈 곳이 나와요.{slap && ' '}{slap?.state === 'on' ? say : slap?.state === 'ask' ? <button className="tk-ask" onClick={slap.ask}>{say}</button> : slap && rest}</>;
+  return <>넘기면 댈 곳이 나와요.{slap && ' '}{slap?.state === 'on' ? `${say}.` : slap?.state === 'ask' ? <><button className="tk-ask" onClick={slap.ask}>{say}</button>.</> : slap && rest}</>;
 }
 
 export default function BigTicket({ v, alt, when, back, onFlip, hit = 0, noLot, to, press, memo, onSlap, onTear, tear }: Props) {
