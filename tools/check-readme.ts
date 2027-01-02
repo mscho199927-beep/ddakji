@@ -98,7 +98,7 @@ if (md.includes(`${site.week} 측정`)) for (const [what, v] of Object.entries({
 else console.log(`- README의 숫자는 지난 주의 것이다. 사이트는 ${site.week} 측정`);
 
 // 쪽의 수. 지은 결과에서 센다
-if (md.includes(`${site.week} 측정`)) for (const [what, p] of [['가게', 'e'], ['질문', 'q'], ['지역', 'r']] as const) { const n = readdirSync(join(ROOT, 'out', p), { withFileTypes: true }).filter(d => d.isDirectory()).length; same(md.includes(`${what} ${fmt(n)}쪽(\`/${p}/…\`)`), `${what} 쪽은 ${fmt(n)}쪽이다`); }
+if (md.includes(`${site.week} 측정`)) for (const [what, p] of [['가게', 'e'], ['카테고리', 'c'], ['질문', 'q']] as const) { const n = readdirSync(join(ROOT, 'out', p), { withFileTypes: true }).filter(d => d.isDirectory()).length; same(md.includes(`${what} ${fmt(n)}쪽(\`/${p}/…\`)`), `${what} 쪽은 ${fmt(n)}쪽이다`); }
 
 // 아이폰과 안드로이드에서 열어 본 기록, 파일로 가는 링크
 const phones = read('docs', 'phones.md'), named = /(아이폰 \d+) 사파리와 (안드로이드 \d+) 크롬/.exec(md);
