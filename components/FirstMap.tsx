@@ -9,7 +9,7 @@ import { whyIcon } from './MiniMap';
 
 const u = (v: number, px = 0) => `calc(var(--u) * ${v}${px ? ` + ${px}px` : ''})`;                   // 지도와 함께 커지는 자리에 늘 같은 크기의 px를 더한다
 export type Drawn = Omit<Scene, 'svg'>;
-export default function FirstMap({ s, name, why, won, onPark }: { s: Drawn; name: string; why: string; won: number; onPark: () => void }) {
+export default function FirstMap({ s, name, why, won, back, onPark }: { s: Drawn; name: string; why: string; won: number; back: boolean; onPark: () => void }) {
   const car = useRef<HTMLSpanElement>(null), icon = whyIcon(why), [x, y] = s.dot;
   useEffect(() => {                                                                        // 화면이 늦게 깨어나 차가 벌써 서 있을 수도 있어서, 움직임이 끝났는지를 물어본다
     let dead = false;
@@ -17,13 +17,14 @@ export default function FirstMap({ s, name, why, won, onPark }: { s: Drawn; name
     return () => { dead = true; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="fm" role="img" aria-label={`${name} 둘레 지도. 빨간 띠(${why})에 차를 세우면 과태료 ${won}만 원 딱지가 붙어요`}>
+    <div className="fm">
+      {!back && <p className="sr">{`지도 그림. ${name} 앞 길가에 파란 차가 서 있고, 둘레의 금지 구역(${why})이 빨갛게 칠해져 있어요. 그 위에 노란 ${won}만 원 딱지가 한 장 얹혀 있어요.`}</p>}
       <style>{`@keyframes fm-drive{${s.steps}}`}</style>
       <svg viewBox="-260 -118 520 448" aria-hidden="true"><use href="#first-map" /></svg>
-      <i className="fm-dot" style={{ left: u(x), top: u(y) }} />
-      <b className="fm-name" style={{ left: u(x, s.name[0]), top: u(y, s.name[1]) }}>{name}</b>
-      <span ref={car} className="fm-car" style={{ transform: s.pose, height: u(s.car) }} dangerouslySetInnerHTML={{ __html: CAR }} />
-      {icon && <span className="fm-why" style={{ left: u(s.why[0], s.why[2]), top: u(s.why[1], s.why[3]), '--turn': `${Math.round((Math.atan2(-s.why[3], -s.why[2]) * 180) / Math.PI - 45)}deg` } as CSSProperties}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} /></span>}
+      <i className="fm-dot" aria-hidden="true" style={{ left: u(x), top: u(y) }} />
+      <b className="fm-name" aria-hidden="true" style={{ left: u(x, s.name[0]), top: u(y, s.name[1]) }}>{name}</b>
+      <span ref={car} className="fm-car" aria-hidden="true" style={{ transform: s.pose, height: u(s.car) }} dangerouslySetInnerHTML={{ __html: CAR }} />
+      {icon && <span className="fm-why" aria-hidden="true" style={{ left: u(s.why[0], s.why[2]), top: u(s.why[1], s.why[3]), '--turn': `${Math.round((Math.atan2(-s.why[3], -s.why[2]) * 180) / Math.PI - 45)}deg` } as CSSProperties}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} /></span>}
     </div>
   );
 }

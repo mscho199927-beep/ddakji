@@ -4,7 +4,7 @@
    여백: 4의 배수만. 4 한 덩어리, 8 나란한 것, 12 줄 사이, 16 칸 안, 20 화면 옆, 28 다음 할 일, 36 다음 이야기. 딱지는 지도 위에 얹어 길가에 붙은 것처럼 보인다.
    색: 흰 바탕에 검정 글자. 채운 색은 딱지 한 장뿐이고 넘기면 노랑이 초록이 된다. 빨강은 세우면 안 되는 길가, 파랑은 차.
    누르는 칸은 44 이상, 큰 단추는 56. 목록은 선으로 나눈 한 줄씩, 수는 막대와 글로 둔다. 그러데이션, 이모지, 유리 효과, 한쪽 색 띠, 카드나 숫자 상자의 격자는 쓰지 않는다. */
-:root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; } /* 글씨, 딱지, 넘긴 딱지, 금지 구역, 주차장, 차 */
+:root { --ink: #0e0e10; --ticket: #ffd91c; --turned: #a9e5c3; --zone: #f23f3a; --lot: #06b85c; --car: #2f6bff; } /* 글씨, 딱지, 넘긴 딱지, 금지 구역, 걷는 길, 차 */
 :root { --pad: 20px; --title: 27px; --tall: 236px; --rest: 484px; --stub: 112px; } /* 화면 옆, 제목, 지도, 지도 말고 검은 단추까지, 떼는 조각 */
 @media (max-width: 389px) { :root { --stub: 104px; } }
 @media (max-width: 374px) { :root { --pad: 16px; --stub: 100px; } } /* 360px 휴대폰 */
@@ -121,17 +121,35 @@ p, li, small { text-wrap: pretty; } /* 마지막 줄에 한 낱말만 남지 않
 
 /* ---- 딱지 한 장 ----
    종이 딱지처럼 통째로 노랗고, 넘기면 통째로 초록이 된다. 왼쪽은 떼어 내는 조각(값), 오른쪽은 이유. [딱지 넘기기]를 누르거나 휴대폰을 탁 내려치면 넘어간다. */
-.tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; }
-.tk-back { --paper: var(--turned); transform: rotateX(180deg); }
+.tk-face { --paper: var(--ticket); display: grid; grid-template-columns: var(--stub) 1fr; min-height: 148px; } /* 앞면. 왼쪽은 떼는 조각 */
+.tk-back { --paper: var(--turned); transform: rotateX(180deg); } /* 넘긴 면 */
 /* 종이: 검은 종이 위에 2px 작은 노란 종이를 얹어 테두리를 만들고, 둘 다 떼는 줄의 위아래를 반달로 뚫는다. 뚫린 자리로 지도가 비친다 */
 .tk-edge, .tk-paper { position: absolute; inset: 0; border-radius: 16px; background: var(--ink); --hole: transparent var(--r), var(--ink) calc(var(--r) + 0.6px); --r: 8px; --x: var(--stub); --y: 0px;
   -webkit-mask: radial-gradient(circle at var(--x) var(--y), var(--hole)) top / 100% 51% no-repeat, radial-gradient(circle at var(--x) calc(100% - var(--y)), var(--hole)) bottom / 100% 51% no-repeat;
   mask: radial-gradient(circle at var(--x) var(--y), var(--hole)) top / 100% 51% no-repeat, radial-gradient(circle at var(--x) calc(100% - var(--y)), var(--hole)) bottom / 100% 51% no-repeat; }
 .tk-paper { inset: 2px; border-radius: 14px; background: var(--paper); --r: 10px; --x: calc(var(--stub) - 2px); --y: -2px; }
 .tk-tear line { stroke: var(--ink); stroke-width: 1.6px; stroke-dasharray: 4 3; } /* 떼는 줄 */
+.tk-r { transform-origin: 0 100%; transform: rotate(calc(var(--pull, 0) * 9deg)); } /* 옆으로 당긴 만큼 점선이 위에서부터 벌어진다 */
 .tk-stub b { font-size: 42px; font-weight: 800; line-height: 1; } /* 딱지 값 */
 .tk { position: relative; z-index: 8; perspective: 1100px; cursor: pointer; }
-.tk-in { display: grid; transform-style: preserve-3d; transition: transform 0.52s cubic-bezier(0.3, 0.75, 0.25, 1); }
+/* 앞면은 점선에서 두 조각으로 나뉜다. 조각마다 제 종이를 깔고, 맞닿은 쪽의 위아래를 반달로 뚫는다. 톱니(.tk-teeth)는 서로의 밑에 깔려 있다가 벌어지면 보인다 */
+.tk-front { touch-action: pan-y pinch-zoom; }
+.tk-l, .tk-r { position: relative; display: grid; min-width: 0; }
+.tk-l > .tk-edge, .tk-l > .tk-paper { --x: 100%; border-radius: 16px 0 0 16px; }
+.tk-l > .tk-paper { inset: 2px 0 2px 2px; border-radius: 14px 0 0 14px; }
+.tk-r > .tk-edge, .tk-r > .tk-paper { --x: 0px; border-radius: 0 16px 16px 0; }
+.tk-r > .tk-paper { inset: 2px 2px 2px 0; border-radius: 0 14px 14px 0; }
+.tk-r { transition: transform 0.28s cubic-bezier(0.3, 1.5, 0.5, 1); } /* 덜 당기고 놓으면 도로 붙는다 */
+[data-held] .tk-r { transition: none; animation: none; }
+.tk-teeth { position: absolute; top: 12px; width: 6px; height: calc(100% - 24px); }
+.tk-teeth line { stroke: var(--paper); stroke-width: 6px; stroke-dasharray: 4 3; }
+.tk-l > .tk-teeth { right: -3px; }
+.tk-r > .tk-teeth { left: -3px; }
+.tk-r > .tk-teeth line { stroke-dashoffset: 3.5px; }
+.tk-r > .tk-tear { left: -1px; }
+[data-peek] .tk-r { animation: tk-peek 0.9s ease-in-out 1.6s; } /* 처음 한 번, 뜯을 수 있다는 것을 슬쩍 보인다 */
+@keyframes tk-peek { 40% { transform: rotate(3.4deg); } 70% { transform: rotate(-0.4deg); } }
+.tk-in { display: grid; transform-style: preserve-3d; transition: transform 0.52s cubic-bezier(0.3, 0.75, 0.25, 1); } /* 종이처럼 넘어간다 */
 .tk.back .tk-in { transform: rotateX(180deg); }
 .tk-in[data-hit] { animation: tk-hit 0.42s ease-out; } /* 차가 서면 딱지가 탁 붙는다 */
 @keyframes tk-hit { 0% { translate: 0 -16px; rotate: -2.2deg; } 55% { translate: 0 2px; rotate: 0.5deg; } 100% { translate: none; rotate: none; } }

@@ -98,6 +98,16 @@ try:
     saw['pages']['turn'] = run(MEASURE); shot('turn')
     say('  넘김:', saw['pages']['turn']['back'], '| 센서:', saw['pages']['turn']['slap'], '|', saw['pages']['turn']['text'][:260].replace('\n', ' / '))
     go('/e/' + quote('오구반점-seoul-jung') + '/?sent=1', 'sent'); go('/e/' + quote('오구반점-seoul-jung') + '/', 'store'); go('/search/?q=' + quote('을지로'), 'search', 4); go('/saved/', 'saved', 3); go('/q/places-dining--seoul-seocho/', 'question', 3)
+    # 딱지를 손가락으로 옆으로 당겨 뜯는다. 다 당긴 채로 몇 초 멈춘 사이에 찍고, 놓은 뒤에 아이폰의 보내기 창이 떴는지 찍어 본다
+    go('/', 'tear0'); saw['pages'].pop('tear0'); import threading
+    x, y = run('const b = document.querySelector(".tk-front .tk-r").getBoundingClientRect(); return [Math.round(b.left + 60), Math.round(b.top + 60)]')
+    run('window.__s = []; const o = navigator.share.bind(navigator); navigator.share = d => { const p = o(d); window.__s.push([navigator.userActivation?.isActive ?? null, d.url]); p.then(() => window.__s.push("보냄"), e => window.__s.push(String(e))); return p; }')
+    move = lambda px, ms: {'type': 'pointerMove', 'duration': ms, 'x': x + px, 'y': y + px // 20}
+    pull = threading.Thread(target=lambda: wd('POST', sid + '/actions', {'actions': [{'type': 'pointer', 'id': 'finger', 'parameters': {'pointerType': 'touch'}, 'actions': [move(0, 0), {'type': 'pointerDown', 'button': 0}] + [move(i * 10, 60) for i in range(1, 13)] + [{'type': 'pause', 'duration': 9000}, {'type': 'pointerUp', 'button': 0}]}]}))
+    pull.start(); time.sleep(6); shot('tear'); pull.join(); time.sleep(4); shot('tear-sheet')
+    try: saw['tear'] = run('return { shared: window.__s, said: document.querySelector(".tdy-next").textContent, pull: document.querySelector(".tk-front .tk-r").style.getPropertyValue("--pull") }')
+    except RuntimeError as e: saw['tear'] = str(e)[:300]
+    say('  당겨 뜯기:', json.dumps(saw['tear'], ensure_ascii=False))
 except Exception as e: say('! 눌러 보기 실패:', e); saw['error'] = str(e)[:1500]
 finally:
     json.dump(saw, open(os.path.join(OUT, 'iphone.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); drv.terminate(); log.close()

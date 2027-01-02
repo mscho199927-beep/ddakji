@@ -7,6 +7,7 @@
 | 볼 것 | 화면에서 | 코드에서 |
 |---|---|---|
 | 실제 가게 한 곳의 답 | 첫 화면을 열면 바로 나옵니다. 가게 이름, 금액, 까닭, 원본 링크가 지도보다 먼저 HTML에 들어 있습니다. 얼마로 바뀌는지는 딱지를 넘겨야 나옵니다 | `components/HomeTicket.tsx`, 오늘의 가게는 `tools/front.ts`가 고릅니다. 비싼 딱지, 여러 AI가 추천한 가게부터 하루 한 곳씩입니다. 넘겼을 때 2시간 요금이 1만 원을 넘거나 요금을 모르는 가게, 실제 길로 보아 차가 시설의 둘레(소방시설 5m) 안에 서지 못하는 가게는 뺍니다(`tools/road-check.ts`) |
+| 당겨 뜯기 | 노란 딱지를 손가락으로 오른쪽으로 쭉 당기기. 84px까지는 당긴 만큼 점선이 벌어지고, 그 전에 놓으면 도로 붙습니다. 다 당기고 놓으면 뜯겨 친구에게 보내는 창이 뜹니다. [친구에게 딱지 보내기]를 눌러도 같습니다 | `components/BigTicket.tsx`, `lib/send.ts` |
 | 딱지치기 | [딱지 넘기기]를 누르거나, 딱지가 보일 때 휴대폰을 탁 내려치기 | `components/BigTicket.tsx`, `lib/slap.ts`, `lib/useSlap.ts` |
 | 고른 것에 따라 바뀌는 답 | [내일 저녁 7시]를 눌러 시간을 바꾸기, 지도를 눌러 차를 옮기기, 가게나 동네 이름을 치기 | `lib/when.ts`, `lib/verdict.ts`, `components/SearchView.tsx` |
 | 답을 본 뒤 할 일 | [친구에게 딱지 보내기] (친구는 가입 없이 딱지부터 받습니다), [약속에 담기] (구글 캘린더와 .ics, 전날 저녁 8시 일정). 딱지를 넘기면 [여기로 길찾기] (카카오맵), 받은 친구는 [넘겼다고 답하기] | `lib/links.ts`, `lib/send.ts` |
@@ -39,18 +40,22 @@
 
 | 주소 | 제목 | 공유 그림 |
 |---|---|---|
-| [`/`](https://mscho199927-beep.github.io/ddakji/) | 딱지 값 · 내일 갈 맛집 앞 주차 딱지, 친구에게 미리 끊어 보내기 | [그림](https://mscho199927-beep.github.io/ddakji/og/home.png) |
+| [`/`](https://mscho199927-beep.github.io/ddakji/) | 딱지 값 · 내일 갈 맛집 앞 과태료 딱지, 미리 뜯어 친구에게 보내기 | [그림](https://mscho199927-beep.github.io/ddakji/og/home.png) |
 | [`/e/오구반점-seoul-jung/`](https://mscho199927-beep.github.io/ddakji/e/%EC%98%A4%EA%B5%AC%EB%B0%98%EC%A0%90-seoul-jung/) | 오구반점 앞에 차를 세우면: 과태료 8만 원 구역 · 딱지 값 | [그림](https://mscho199927-beep.github.io/ddakji/og/e-%EC%98%A4%EA%B5%AC%EB%B0%98%EC%A0%90-seoul-jung.png) |
 | [`/r/seoul-jung/`](https://mscho199927-beep.github.io/ddakji/r/seoul-jung/) | 서울 중구에서 AI가 추천한 가게 186곳, 그 앞에 차를 대도 될까 · 딱지 값 | [그림](https://mscho199927-beep.github.io/ddakji/og/r-seoul-jung.png) |
 | [`/q/places-dining-chinese--seoul-jung/`](https://mscho199927-beep.github.io/ddakji/q/places-dining-chinese--seoul-jung/) | “을지로 중식 맛집 추천해 줘”에 AI가 추천한 가게 19곳, 그 앞에 차를 대도 될까 · 딱지 값 | [그림](https://mscho199927-beep.github.io/ddakji/og/q-places-dining-chinese--seoul-jung.png) |
 | [`/w/2026-12-27/`](https://mscho199927-beep.github.io/ddakji/w/2026-12-27/) | AI 추천 가게 4곳 중 1곳 앞에 과태료 자리 · 12월 27일 주 · 딱지 값 | [그림](https://mscho199927-beep.github.io/ddakji/og/w-2026-12-27.png) |
+
+## 당겨 뜯기
+
+딱지에 손가락을 대고 옆으로 8px 넘게 움직이면 따라가기 시작하고, 위아래로 먼저 움직이면 화면을 넘기는 것으로 봅니다. 벌어지는 동안 점선이 아홉 마디로 끊기며 안드로이드에서는 마디마다 짧게 떨립니다. 보내기 창은 손가락을 떼는 그 순간에 부릅니다. 그때를 '누른 것'으로 쳐 주지 않는 브라우저에서는 창이 뜨지 않으므로 아래의 검은 단추를 눌러 달라고 알립니다. 움직임을 줄이는 설정을 켠 휴대폰에서는 날아가는 모습 없이 바로 보냅니다.
 
 ## 내려치기를 알아보는 방법
 
 `lib/slap.ts`가 움직임 센서의 값에서 땅 쪽 빠르기를 셉니다. 휴대폰을 어떻게 쥐었는지는 상관없습니다. 내려오는 빠르기가 기준을 넘은 뒤 0.13초 안에 딱 멈추면 친 것으로 봅니다. 아이폰은 센서의 부호가 안드로이드와 거꾸로지만 같은 식을 씁니다.
 
 - **비싼 딱지일수록 무겁습니다**: 4만 원 1.1m/s, 8만 원 1.4m/s, 12만 원 1.7m/s. 덜 세게 치면 들썩이기만 하고, 한 번 들썩인 딱지는 다음에 1.1m/s로도 넘어갑니다.
-- **누르면 언제나 넘어갑니다**: 아이폰은 움직임을 읽으려면 허락이 필요해서 딱지 아래의 [휴대폰을 탁 내려쳐도 돼요]를 눌렀을 때만 묻습니다. 센서가 없으면 그 말을 적지 않습니다.
+- **누르면 언제나 넘어갑니다**: 아이폰은 움직임을 읽으려면 허락이 필요해서 딱지 아래의 [휴대폰을 탁 내려쳐도 돼요]를 눌렀을 때만 묻습니다. 한 번 넘겨 본 뒤에만 그 말을 적고, 센서가 없으면 적지 않습니다.
 - **딱지가 화면에 보이는 동안만 듣습니다**: 공개 연구 자료 [MotionSense](https://github.com/mmalekzadeh/motion-sense)의 아이폰 기록 471분(24명)에 돌려 보니 걸을 때 39번, 계단에서 63번, 뛸 때 14번 잘못 알아봤고, 앉거나 서 있을 때는 한 번도 없었습니다. 움직임 값은 기기 밖으로 나가지 않습니다.
 - **시험**: `tests/slap.test.ts`는 쥔 각도, 센서가 읽는 끝(2·4·8g), 재는 횟수(50·60·100번), 아이폰의 부호, 손목의 돌림, 한 박자 어긋난 두 값을 바꿔 흉내 낸 움직임을 넣습니다. `npm run check:phone`은 브라우저에 센서 값을 넣어 실제 화면의 딱지가 넘어가는지, 두드릴 때는 그대로인지 봅니다.
 
@@ -152,8 +157,8 @@ GenRank.com API는 서버에서만(빌드 때만) 부릅니다. 방문자의 요
 
 ```
 app/                 주소별 쪽 (Next.js 16 정적 내보내기). globals.css는 휴대폰 화면 규칙이고 첫 화면의 HTML 맨 앞에 그대로 들어간다
-components/          HomeTicket(첫 화면), FirstMap(첫 화면 지도의 밑그림), BigTicket(쳐서 넘기는 딱지), WhenSheet(가는 때), DoorMap(지도와 차), StoreView(가게 화면) ...
-lib/                 verdict.ts(한 줄 답과 딱지 문구), when.ts(약속 시간과 여는 주차장), slap.ts(내려치기 알아보기), knock.ts(탁 소리와 떨림), load.ts(안 될 때의 말), send.ts(딱지 보내기),
+components/          HomeTicket(첫 화면), FirstMap(첫 화면 지도의 밑그림), BigTicket(당겨 뜯고 쳐서 넘기는 딱지), WhenSheet(가는 때), DoorMap(지도와 차), StoreView(가게 화면) ...
+lib/                 verdict.ts(한 줄 답과 딱지 문구), when.ts(약속 시간과 여는 주차장), slap.ts(내려치기 알아보기), knock.ts(치고 뜯는 소리와 떨림), load.ts(안 될 때의 말), send.ts(딱지 보내기),
                      judge.ts(판정), fines.ts(금액표), curb.ts(길가의 황색선), roads.ts(길과 띠), pack.ts(묶음 파일 읽기), search.ts(검색)
 tests/               내려치기, 내 딱지, 약속 시간, 딱지 문구, 첫 화면 고르기, 지도의 밑그림, 금액, 판정, 이름 규칙, 응답 추리기, 길 위의 계산(경로와 띠), 황색선 묶음과 좌표 바꾸기
 tools/               빌드 스크립트 (TypeScript)

@@ -19,11 +19,11 @@ import { sendReply, sendTicket } from '@/lib/send';
 import type { StoreLine, StorePage } from '@/lib/site';
 import { LEAF_NAME, type Cand, type Cover } from '@/lib/types';
 import { useAppoint } from '@/lib/useAppoint';
-import { askLines, lotLines, sentLines } from '@/lib/verdict';
+import { askLines, lotLines, remindText, sentLines } from '@/lib/verdict';
 import { KIND_ORDER, useAround } from '@/lib/useAround';
 import { condAt, dayWord, firstWhen, formatWhen, hoursText, lotFor, remind, whenText } from '@/lib/when';
 import { Back } from './Back';
-import BigTicket, { HitHint, feeText, type Slap } from './BigTicket';
+import BigTicket, { HitHint, TEAR_HINT, feeText, type Slap } from './BigTicket';
 import type { CarInfo, MapApi } from './DoorMap';
 import WhenSheet from './WhenSheet';
 import MiniMap from './MiniMap';
@@ -100,7 +100,7 @@ export default function StoreView({ data }: { data: StoreData }) {
   const alt = when ? lotFor(lots, when, table) : lots[0] ? { lot: lots[0], open: null, text: '' } : null;
   const best = alt?.lot ?? null, hours = alt && when ? hoursText(alt, when) : '';
   const where = pos === 'door' ? (doorHit && doorHit.gap > 15 ? '가게 문에서 30m 안' : '가게 문 앞') : '가게 건물 둘레';
-  const { short } = v, doorFine = doorHit ? amount(doorHit.k, base) : 0, lineFine = lineAmount(base);
+  const doorFine = doorHit ? amount(doorHit.k, base) : 0, lineFine = lineAmount(base);
 
   useEffect(() => { if (center) addRecent({ key: data.key, name: data.name, path: data.path, where: data.sub, door: doorHit ? doorFine : loading ? null : doorLine ? lineFine : 0, at: Date.now() }); }, [data.key, !!center, doorHit?.k, loading, doorLine]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -109,7 +109,7 @@ export default function StoreView({ data }: { data: StoreData }) {
   const lotSay = best ? `${lotName(best.n)}, 걸어서 ${walkMin(best.d)}분` : '';
   const share = async () => setSaid(await sendTicket({ name: data.name, v, when: whenText(when ?? firstWhen(today), today), url: absolute(sentPath(data.path, formatWhen(when ?? firstWhen(today)))) }));
   const reply = async () => setSaid(await sendReply(best ? lotName(best.n) : ''));
-  const push = useRef<(() => void) | null>(null), hiding = sent && !back;                                // 받은 딱지는 넘기기 전까지 댈 곳을 감춘다
+  const push = useRef<(() => void) | null>(null), tear = useRef<(() => void) | null>(null), hiding = sent && !back;                                // 받은 딱지는 넘기기 전까지 댈 곳을 감춘다
   const tk = useRef<HTMLDivElement>(null);
   const stand = async () => { if (tilt) { setSensor(false); setTilt(false); } else { setTilt(true); setSensor(await leanOk()); } };       // 휴대폰에서는 세우는 만큼 지도가 더 일어선다
   const turnOver = (power?: number) => {                                                                   // 받은 딱지도 넘기면 내 것이 된다
@@ -136,7 +136,7 @@ export default function StoreView({ data }: { data: StoreData }) {
     else if (away.current) { away.current = false; api.current?.goBack(); }
   }, [lotAt?.[0], lotAt?.[1], mapOn, mapFail]);   // eslint-disable-line react-hooks/exhaustive-deps
   const at = when ?? firstWhen(today);
-  const cal = calendar(`${data.name} 가는 날: ${best ? `${lotName(best.n)}에 대기` : '주차할 곳 확인'}`, `${whenText(at, today)}. ${short}.${lotSay ? ` 대신 댈 곳: ${lotSay}.` : ''}`, absolute(data.path), remind(at, now).at, now);
+  const cal = calendar(...remindText(data.name, v, whenText(at, today), (!sent || back) && best && { name: lotName(best.n), min: walkMin(best.d), fee: best.fee }), absolute(data.path), remind(at, now).at, now);
   const keep = () => { keepStore({ key: data.key, name: data.name, path: data.path, where: data.sub, door: v.won, at: Date.now(), day: at.day, hour: at.hour }); setSaved(true); setSaid('이 휴대폰에 담아 뒀어요. 첫 화면을 열면 맨 위에 나와요'); };
   const modelName = (id: string) => data.ai?.models.find(m => m.id === id)?.name ?? id;
   const posText = pin ? '내가 찍은 문 자리 기준이에요' : data.how === 'door' ? '문 위치를 확인한 가게예요' : data.how === 'addr' ? 'AI가 알려 준 주소의 건물 기준이에요' : data.how === 'pick' ? '지도에서 고른 자리 기준이에요' : center ? `건물 기준이에요 · 상가정보 ${yymm(data.shopsAsOf)}` : '';
@@ -170,10 +170,10 @@ export default function StoreView({ data }: { data: StoreData }) {
             {pinning ? <p className="map-hint">가게 문 자리를 눌러 주세요</p> : sensor && <p className="map-hint lean">휴대폰을 세워 보세요</p>}
             {slow && <p className="net" role="status">{SAY.mapSlow}</p>}
           </div>
-          <div ref={tk}><BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} memo={sent ? `${whenText(at, today)} 약속` : undefined} onSlap={setSlap} /></div>
+          <div ref={tk}><BigTicket v={v} alt={alt} when={at} back={back} onFlip={turnOver} hit={hit} noLot={!!cover && !cover.lot} press={push} memo={sent ? `${whenText(at, today)} 약속` : undefined} onSlap={setSlap} onTear={sent ? undefined : share} tear={tear} /></div>
         </div>
         {mapFail && <div className="net-fail" role="alert"><span><b>{SAY.mapFail}</b> {SAY.mapFailMore}</span><button className="pill" onClick={() => { setMapFail(false); setMapOn(false); setMapKey(k => k + 1); }}>{SAY.again}</button></div>}
-        <p className="tdy-next" role="status">{said || (sent && back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : <HitHint slap={slap} rest={sent ? '내 딱지도 돼요' : mapFail ? '' : '지도를 누르면 차가 그리로 가요'} />)}</p>
+        <p className="tdy-next" role="status">{said || (sent && back ? '댈 곳을 정했으면 보낸 사람에게 답해 주세요' : <HitHint slap={slap} first={sent ? undefined : TEAR_HINT} rest={sent ? '내 딱지도 돼요' : mapFail ? '' : '지도를 누르면 차가 그리로 가요'} />)}</p>
         <Legend curbs={curbsNear(center, mapLines)} lot={mapLots.some(l => meters(center, l.p) < NEARBY)} back={back && !!alt} school={zones.some(z => z.k === 'school')} />
         <p className="sr" aria-live="polite">{carSay}</p>
       </>)}
@@ -289,7 +289,7 @@ export default function StoreView({ data }: { data: StoreData }) {
         {!center ? <Link className="btn" href={`/pick/?n=${encodeURIComponent(data.name)}${data.ai ? `&e=${encodeURIComponent(data.ai.slug)}` : ''}`}>지도에서 자리 직접 고르기</Link>
           : hiding ? <button className="btn" onClick={() => { scrollTo({ top: 0, behavior: 'smooth' }); push.current?.(); }}>딱지 넘기기</button>
           : sent ? <button className="btn" onClick={reply}>넘겼다고 답하기</button>
-          : <button className="btn" onClick={share}>친구에게 딱지 보내기</button>}
+          : <button className="btn" onClick={() => { tear.current?.(); share(); }}>친구에게 딱지 보내기</button>}
         {center && !hiding && (back
           ? <a className="act" href={best ? kakaoRoute(lotName(best.n), best.p[0], best.p[1]) : kakaoMap(data.name, center[0], center[1])} target="_blank" rel="noopener"><Icon name="route" size={20} />{!best ? '주차장 찾기' : alt?.open === false ? '여기 위치 보기' : '여기로 길찾기'}</a>
           : <button className="act" onClick={() => setSheet(true)} aria-haspopup="dialog"><Icon name="calendar" size={20} />약속에 담기</button>)}
