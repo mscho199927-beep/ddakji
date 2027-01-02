@@ -284,9 +284,9 @@ time, .keep { white-space: nowrap; } /* 날짜가 줄 끝에서 갈라지지 않
 .wk .sub { margin-top: 4px; }
 .wk .rows, .again .rows { margin-top: 12px; }
 .wk-row .row-main { min-height: 60px; padding-bottom: 4px; }
-.wk-src { align-items: baseline; padding-bottom: 12px; }
+.wk-src { padding-bottom: 12px; }
 .wk-src.dots { margin-left: 52px; }
-.wk-src a { display: inline-block; padding: 4px 0; }
+.wk-src > * { padding-top: 4px; padding-bottom: 4px; }
 
 /* AI가 말하지 않은 것 */
 .tens { display: block; width: 100%; margin: 16px 0 12px; } /* 열 곳 가운데 몇 곳인지 딱지 열 장으로 */
